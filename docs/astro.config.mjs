@@ -61,6 +61,7 @@ export default defineConfig({
 						{ label: 'Design Decisions', slug: 'docs/project/decisions' },
 						{ label: 'Tests and UAT', slug: 'docs/project/testing' },
 						{ label: 'Contributor Guide', slug: 'docs/project/contributing' },
+						{ label: 'Changelog', slug: 'docs/project/changelog' },
 					],
 				},
 			],

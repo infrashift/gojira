@@ -19,7 +19,7 @@ export GOTOOLCHAIN := local
 
 .PHONY: help tools tools-install parity shellcheck fmt vet staticcheck lint-go lint-code lint-docs
 .PHONY: wiki cue-vet secrets build test clean verify uat uat-clean uat-fixtures
-.PHONY: docs-check docs-demo docs-dev docs-build
+.PHONY: docs-check docs-demo docs-dev docs-build changelog
 
 ## help: list the targets
 help:
@@ -65,6 +65,10 @@ lint-code:
 lint-docs:
 	LEXISCOPE="$(LEXISCOPE)" scripts/lint-docs.sh
 
+## changelog: check CHANGELOG.md against Keep a Changelog 1.1.0
+changelog:
+	scripts/check-changelog.sh
+
 ## wiki: check the OKF wiki schema and links
 wiki:
 	$(OKFW) validate --all
@@ -94,7 +98,7 @@ clean:
 	rm -rf bin coverage.out
 
 ## verify: run every local quality gate
-verify: tools parity shellcheck fmt vet staticcheck lint-go lint-code lint-docs wiki cue-vet secrets test build docs-check
+verify: tools parity shellcheck fmt vet staticcheck lint-go lint-code lint-docs changelog wiki cue-vet secrets test build docs-check
 
 ## docs-check: prove that the CLI reference page of the docs site agrees with the binary
 docs-check: build

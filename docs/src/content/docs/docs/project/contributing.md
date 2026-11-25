@@ -53,6 +53,7 @@ make verify     # or: zmake verify
 | `lint-go` | `golangci-lint` finds no problem. |
 | `lint-code` | `semscope` finds no NASA Power of 10 error. |
 | `lint-docs` | `lexiscope` finds no ASD-STE100 warning in Markdown and Go comments. |
+| `changelog` | `CHANGELOG.md` follows Keep a Changelog 1.1.0. |
 | `wiki` | The OKF wiki has a valid schema and no broken links. |
 | `cue-vet` | The CUE template schemas are valid. |
 | `secrets` | `whac` finds no secret in the work tree or in the Git history. |
@@ -137,6 +138,16 @@ development case, the runbooks and the UAT plans. `okfw` manages it.
 * Put custom metadata under `x-` keys.
 
 `okfw mcp` serves the wiki to an AI agent over MCP stdio.
+
+## Changelog
+
+`CHANGELOG.md` follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/).
+
+1. Add an entry for each notable change in the same pull request.
+2. Put the entry under `## [Unreleased]` and under one change type: `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, or `Security`.
+3. Write the entry for a user of gojira. Tell what changed and what the user sees.
+
+CI fails a pull request that changes files outside `.okfw/` with no change to `CHANGELOG.md`. The label `no-changelog` skips that check for a change with no visible effect.
 
 ## Commits
 

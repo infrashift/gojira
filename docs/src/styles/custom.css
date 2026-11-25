@@ -43,3 +43,9 @@
 	border-radius: 0.5rem;
 	overflow-x: auto;
 }
+
+/* The Changelog page renders the root CHANGELOG.md, whose own "# Changelog"
+   title would repeat the page title. */
+.sl-markdown-content > h1#changelog {
+	display: none;
+}

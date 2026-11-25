@@ -26,6 +26,7 @@ never downloads a different Go compiler.
 | `lint-go` | Run `golangci-lint` across all Go packages |
 | `lint-code` | Check the Go code against NASA Power of 10 with `semscope` |
 | `lint-docs` | Check Markdown and Go comments against ASD-STE100 with `lexiscope`. Write SARIF to `bin/reports/`. |
+| `changelog` | Check `CHANGELOG.md` against Keep a Changelog 1.1.0 |
 | `wiki` | Check the schema and the links of the OKF wiki with `okfw` |
 | `cue-vet` | Check the CUE template schemas |
 | `secrets` | Scan the work tree and the Git history with `whac`. Write SARIF to `bin/reports/`. |
