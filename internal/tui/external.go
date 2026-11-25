@@ -2,6 +2,7 @@ package tui
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -15,7 +16,8 @@ import (
 )
 
 const (
-	errNoGlow Error = "glow is not on PATH; install it from https://github.com/charmbracelet/glow"
+	maxEditBytes       = 1 << 20
+	errNoGlow    Error = "glow is not on PATH; install it from https://github.com/charmbracelet/glow"
 )
 
 // execDoneMsg reports the end of an external program.
@@ -76,4 +78,54 @@ func writePrivate(pattern, text string) (string, string, error) {
 	}
 	assert.That(strings.HasPrefix(path, dir), "file must sit in the private directory")
 	return dir, path, nil
+}
+
+// editorCommand returns the editor from $VISUAL, then $EDITOR, then vi.
+func editorCommand() []string {
+	assert.That(maxEditBytes > 0, "edit limit must stay positive")
+	for _, env := range []string{"VISUAL", "EDITOR"} {
+		if v := strings.Fields(os.Getenv(env)); len(v) > 0 {
+			return v
+		}
+	}
+	assert.That(maxEditBytes > 1024, "edit limit must allow text")
+	return []string{"vi"}
+}
+
+// editorDoneMsg carries the text that the user saved in $EDITOR.
+type editorDoneMsg struct {
+	field string
+	text  string
+	err   error
+}
+
+// cmdEditor opens text in $EDITOR and returns the saved text in an editorDoneMsg.
+func cmdEditor(field, text string) tea.Cmd {
+	assert.That(field != "", "field name must not be empty")
+	dir, path, err := writePrivate("field-*.md", text)
+	if err != nil {
+		return func() tea.Msg { return editorDoneMsg{field: field, err: err} }
+	}
+	args := editorCommand()
+	c := exec.Command(args[0], append(args[1:], path)...) //nolint:gosec // the user chose the editor
+	assert.That(len(args) > 0, "editor command must not be empty")
+	return tea.ExecProcess(c, func(runErr error) tea.Msg {
+		data, readErr := readLimited(path)
+		err := errors.Join(runErr, readErr, os.RemoveAll(dir))
+		return editorDoneMsg{field: field, text: string(data), err: err}
+	})
+}
+
+func readLimited(path string) ([]byte, error) {
+	assert.That(path != "", "path must not be empty")
+	info, err := os.Stat(path)
+	if err != nil {
+		return nil, err
+	}
+	if info.Size() > maxEditBytes {
+		return nil, fmt.Errorf("edited text exceeds %d bytes", maxEditBytes)
+	}
+	data, err := os.ReadFile(path)
+	assert.That(err != nil || int64(len(data)) <= maxEditBytes+1<<10, "read size must stay near the limit")
+	return data, err
 }

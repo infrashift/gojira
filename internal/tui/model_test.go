@@ -29,10 +29,11 @@ func (fixedClock) Now() time.Time {
 }
 
 type fakeBackend struct {
-	mu      sync.Mutex
-	calls   []string
-	filters []jira.IssueFilter
-	eng     *templates.Engine
+	mu       sync.Mutex
+	calls    []string
+	filters  []jira.IssueFilter
+	eng      *templates.Engine
+	lastEdit jira.UpdateIssueInput
 }
 
 func (f *fakeBackend) log(s string) {
@@ -166,6 +167,9 @@ func (f *fakeBackend) MoveToSprint(_ context.Context, keys []string, target stri
 }
 func (f *fakeBackend) EditIssue(_ context.Context, key string, in jira.UpdateIssueInput, _ string) (service.WriteResult, error) {
 	assert.That(f != nil, "fake backend must be set")
+	f.mu.Lock()
+	f.lastEdit = in
+	f.mu.Unlock()
 	f.log("edit " + key)
 	return service.WriteResult{}, nil
 }
@@ -204,8 +208,12 @@ func (f *fakeBackend) CheckTemplate(_ context.Context, req service.TemplateReque
 	f.log("check-template " + req.Name)
 	return service.TemplateResult{Rendered: templates.Rendered{Markdown: "## Preview"}}, nil
 }
-func (f *fakeBackend) Check(context.Context, service.CheckInput) (contentcheck.Report, error) {
+func (f *fakeBackend) Check(_ context.Context, in service.CheckInput) (contentcheck.Report, error) {
 	assert.That(f != nil, "fake backend must be set")
+	if strings.Contains(in.Markdown, "SECRET") {
+		rep := contentcheck.Report{Blocked: true, Secrets: []contentcheck.Finding{{Tool: "whac", RuleID: "generic-key", Line: 1}}}
+		return rep, &contentcheck.BlockedError{Reason: "secret", Report: rep}
+	}
 	return contentcheck.Report{Decision: contentcheck.DecisionClean}, nil
 }
 func (f *fakeBackend) DeleteIssue(_ context.Context, key string) error {

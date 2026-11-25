@@ -184,6 +184,8 @@ func (m Model) overlayView() string {
 		return m.promptView()
 	case overlayForm:
 		return m.formView()
+	case overlayPreview:
+		return m.previewView()
 	default:
 		assert.That(m.overlay == overlayHelp, "the last overlay must be help")
 		return m.helpView()

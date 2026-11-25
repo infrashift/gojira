@@ -29,6 +29,8 @@ func (m Model) onKey(k tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		return m.promptKey(k)
 	case overlayForm:
 		return m.formKey(k)
+	case overlayPreview:
+		return m.previewKey(k)
 	}
 	if len(m.stack) > 0 {
 		if next, cmd, done := m.detailKey(k); done {

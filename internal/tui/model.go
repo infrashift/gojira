@@ -16,6 +16,7 @@ import (
 	"github.com/infrashift/mcp-jira/internal/service"
 	"github.com/infrashift/mcp-jira/internal/styles"
 	"github.com/infrashift/mcp-jira/internal/theme"
+	"github.com/infrashift/mcp-jira/internal/tui/form"
 )
 
 // Bounds of the screen, the lists, and the detail stack.
@@ -39,6 +40,7 @@ const (
 	overlayConfirm
 	overlayPrompt
 	overlayForm
+	overlayPreview
 )
 
 // Options configures a TUI Model.
@@ -118,6 +120,8 @@ type Model struct {
 	chooser chooserState
 	confirm confirmState
 	prompt  promptState
+	form    form.Form
+	flow    flowState
 }
 
 // New constructs a Model with resolved themes and empty lists.
