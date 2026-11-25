@@ -48,7 +48,7 @@ This checklist verifies the TUI of [ISSUE-005](/issues/issue-005-tui-rework-with
 8. Press `]`, then `E`. Change the comment.
 9. Press `ctrl+s`, then `enter`, to save the comment.
 10. Press `c` and type a sentence with a modal verb and the passive voice. Verify the lexiscope warnings in the preview.
-11. Press `c` and type the AWS example key `AKIAIOSFODNN7EXAMPLE`. Verify that the preview blocks the write and that the key shows masked.
+11. Press `c` and type the AWS documentation example access key ID. Verify that the preview blocks the write and that the key shows masked.
 12. Press `s`, `a`, `m`, `p`, and `P`. Verify the transition, the assignee, the sprint, and the parent epic.
 13. Press `w` and log 15m.
 14. Press `x` on a comment and `D` on the issue. Verify that each delete needs the typed key.
