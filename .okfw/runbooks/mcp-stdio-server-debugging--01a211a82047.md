@@ -7,8 +7,9 @@ tags:
   - "mcp"
   - "debugging"
 x-okfw-created: "2026-11-25T01:42:40-06:00"
-x-okfw-timestamp: "2026-11-25T01:42:40-06:00"
+x-okfw-timestamp: "2026-11-25T04:18:32-06:00"
 description: "Check stdio frames, inspect stderr logs, and test server discovery."
+status: "stable"
 ---
 
 # Debug the MCP stdio server

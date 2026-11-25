@@ -7,8 +7,9 @@ tags:
   - "auth"
   - "security"
 x-okfw-created: "2026-11-25T01:42:40-06:00"
-x-okfw-timestamp: "2026-11-25T01:42:40-06:00"
+x-okfw-timestamp: "2026-11-25T04:18:32-06:00"
 description: "Rotate Atlassian API tokens or PATs and verify config file permissions."
+status: "stable"
 ---
 
 # Set up and rotate tokens

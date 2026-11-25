@@ -7,8 +7,9 @@ tags:
   - "jira"
   - "troubleshooting"
 x-okfw-created: "2026-11-25T01:42:40-06:00"
-x-okfw-timestamp: "2026-11-25T01:42:40-06:00"
+x-okfw-timestamp: "2026-11-25T04:18:32-06:00"
 description: "Diagnose Jira HTTP 429 rate limits, auth failures, and ADF schema errors."
+status: "stable"
 ---
 
 # Troubleshoot rate limits and API errors
@@ -34,3 +35,5 @@ Use this runbook when Jira API requests fail with HTTP `401`, `403`, `400`, `429
 3. Verify no empty required fields or unsupported custom field shapes appear in the payload.
 
 See [Markup and template pipeline](/architecture/markup-and-template-pipeline--01a211a81f60.md).
+
+See [ADR-0010](/decisions/adr-0010-jira-field-discovery-and-site-type--01a2122c89a3.md) and [Live UAT runner and cleanup](/runbooks/live-uat-runner-and-cleanup--01a21237f0a7.md).

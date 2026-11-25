@@ -8,8 +8,9 @@ tags:
   - "adf"
   - "markdown"
 x-okfw-created: "2026-11-25T01:42:40-06:00"
-x-okfw-timestamp: "2026-11-25T01:42:40-06:00"
+x-okfw-timestamp: "2026-11-25T04:18:32-06:00"
 description: "How CUE schemas check Markdown inputs and convert them to ADF v1 and Wiki Markup."
+status: "stable"
 ---
 
 # Markup and template pipeline

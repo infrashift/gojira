@@ -7,8 +7,9 @@ tags:
   - "mcp"
   - "agent"
 x-okfw-created: "2026-11-25T01:42:40-06:00"
-x-okfw-timestamp: "2026-11-25T01:42:40-06:00"
+x-okfw-timestamp: "2026-11-25T04:18:32-06:00"
 description: "Connect an AI agent to mcp-jira over stdio to search, read, and update Jira safely."
+status: "stable"
 ---
 
 # Run agents over MCP v2

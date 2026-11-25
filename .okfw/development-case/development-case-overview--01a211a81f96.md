@@ -7,8 +7,9 @@ tags:
   - "rup"
   - "process"
 x-okfw-created: "2026-11-25T01:42:40-06:00"
-x-okfw-timestamp: "2026-11-25T01:42:40-06:00"
+x-okfw-timestamp: "2026-11-25T04:18:32-06:00"
 description: "Tailors the Rational Unified Process lifecycle, phases, and iteration schedule for mcp-jira."
+status: "stable"
 ---
 
 # Development Case overview
@@ -34,3 +35,5 @@ The Development Case applies to every source file, CUE schema, shell script, bui
 - [Standards and rules](/development-case/standards-and-compliance--01a211a81fac.md)
 - [Roles and workflow](/development-case/roles-and-workflow--01a211a81fb4.md)
 - [Quality gates and exit criteria](/development-case/quality-gates-and-exit-criteria--01a211a81fbd.md)
+
+See [Roles and workflow](/development-case/roles-and-workflow--01a211a81fb4.md) and [Disciplines and artifacts](/development-case/disciplines-and-artifacts--01a211a81f9d.md).

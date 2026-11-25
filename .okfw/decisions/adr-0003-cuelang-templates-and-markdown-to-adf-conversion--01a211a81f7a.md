@@ -8,8 +8,9 @@ tags:
   - "markdown"
   - "adf"
 x-okfw-created: "2026-11-25T01:42:40-06:00"
-x-okfw-timestamp: "2026-11-25T01:42:40-06:00"
+x-okfw-timestamp: "2026-11-25T04:18:32-06:00"
 description: "Author ticket bodies in Markdown inside CUE schemas and convert them to ADF v1 or Wiki Markup."
+status: "stable"
 ---
 
 # ADR-0003: CUElang templates and Markdown to ADF conversion

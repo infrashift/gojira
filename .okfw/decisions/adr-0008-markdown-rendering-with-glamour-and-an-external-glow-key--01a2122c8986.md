@@ -7,11 +7,12 @@ tags:
   - "tui"
   - "markdown"
 x-okfw-created: "2026-11-25T04:07:18-06:00"
-x-okfw-timestamp: "2026-11-25T04:07:18-06:00"
+x-okfw-timestamp: "2026-11-25T04:18:32-06:00"
 description: "The TUI shows descriptions and comments with glamour and opens glow on request."
 generated:
   by: "claude-code/opus-5-5"
   at: "2026-11-25T04:07:18-06:00"
+status: "stable"
 ---
 
 # ADR-0008: Glamour Markdown views and a glow key
@@ -39,4 +40,4 @@ Users want to read tickets and comments as in `glow`. `glow` is an application, 
 - The TUI shows headings, lists, tables, task lists, and code blocks with color.
 - The glow export uses `service.IssueMarkdown`, the same text as the CLI `-o markdown` output.
 
-See [ADR-0007](/decisions/adr-0007-tui-architecture-in-the-acp-console-style.md).
+See [ADR-0007](/decisions/adr-0007-tui-architecture-in-the-acp-console-style--01a2122c89c2.md).

@@ -9,11 +9,12 @@ tags:
   - "tui"
   - "agents"
 x-okfw-created: "2026-11-25T04:07:18-06:00"
-x-okfw-timestamp: "2026-11-25T04:07:18-06:00"
+x-okfw-timestamp: "2026-11-25T04:18:32-06:00"
 description: "The TUI builds forms and agents get JSON Schema from each CUE template."
 generated:
   by: "claude-code/opus-5-5"
   at: "2026-11-25T04:07:18-06:00"
+status: "stable"
 ---
 
 # ADR-0011: CUE templates drive TUI forms and agent schemas

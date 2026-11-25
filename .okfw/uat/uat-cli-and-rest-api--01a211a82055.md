@@ -7,8 +7,9 @@ tags:
   - "cli"
   - "api"
 x-okfw-created: "2026-11-25T01:42:40-06:00"
-x-okfw-timestamp: "2026-11-25T01:42:40-06:00"
+x-okfw-timestamp: "2026-11-25T04:18:32-06:00"
 description: "Acceptance test scenarios for typed CLI commands, pagination, and generic api calls."
+status: "stable"
 ---
 
 # UAT: CLI and REST API
@@ -40,3 +41,5 @@ This checklist verifies CLI ergonomics, REST API v3 and v2 support, Agile v1.0 e
 ## Exit criteria
 
 Every command exits zero on valid input, returns clear error text on invalid input, and obeys `--output` formats.
+
+See [ISSUE-001](/issues/issue-001-core-jira-rest-client-and-cli-coverage--01a211a81fe0.md) and [Live UAT runner and cleanup](/runbooks/live-uat-runner-and-cleanup--01a21237f0a7.md).

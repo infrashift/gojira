@@ -8,11 +8,12 @@ tags:
   - "ste100"
   - "sarif"
 x-okfw-created: "2026-11-25T04:07:18-06:00"
-x-okfw-timestamp: "2026-11-25T04:07:18-06:00"
+x-okfw-timestamp: "2026-11-25T04:18:32-06:00"
 description: "Each write runs whac and lexiscope, merges SARIF 2.1.0 reports, and blocks secrets."
 generated:
   by: "claude-code/opus-5-5"
   at: "2026-11-25T04:07:18-06:00"
+status: "stable"
 ---
 
 # ADR-0012: Content checks with whac and lexiscope

@@ -8,14 +8,15 @@ tags:
   - "jira"
   - "cli"
 x-okfw-created: "2026-11-25T01:42:40-06:00"
-x-okfw-timestamp: "2026-11-25T01:42:40-06:00"
+x-okfw-timestamp: "2026-11-25T04:18:32-06:00"
 description: "Build typed REST v3, REST v2, Agile v1.0 methods and the generic api subcommand."
+status: "stable"
 ---
 
 # ISSUE-001: Core Jira REST client and CLI coverage
 
 
-**Status:** Open
+**State:** Done. Commit 87b9717 shipped the first version.
 
 ## Scope
 

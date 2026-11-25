@@ -7,8 +7,9 @@ tags:
   - "auth"
   - "setup"
 x-okfw-created: "2026-11-25T01:42:40-06:00"
-x-okfw-timestamp: "2026-11-25T01:42:40-06:00"
+x-okfw-timestamp: "2026-11-25T04:20:20-06:00"
 description: "Configure Jira Cloud API tokens or Jira Server PAT credentials for mcp-jira."
+status: "stable"
 ---
 
 # Start and sign in
@@ -34,3 +35,13 @@ description: "Configure Jira Cloud API tokens or Jira Server PAT credentials for
 6. Run `mcp-jira config test` to verify authentication against `/rest/api/2/myself`.
 
 See [Set up and rotate tokens](/runbooks/credential-setup-and-token-rotation--01a211a8202a.md).
+
+
+## Project, board, and profile
+
+- Set `JIRA_PROJECT` or `default_project` for the views, the create forms, and the templates.
+- Set `JIRA_BOARD_ID` or `default_board_id` for sprints. With no value, mcp-jira uses the first board of the project.
+- Set `JIRA_PROFILE` or `active_profile` to select a profile.
+- Set `JIRA_DEPLOYMENT` to `cloud` or `server` when the site uses a custom domain with REST v2.
+
+See [Configuration reference](/guides/configuration-reference--01a21237f081.md) for every key and variable.

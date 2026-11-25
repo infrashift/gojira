@@ -7,8 +7,9 @@ tags:
   - "mcp"
   - "stdio"
 x-okfw-created: "2026-11-25T01:42:40-06:00"
-x-okfw-timestamp: "2026-11-25T01:42:40-06:00"
+x-okfw-timestamp: "2026-11-25T04:18:32-06:00"
 description: "How mcp-jira serves stateless MCP 2026-07-28 tools, resources, and prompts over stdio."
+status: "stable"
 ---
 
 # MCP v2 stdio server design

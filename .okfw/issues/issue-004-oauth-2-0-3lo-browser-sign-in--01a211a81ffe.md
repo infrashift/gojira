@@ -8,8 +8,9 @@ tags:
   - "auth"
   - "backlog"
 x-okfw-created: "2026-11-25T01:42:40-06:00"
-x-okfw-timestamp: "2026-11-25T01:42:40-06:00"
+x-okfw-timestamp: "2026-11-25T04:18:32-06:00"
 description: "Deferred: add optional OAuth 2.0 3LO login flow for Jira Cloud tenants."
+status: "draft"
 ---
 
 # ISSUE-004: OAuth 2.0 3LO browser sign-in

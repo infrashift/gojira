@@ -7,11 +7,12 @@ tags:
   - "nasa-p10"
   - "quality"
 x-okfw-created: "2026-11-25T04:07:18-06:00"
-x-okfw-timestamp: "2026-11-25T04:07:18-06:00"
+x-okfw-timestamp: "2026-11-25T04:18:32-06:00"
 description: "Assertions check program invariants; external data gets an error."
 generated:
   by: "claude-code/opus-5-5"
   at: "2026-11-25T04:07:18-06:00"
+status: "stable"
 ---
 
 # ADR-0009: Assertions only for program invariants

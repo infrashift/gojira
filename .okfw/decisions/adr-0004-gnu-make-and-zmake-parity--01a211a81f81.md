@@ -7,8 +7,9 @@ tags:
   - "build"
   - "zmake"
 x-okfw-created: "2026-11-25T01:42:40-06:00"
-x-okfw-timestamp: "2026-11-25T01:42:40-06:00"
+x-okfw-timestamp: "2026-11-25T04:18:32-06:00"
 description: "Keep identical targets and dry-run output in Makefile and ZMakefile."
+status: "stable"
 ---
 
 # ADR-0004: GNU Make and zmake parity

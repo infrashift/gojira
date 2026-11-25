@@ -7,8 +7,9 @@ tags:
   - "tui"
   - "themes"
 x-okfw-created: "2026-11-25T01:42:40-06:00"
-x-okfw-timestamp: "2026-11-25T01:42:40-06:00"
+x-okfw-timestamp: "2026-11-25T04:18:32-06:00"
 description: "Load custom TOML themes from XDG config at runtime alongside built-in palettes."
+status: "stable"
 ---
 
 # ADR-0006: Dynamic TOML themes in Bubble Tea v2

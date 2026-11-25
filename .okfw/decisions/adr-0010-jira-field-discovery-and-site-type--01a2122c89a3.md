@@ -7,11 +7,12 @@ tags:
   - "jira"
   - "config"
 x-okfw-created: "2026-11-25T04:07:18-06:00"
-x-okfw-timestamp: "2026-11-25T04:07:18-06:00"
+x-okfw-timestamp: "2026-11-25T04:18:32-06:00"
 description: "The client finds custom field IDs by name and picks Cloud or Server payloads."
 generated:
   by: "claude-code/opus-5-5"
   at: "2026-11-25T04:07:18-06:00"
+status: "stable"
 ---
 
 # ADR-0010: Jira field discovery and site type

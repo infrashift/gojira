@@ -7,8 +7,9 @@ tags:
   - "cue"
   - "templates"
 x-okfw-created: "2026-11-25T01:42:40-06:00"
-x-okfw-timestamp: "2026-11-25T01:42:40-06:00"
+x-okfw-timestamp: "2026-11-25T04:18:32-06:00"
 description: "Write or override Epic, User Story, Task, and Comment CUE schemas."
+status: "stable"
 ---
 
 # Write CUE templates

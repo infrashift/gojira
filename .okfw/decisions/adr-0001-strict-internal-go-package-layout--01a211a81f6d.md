@@ -7,8 +7,9 @@ tags:
   - "go"
   - "layout"
 x-okfw-created: "2026-11-25T01:42:40-06:00"
-x-okfw-timestamp: "2026-11-25T01:42:40-06:00"
+x-okfw-timestamp: "2026-11-25T04:18:32-06:00"
 description: "Place all internal packages under internal so external modules cannot import them."
+status: "stable"
 ---
 
 # ADR-0001: Strict internal Go package layout

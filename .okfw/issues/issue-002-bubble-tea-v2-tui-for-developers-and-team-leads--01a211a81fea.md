@@ -8,14 +8,16 @@ tags:
   - "tui"
   - "themes"
 x-okfw-created: "2026-11-25T01:42:40-06:00"
-x-okfw-timestamp: "2026-11-25T01:42:40-06:00"
+x-okfw-timestamp: "2026-11-25T04:18:46-06:00"
 description: "Build My Work, Sprint Board, Backlog, Search views and live TOML theme picker."
+status: "deprecated"
+superseded_by: "/issues/issue-005-tui-rework-with-forms-filters-and-glamour-issue-screens--01a21236fa88.md"
 ---
 
 # ISSUE-002: Bubble Tea v2 TUI for developers and team leads
 
 
-**Status:** Open
+**State:** Replaced by [ISSUE-005](/issues/issue-005-tui-rework-with-forms-filters-and-glamour-issue-screens--01a21236fa88.md).
 
 ## Scope
 
