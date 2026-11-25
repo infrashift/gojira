@@ -51,6 +51,11 @@ want_sc="$(lock SHELLCHECK_VERSION)"
 have_sc="v$("$sc_cmd" --version 2>/dev/null | awk '/^version:/ { print $2 }')"
 if [[ "$have_sc" == "$want_sc" ]]; then pass "shellcheck $have_sc"; else bad "shellcheck '$have_sc' != '$want_sc'"; fi
 
+whac_cmd="${WHAC:-$HOME/.local/bin/whac}"
+want_whac="$(lock WHAC_COMMIT)"
+have_whac="$("$whac_cmd" version 2>/dev/null | sed -n 's/.*commit \([0-9a-f]*\).*/\1/p' || true)"
+if [[ "$have_whac" == "$want_whac" ]]; then pass "whac $have_whac"; else bad "whac '${have_whac:-absent}' != '$want_whac'"; fi
+
 if "$go_cmd" tool -n staticcheck >/dev/null 2>&1; then
   pass "go tool staticcheck"
 else

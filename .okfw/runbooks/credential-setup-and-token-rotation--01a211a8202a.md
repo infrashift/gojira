@@ -27,6 +27,6 @@ Use this runbook to set up credentials, rotate Atlassian API tokens or PATs, and
 
 1. Check `$XDG_CONFIG_HOME/mcp-jira/config.toml` permissions with `stat -c '%a %n' ~/.config/mcp-jira/config.toml`.
 2. Verify the file mode equals `600` and the directory mode equals `700`.
-3. Never commit API tokens or PAT values to Git; run `make secrets` to check history.
+3. Never commit API tokens or PAT values to Git; run `make secrets` (`whac-a-leak`) to check work tree and history.
 
 See [Start and sign in](/guides/getting-started-and-authentication--01a211a81fc5.md).

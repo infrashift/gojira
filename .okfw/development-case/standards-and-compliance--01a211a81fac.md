@@ -23,6 +23,6 @@ Every change in `mcp-jira` obeys six binding standards. Automated gates verify e
 - **Go lint (`gofmt`, `go vet`, `staticcheck`, `golangci-lint`):** Format every Go file with `gofmt` and keep zero findings across `go vet`, `staticcheck`, and `.golangci.yml`.
 - **Open Knowledge Format v0.3 (`okfw`):** Keep valid YAML frontmatter, intact internal links, and generated `index.md` files across all eight bundles.
 - **MCP Server v2 (`2026-07-28`):** Serve stateless stdio JSON-RPC 2.0 via `github.com/modelcontextprotocol/go-sdk`, handle `server/discover`, and write all logs strictly to `os.Stderr`.
-- **Security and boundaries:** Keep all packages under `internal/` and write local config files with mode `0600`. Strip terminal escapes via `internal/sanitize` and run `gitleaks`.
+- **Security and boundaries:** Keep all packages under `internal/` and write local config files with mode `0600`. Strip terminal escapes via `internal/sanitize` and scan secrets with `whac-a-leak` (`whac`).
 
 See [ADR-0001](/decisions/adr-0001-strict-internal-go-package-layout--01a211a81f6d.md) and [ADR-0002](/decisions/adr-0002-nasa-power-of-10-and-asd-ste100-quality-gates--01a211a81f74.md).

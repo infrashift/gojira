@@ -29,7 +29,7 @@ description: "Lists required Development tools, pinned versions in tools.lock, a
 | `zmake` | `~/.local/bin/zmake` | `9d2f91b` | Primary task runner reading `ZMakefile` |
 | `make` | `/usr/bin/make` | system | GNU Make runner reading `Makefile` |
 | `shellcheck` | `~/.local/bin/shellcheck` | `v0.11.0` | Static analysis of `scripts/*.sh` |
-| `gitleaks` | `~/.local/bin/gitleaks` | `v8.30.1` | Secret scanning across Git history |
+| `whac` (`whac-a-leak`) | `~/.local/bin/whac` | `7a5673d` | Standard secrets scanner for work tree and Git history |
 
 ## Environment rules
 

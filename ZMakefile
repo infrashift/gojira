@@ -9,7 +9,7 @@ OKFW ?= $(HOME)/.local/bin/okfw
 LEXISCOPE ?= $(HOME)/.local/bin/lexiscope
 SEMSCOPE ?= $(HOME)/.local/bin/semscope
 ZMAKE ?= $(HOME)/.local/bin/zmake
-GITLEAKS ?= $(HOME)/.local/bin/gitleaks
+WHAC ?= $(HOME)/.local/bin/whac
 SHELLCHECK ?= $(HOME)/.local/bin/shellcheck
 UAT_KEEP ?= 0
 HELP_FILE := Makefile
@@ -23,7 +23,7 @@ export GOTOOLCHAIN := local
 
 ## tools: compare the installed tools with tools.lock
 @tools:
-    GO="$(GO)" GOLANGCI_LINT="$(GOLANGCI_LINT)" OKFW="$(OKFW)" LEXISCOPE="$(LEXISCOPE)" SEMSCOPE="$(SEMSCOPE)" ZMAKE="$(ZMAKE)" SHELLCHECK="$(SHELLCHECK)" scripts/check-tools.sh
+    GO="$(GO)" GOLANGCI_LINT="$(GOLANGCI_LINT)" OKFW="$(OKFW)" LEXISCOPE="$(LEXISCOPE)" SEMSCOPE="$(SEMSCOPE)" ZMAKE="$(ZMAKE)" WHAC="$(WHAC)" SHELLCHECK="$(SHELLCHECK)" scripts/check-tools.sh
 
 ## parity: prove that the Makefile and the ZMakefile agree
 @parity:
@@ -66,9 +66,10 @@ export GOTOOLCHAIN := local
 @cue-vet:
     GO="$(GO)" scripts/check-cue.sh
 
-## secrets: scan git history for secrets with gitleaks
+## secrets: scan work tree and git history for secrets with whac-a-leak
 @secrets:
-    $(GITLEAKS) git --no-banner --redact --exit-code 1 .
+    $(WHAC) scan .
+    $(WHAC) scan --git .
 
 ## build: build bin/mcp-jira
 @build:
@@ -84,7 +85,7 @@ export GOTOOLCHAIN := local
     rm -rf bin coverage.out
 
 ## verify: run every local quality gate
-@verify: tools parity shellcheck fmt vet staticcheck lint-go lint-code lint-docs wiki cue-vet test build
+@verify: tools parity shellcheck fmt vet staticcheck lint-go lint-code lint-docs wiki cue-vet secrets test build
 
 ## uat: run live UAT against the infrashift Jira space (UAT_KEEP=1 keeps objects)
 @uat: build
