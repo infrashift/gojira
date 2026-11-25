@@ -26,6 +26,10 @@ export GOTOOLCHAIN := local
 @tools:
     GO="$(GO)" GOLANGCI_LINT="$(GOLANGCI_LINT)" OKFW="$(OKFW)" LEXISCOPE="$(LEXISCOPE)" SEMSCOPE="$(SEMSCOPE)" ZMAKE="$(ZMAKE)" WHAC="$(WHAC)" SHELLCHECK="$(SHELLCHECK)" scripts/check-tools.sh
 
+## tools-install: install the tool versions from tools.lock into ~/.local/bin (Linux amd64)
+@tools-install:
+    scripts/install-tools.sh
+
 ## parity: prove that the Makefile and the ZMakefile agree
 @parity:
     ZMAKE_CMD="$(ZMAKE)" scripts/check-make-parity.sh

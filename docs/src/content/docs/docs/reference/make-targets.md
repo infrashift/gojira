@@ -17,6 +17,7 @@ never downloads a different Go compiler.
 | Target | Description |
 |---|---|
 | `tools` | Compare the installed tools with `tools.lock` |
+| `tools-install` | Install the release binaries from `tools.lock` in `~/.local/bin` (Linux amd64); check each SHA-256 |
 | `parity` | Prove that the `Makefile` and the `ZMakefile` agree |
 | `shellcheck` | Lint the shell scripts in `scripts/` |
 | `fmt` | Fail if `gofmt` changes a Go file |

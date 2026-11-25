@@ -17,7 +17,7 @@ export GOTOOLCHAIN := local
 
 .DEFAULT_GOAL := help
 
-.PHONY: help tools parity shellcheck fmt vet staticcheck lint-go lint-code lint-docs
+.PHONY: help tools tools-install parity shellcheck fmt vet staticcheck lint-go lint-code lint-docs
 .PHONY: wiki cue-vet secrets build test clean verify uat uat-clean uat-fixtures
 .PHONY: docs-check docs-demo docs-dev docs-build
 
@@ -28,6 +28,10 @@ help:
 ## tools: compare the installed tools with tools.lock
 tools:
 	GO="$(GO)" GOLANGCI_LINT="$(GOLANGCI_LINT)" OKFW="$(OKFW)" LEXISCOPE="$(LEXISCOPE)" SEMSCOPE="$(SEMSCOPE)" ZMAKE="$(ZMAKE)" WHAC="$(WHAC)" SHELLCHECK="$(SHELLCHECK)" scripts/check-tools.sh
+
+## tools-install: install the tool versions from tools.lock into ~/.local/bin (Linux amd64)
+tools-install:
+	scripts/install-tools.sh
 
 ## parity: prove that the Makefile and the ZMakefile agree
 parity:

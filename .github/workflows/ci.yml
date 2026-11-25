@@ -1,0 +1,52 @@
+name: CI
+
+# Runs every local quality gate (make verify) on each push to main and on each
+# pull request. scripts/install-tools.sh installs the tool versions from
+# tools.lock and checks each download against its SHA-256, so CI and a local
+# run use the same binaries.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          # The secrets gate scans the full git history.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Install quality-gate tools
+        run: |
+          scripts/install-tools.sh "$HOME/.local/bin"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Run every quality gate
+        run: make verify GO="$(command -v go)"
+
+      - name: Upload SARIF reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: sarif-reports
+          path: bin/reports/
+          if-no-files-found: ignore

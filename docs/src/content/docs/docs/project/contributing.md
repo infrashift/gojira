@@ -13,8 +13,14 @@ make build      # or: zmake build
 bin/gojira --help
 ```
 
-`tools.lock` pins the versions of the check tools. `make tools` compares the
-installed tools with this file.
+`tools.lock` pins a release of each check tool and the SHA-256 of its Linux
+amd64 file. `make tools-install` downloads the releases, checks each SHA-256
+and installs the tools in `~/.local/bin`. `make tools` compares the installed
+tools with `tools.lock`.
+
+The CI workflow (`.github/workflows/ci.yml`) installs the tools the same way and
+runs `make verify` on each pull request and each push to `main`. CI keeps the
+SARIF reports of `bin/reports/` as a build artifact.
 
 | Tool | Use |
 |---|---|
