@@ -13,10 +13,10 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/infrashift/mcp-jira/internal/config"
-	"github.com/infrashift/mcp-jira/internal/contentcheck"
-	"github.com/infrashift/mcp-jira/internal/markup"
-	"github.com/infrashift/mcp-jira/internal/sarif"
+	"github.com/infrashift/gojira/internal/config"
+	"github.com/infrashift/gojira/internal/contentcheck"
+	"github.com/infrashift/gojira/internal/markup"
+	"github.com/infrashift/gojira/internal/sarif"
 )
 
 type fakeReq struct {

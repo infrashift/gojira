@@ -23,7 +23,7 @@ This matrix maps tailored RUP disciplines to concrete repository directories and
 | :--- | :--- | :--- |
 | Requirements | Active | `.okfw/use-cases/`, `.okfw/issues/` |
 | Analysis and design | Active | `.okfw/architecture/`, `.okfw/decisions/` (ADRs) |
-| Implementation | Active | `cmd/mcp-jira/`, `internal/`, `internal/templates/schemas/` |
+| Implementation | Active | `cmd/gojira/`, `internal/`, `internal/templates/schemas/` |
 | Test and verification | Active | `*_test.go`, `.okfw/uat/`, `scripts/` |
 | Deployment and operations | Active | `.okfw/runbooks/`, `.okfw/guides/`, `README.md` |
 | Configuration and change | Active | Git history, `tools.lock`, `go.mod`, `go.sum`, `cue.mod/` |

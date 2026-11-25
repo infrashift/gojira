@@ -8,13 +8,13 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/infrashift/mcp-jira/internal/assert"
-	"github.com/infrashift/mcp-jira/internal/config"
+	"github.com/infrashift/gojira/internal/assert"
+	"github.com/infrashift/gojira/internal/config"
 )
 
 func newConfigCmd(app *App) *cobra.Command {
 	assert.That(app != nil, "app must not be nil")
-	cmd := &cobra.Command{Use: "config", Short: "Manage mcp-jira profiles and connection tests"}
+	cmd := &cobra.Command{Use: "config", Short: "Manage gojira profiles and connection tests"}
 	cmd.AddCommand(newConfigInitCmd(app), newConfigShowCmd(app), newConfigTestCmd(app))
 	assert.That(len(cmd.Commands()) == 3, "config command must have 3 subcommands")
 	return cmd

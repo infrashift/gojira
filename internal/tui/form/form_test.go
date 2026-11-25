@@ -8,7 +8,7 @@ import (
 
 	"charm.land/lipgloss/v2"
 
-	"github.com/infrashift/mcp-jira/internal/templates"
+	"github.com/infrashift/gojira/internal/templates"
 )
 
 func priorityOptions() []Option {

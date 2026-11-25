@@ -19,7 +19,7 @@ Developers check assigned sprint work, update statuses, log time, and post comme
 
 ## Flow
 
-1. Launch `mcp-jira tui` to open the My Work tab.
+1. Launch `gojira tui` to open the My Work tab.
 2. Select an assigned ticket to read its Markdown description and acceptance criteria.
 3. Press `s` to open the transition modal.
 4. Move the ticket to In Progress.

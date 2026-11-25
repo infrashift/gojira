@@ -10,8 +10,8 @@ import (
 	"charm.land/bubbles/v2/table"
 	"charm.land/lipgloss/v2"
 
-	"github.com/infrashift/mcp-jira/internal/assert"
-	"github.com/infrashift/mcp-jira/internal/theme"
+	"github.com/infrashift/gojira/internal/assert"
+	"github.com/infrashift/gojira/internal/theme"
 )
 
 // Styles holds the derived Lip Gloss styles for one Theme.

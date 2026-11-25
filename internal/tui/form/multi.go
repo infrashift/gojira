@@ -7,7 +7,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/infrashift/mcp-jira/internal/assert"
+	"github.com/infrashift/gojira/internal/assert"
 )
 
 // Multi is a check box list. Value() returns a []string of the checked option values.

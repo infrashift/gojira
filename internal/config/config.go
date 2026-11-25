@@ -1,4 +1,4 @@
-// Package config loads and saves mcp-jira XDG TOML settings and resolves
+// Package config loads and saves gojira XDG TOML settings and resolves
 // Jira profiles with environment variable overrides.
 package config
 
@@ -14,12 +14,12 @@ import (
 
 	"github.com/BurntSushi/toml"
 
-	"github.com/infrashift/mcp-jira/internal/assert"
+	"github.com/infrashift/gojira/internal/assert"
 )
 
 // Application directory and file limits.
 const (
-	AppDir       = "mcp-jira"
+	AppDir       = "gojira"
 	FileName     = "config.toml"
 	ThemeDir     = "themes"
 	TemplateDir  = "templates"
@@ -42,10 +42,10 @@ const (
 	EnvBoardID    = "JIRA_BOARD_ID"
 	EnvProfile    = "JIRA_PROFILE"
 	EnvDeployment = "JIRA_DEPLOYMENT"
-	EnvTheme      = "MCP_JIRA_THEME"
+	EnvTheme      = "GOJIRA_THEME"
 	EnvNoColor    = "NO_COLOR"
-	EnvCheckWhac  = "MCP_JIRA_CHECK_WHAC"
-	EnvCheckLexis = "MCP_JIRA_CHECK_LEXISCOPE"
+	EnvCheckWhac  = "GOJIRA_CHECK_WHAC"
+	EnvCheckLexis = "GOJIRA_CHECK_LEXISCOPE"
 )
 
 // Content check modes for whac and lexiscope.
@@ -145,7 +145,7 @@ type Resolved struct {
 	Templates        Templates
 }
 
-// Paths holds the XDG config paths for mcp-jira.
+// Paths holds the XDG config paths for gojira.
 type Paths struct {
 	Dir       string
 	File      string
@@ -238,7 +238,7 @@ func decodeFile(path string, data []byte) (File, error) {
 func SaveFile(path string, f File) error {
 	assert.That(path != "", "save path must not be empty")
 	var buf bytes.Buffer
-	buf.WriteString("# mcp-jira settings. Keep secrets in environment variables.\n")
+	buf.WriteString("# gojira settings. Keep secrets in environment variables.\n")
 	if err := toml.NewEncoder(&buf).Encode(f); err != nil {
 		return err
 	}

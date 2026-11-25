@@ -1,4 +1,4 @@
-// Package cli builds the Cobra command tree for mcp-jira across Jira REST
+// Package cli builds the Cobra command tree for gojira across Jira REST
 // resource groups, CUE templates, the TUI, and the MCP v2 stdio server.
 package cli
 
@@ -14,16 +14,16 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/infrashift/mcp-jira/internal/assert"
-	"github.com/infrashift/mcp-jira/internal/config"
-	"github.com/infrashift/mcp-jira/internal/jira"
-	"github.com/infrashift/mcp-jira/internal/sanitize"
-	"github.com/infrashift/mcp-jira/internal/service"
-	"github.com/infrashift/mcp-jira/internal/templates"
-	"github.com/infrashift/mcp-jira/internal/version"
+	"github.com/infrashift/gojira/internal/assert"
+	"github.com/infrashift/gojira/internal/config"
+	"github.com/infrashift/gojira/internal/jira"
+	"github.com/infrashift/gojira/internal/sanitize"
+	"github.com/infrashift/gojira/internal/service"
+	"github.com/infrashift/gojira/internal/templates"
+	"github.com/infrashift/gojira/internal/version"
 )
 
-// Version identifies the mcp-jira binary build.
+// Version identifies the gojira binary build.
 const Version = version.Version
 
 // Error is an immutable sentinel error for CLI checks.
@@ -103,7 +103,7 @@ func NewRootCommand(app *App) *cobra.Command {
 		app.Stdin = os.Stdin
 	}
 	root := &cobra.Command{
-		Use:           "mcp-jira",
+		Use:           "gojira",
 		Short:         "Atlassian Jira CLI, terminal interface, CUE templates, and MCP v2 server",
 		SilenceUsage:  true,
 		SilenceErrors: true,
@@ -117,7 +117,7 @@ func NewRootCommand(app *App) *cobra.Command {
 		return app.checkOutput(cmd)
 	}
 	registerSubcommands(root, app)
-	assert.That(root.Use == "mcp-jira", "root command use must equal mcp-jira")
+	assert.That(root.Use == "gojira", "root command use must equal gojira")
 	return root
 }
 

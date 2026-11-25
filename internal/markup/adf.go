@@ -6,7 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/infrashift/mcp-jira/internal/assert"
+	"github.com/infrashift/gojira/internal/assert"
 )
 
 // Limits that bound iterative parse and render loops.

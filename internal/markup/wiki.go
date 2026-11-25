@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/infrashift/mcp-jira/internal/assert"
+	"github.com/infrashift/gojira/internal/assert"
 )
 
 // wikiAlertMacro maps an ADF panel type to a Jira wiki panel macro.

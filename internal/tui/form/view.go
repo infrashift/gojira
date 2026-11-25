@@ -5,7 +5,7 @@ import (
 
 	"charm.land/lipgloss/v2"
 
-	"github.com/infrashift/mcp-jira/internal/assert"
+	"github.com/infrashift/gojira/internal/assert"
 )
 
 // Texts of the form view.

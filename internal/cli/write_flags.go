@@ -6,10 +6,10 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/infrashift/mcp-jira/internal/assert"
-	"github.com/infrashift/mcp-jira/internal/config"
-	"github.com/infrashift/mcp-jira/internal/service"
-	"github.com/infrashift/mcp-jira/internal/templates"
+	"github.com/infrashift/gojira/internal/assert"
+	"github.com/infrashift/gojira/internal/config"
+	"github.com/infrashift/gojira/internal/service"
+	"github.com/infrashift/gojira/internal/templates"
 )
 
 // extraFlags holds the fields that a create sets after the issue exists.
@@ -120,5 +120,5 @@ func templateHelp(app *App) string {
 		names = append(names, fmt.Sprintf("%s (%s)", it.Name, kind))
 	}
 	assert.That(len(names) == len(items), "every template needs a help entry")
-	return "Templates: " + strings.Join(names, ", ") + ".\nRun 'mcp-jira template schema NAME' to see the fields of a template."
+	return "Templates: " + strings.Join(names, ", ") + ".\nRun 'gojira template schema NAME' to see the fields of a template."
 }

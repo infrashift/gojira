@@ -5,8 +5,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/infrashift/mcp-jira/internal/assert"
-	"github.com/infrashift/mcp-jira/internal/templates"
+	"github.com/infrashift/gojira/internal/assert"
+	"github.com/infrashift/gojira/internal/templates"
 )
 
 // convertItem converts the raw text of one item field to its JSON value.

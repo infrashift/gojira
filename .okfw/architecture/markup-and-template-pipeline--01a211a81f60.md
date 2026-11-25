@@ -21,7 +21,7 @@ Jira REST APIs do not accept raw CommonMark strings directly. Jira Cloud REST AP
 ## Pipeline steps
 
 1. Load built-in CUE schemas from `internal/templates/schemas/`.
-2. Load user override schemas from `$XDG_CONFIG_HOME/mcp-jira/templates/`.
+2. Load user override schemas from `$XDG_CONFIG_HOME/gojira/templates/`.
 3. Unify caller data with the target schema (`#Epic`, `#UserStory`, `#Task`, or `#Comment`).
 4. Verify concrete field constraints with `cuelang.org/go`.
 5. Render the canonical Markdown body from the concrete CUE value.

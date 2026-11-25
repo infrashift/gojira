@@ -14,8 +14,8 @@ func TestRunVersion(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("run returned %d, stderr=%q", code, errOut.String())
 	}
-	if !strings.Contains(out.String(), "mcp-jira") {
-		t.Fatalf("stdout = %q, want mcp-jira", out.String())
+	if !strings.Contains(out.String(), "gojira") {
+		t.Fatalf("stdout = %q, want gojira", out.String())
 	}
 }
 

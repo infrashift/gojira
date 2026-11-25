@@ -21,7 +21,7 @@ status: "stable"
 
 ## Context
 
-`mcp-jira` interacts with external Jira APIs, renders untrusted terminal strings, and serves AI agents over stdio. Unchecked errors, unbounded loops, and unclear documentation create operational risk.
+`gojira` interacts with external Jira APIs, renders untrusted terminal strings, and serves AI agents over stdio. Unchecked errors, unbounded loops, and unclear documentation create operational risk.
 
 ## Decision
 

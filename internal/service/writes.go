@@ -6,9 +6,9 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/infrashift/mcp-jira/internal/assert"
-	"github.com/infrashift/mcp-jira/internal/contentcheck"
-	"github.com/infrashift/mcp-jira/internal/jira"
+	"github.com/infrashift/gojira/internal/assert"
+	"github.com/infrashift/gojira/internal/contentcheck"
+	"github.com/infrashift/gojira/internal/jira"
 )
 
 // Extras holds Jira fields that a write sets after it creates an issue.

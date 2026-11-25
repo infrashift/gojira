@@ -18,8 +18,8 @@ import (
 	cueerrors "cuelang.org/go/cue/errors"
 	cueyaml "cuelang.org/go/encoding/yaml"
 
-	"github.com/infrashift/mcp-jira/internal/assert"
-	"github.com/infrashift/mcp-jira/internal/markup"
+	"github.com/infrashift/gojira/internal/assert"
+	"github.com/infrashift/gojira/internal/markup"
 )
 
 // Limits for user-defined template files.

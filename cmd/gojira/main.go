@@ -1,4 +1,4 @@
-// Command mcp-jira runs the Jira CLI, terminal interface, and MCP v2 stdio server.
+// Command gojira runs the Jira CLI, terminal interface, and MCP v2 stdio server.
 package main
 
 import (
@@ -9,11 +9,11 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/infrashift/mcp-jira/internal/assert"
-	"github.com/infrashift/mcp-jira/internal/cli"
-	"github.com/infrashift/mcp-jira/internal/config"
-	"github.com/infrashift/mcp-jira/internal/mcpserver"
-	"github.com/infrashift/mcp-jira/internal/tui"
+	"github.com/infrashift/gojira/internal/assert"
+	"github.com/infrashift/gojira/internal/cli"
+	"github.com/infrashift/gojira/internal/config"
+	"github.com/infrashift/gojira/internal/mcpserver"
+	"github.com/infrashift/gojira/internal/tui"
 )
 
 func main() {

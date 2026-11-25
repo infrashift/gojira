@@ -6,7 +6,7 @@ import (
 	"math"
 	"strings"
 
-	"github.com/infrashift/mcp-jira/internal/assert"
+	"github.com/infrashift/gojira/internal/assert"
 )
 
 // Default custom field IDs of a new Jira Cloud site. Field discovery or

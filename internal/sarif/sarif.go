@@ -9,7 +9,7 @@ import (
 	"io"
 	"math"
 
-	"github.com/infrashift/mcp-jira/internal/assert"
+	"github.com/infrashift/gojira/internal/assert"
 )
 
 // Version and Schema identify SARIF 2.1.0 logs.

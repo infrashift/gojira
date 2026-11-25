@@ -8,10 +8,10 @@ import (
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 
-	"github.com/infrashift/mcp-jira/internal/assert"
-	"github.com/infrashift/mcp-jira/internal/service"
-	"github.com/infrashift/mcp-jira/internal/styles"
-	"github.com/infrashift/mcp-jira/internal/theme"
+	"github.com/infrashift/gojira/internal/assert"
+	"github.com/infrashift/gojira/internal/service"
+	"github.com/infrashift/gojira/internal/styles"
+	"github.com/infrashift/gojira/internal/theme"
 )
 
 // chromeLines is the height of the header, the tab line, the status bar, and the help line.
@@ -23,7 +23,7 @@ func (m Model) View() tea.View {
 	v := tea.NewView(m.render())
 	v.AltScreen = true
 	v.MouseMode = tea.MouseModeCellMotion
-	v.WindowTitle = "mcp-jira"
+	v.WindowTitle = "gojira"
 	if bg := m.st.Theme.Background; bg != nil {
 		v.BackgroundColor = bg
 	}
@@ -34,7 +34,7 @@ func (m Model) View() tea.View {
 func (m Model) render() string {
 	assert.That(m.tab >= 0 && m.tab < tabCount, "tab must stay in bounds")
 	if m.w < minWidth || m.h < minHeight {
-		msg := fmt.Sprintf("mcp-jira needs a terminal of at least %dx%d (now %dx%d).", minWidth, minHeight, m.w, m.h)
+		msg := fmt.Sprintf("gojira needs a terminal of at least %dx%d (now %dx%d).", minWidth, minHeight, m.w, m.h)
 		return lipgloss.NewStyle().Width(max(1, m.w)).Render(msg)
 	}
 	parts := []string{oneLine(m.headerLine(), m.w), oneLine(m.tabLine(), m.w), m.body(), oneLine(m.statusBar(), m.w), oneLine(m.helpLine(), m.w)}
@@ -71,7 +71,7 @@ func (m Model) headerLine() string {
 	if user == "" {
 		user = "connecting…"
 	}
-	left := "mcp-jira · " + user
+	left := "gojira · " + user
 	if p := m.be.Project(); p != "" {
 		left += " · " + san(p)
 	}

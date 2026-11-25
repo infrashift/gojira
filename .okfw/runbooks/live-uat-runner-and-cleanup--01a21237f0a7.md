@@ -16,7 +16,7 @@ generated:
 
 # Live UAT runner and cleanup
 
-The live checks use a real Jira site. They create issues with the label `mcp-jira-uat` and remove them at the end.
+The live checks use a real Jira site. They create issues with the label `gojira-uat` and remove them at the end.
 
 ## Setup
 
@@ -33,12 +33,12 @@ The TUI check needs a second project with more boards. It also needs a workflow 
 
 The script makes these objects:
 
-- The project `OPS` ("mcp-jira UAT Ops"). It is company-managed.
-- The issue type scheme "mcp-jira UAT issue types" with Epic, Story, Task, and Subtask.
-- The workflow scheme "mcp-jira UAT classic workflow". It uses the Jira system workflow `jira`. The "Resolve Issue" and "Close Issue" transitions ask for a resolution.
+- The project `OPS` ("gojira UAT Ops"). It is company-managed.
+- The issue type scheme "gojira UAT issue types" with Epic, Story, Task, and Subtask.
+- The workflow scheme "gojira UAT classic workflow". It uses the Jira system workflow `jira`. The "Resolve Issue" and "Close Issue" transitions ask for a resolution.
 - The resolutions `Won't Do` and `Duplicate`.
 - The boards "OPS scrum board" and "OPS kanban board", with one active sprint and one future sprint.
-- Sample issues with the label `mcp-jira-fixture`: an epic, stories, tasks, a subtask, one resolved task, and backlog items.
+- Sample issues with the label `gojira-fixture`: an epic, stories, tasks, a subtask, one resolved task, and backlog items.
 - The task "Resolve and reopen from the TUI tests". The TUI check resolves it and then reopens it.
 
 The default permission scheme gives the delete permission only to the project Administrators role. The script adds the current account to that role in `OPS` only.
@@ -66,7 +66,7 @@ The read test checks field discovery, search pages, statuses, issue types, users
 
 1. Run `scripts/uat.sh tui`. The script drives the TUI in `tmux` and checks the results with the CLI.
 2. Stage 8 switches to the `OPS` boards and resolves the fixture task with the resolution form. The script skips this stage when the fixture task is not there.
-3. For a manual check, start the TUI in `tmux` with a fixed size: `tmux new-session -d -s mj -x 140 -y 44 'mcp-jira tui'`.
+3. For a manual check, start the TUI in `tmux` with a fixed size: `tmux new-session -d -s mj -x 140 -y 44 'gojira tui'`.
 4. Send keys with `tmux send-keys -t mj`. Read the screen with `tmux capture-pane -t mj -p`.
 5. Follow [UAT: TUI workflows and dynamic themes](/uat/uat-tui-workflows-and-dynamic-themes--01a211a82064.md).
 

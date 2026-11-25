@@ -20,16 +20,16 @@ status: "stable"
 
 ## Context
 
-`mcp-jira` ships an executable tool, not a public Go library. Packages at the repository root or in `pkg/` let external Go modules import internal types and couple to unstable APIs.
+`gojira` ships an executable tool, not a public Go library. Packages at the repository root or in `pkg/` let external Go modules import internal types and couple to unstable APIs.
 
 ## Decision
 
-- Place the binary entry point in `cmd/mcp-jira/`.
+- Place the binary entry point in `cmd/gojira/`.
 - Place every internal package under `internal/`.
 - Do not create a `pkg/` directory.
 
 ## Consequences
 
-- The Go compiler rejects any external module import that targets `github.com/infrashift/mcp-jira/internal/...`.
+- The Go compiler rejects any external module import that targets `github.com/infrashift/gojira/internal/...`.
 - Internal packages can evolve freely without harm to external callers.
 - See [System architecture](/architecture/system-architecture--01a211a81f5a.md) and [Standards and rules](/development-case/standards-and-compliance--01a211a81fac.md).

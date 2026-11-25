@@ -1,4 +1,4 @@
-// Package tui runs the Bubble Tea v2 terminal interface for mcp-jira. It
+// Package tui runs the Bubble Tea v2 terminal interface for gojira. It
 // copies the layout of the acp-console: a header line, a tab line, a body,
 // a status bar, and a help line. Every Jira call is a tea.Cmd, every list
 // has a fixed bound, and the TUI strips escape sequences from Jira text.
@@ -7,12 +7,12 @@ package tui
 import (
 	"context"
 
-	"github.com/infrashift/mcp-jira/internal/assert"
-	"github.com/infrashift/mcp-jira/internal/config"
-	"github.com/infrashift/mcp-jira/internal/contentcheck"
-	"github.com/infrashift/mcp-jira/internal/jira"
-	"github.com/infrashift/mcp-jira/internal/service"
-	"github.com/infrashift/mcp-jira/internal/templates"
+	"github.com/infrashift/gojira/internal/assert"
+	"github.com/infrashift/gojira/internal/config"
+	"github.com/infrashift/gojira/internal/contentcheck"
+	"github.com/infrashift/gojira/internal/jira"
+	"github.com/infrashift/gojira/internal/service"
+	"github.com/infrashift/gojira/internal/templates"
 )
 
 // Error is an immutable sentinel error for TUI startup checks.

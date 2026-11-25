@@ -12,10 +12,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/infrashift/mcp-jira/internal/config"
-	"github.com/infrashift/mcp-jira/internal/contentcheck"
-	"github.com/infrashift/mcp-jira/internal/jira"
-	"github.com/infrashift/mcp-jira/internal/sarif"
+	"github.com/infrashift/gojira/internal/config"
+	"github.com/infrashift/gojira/internal/contentcheck"
+	"github.com/infrashift/gojira/internal/jira"
+	"github.com/infrashift/gojira/internal/sarif"
 )
 
 type fakeJira struct {

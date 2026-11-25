@@ -7,7 +7,7 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/infrashift/mcp-jira/internal/assert"
+	"github.com/infrashift/gojira/internal/assert"
 )
 
 // SearchPage selects one page of a JQL search. Jira Cloud pages with Cursor.

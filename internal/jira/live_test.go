@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/infrashift/mcp-jira/internal/config"
+	"github.com/infrashift/gojira/internal/config"
 )
 
 // Live tests run against a real Jira site. Run them with:
@@ -86,12 +86,12 @@ func TestLiveWriteRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	epic, err := c.CreateIssue(ctx, CreateIssueInput{ProjectKey: project, IssueType: "Epic", Summary: "mcp-jira live epic", Labels: []string{"mcp-jira-uat"}})
+	epic, err := c.CreateIssue(ctx, CreateIssueInput{ProjectKey: project, IssueType: "Epic", Summary: "gojira live epic", Labels: []string{"gojira-uat"}})
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = c.DeleteIssue(context.Background(), epic.Key, true) })
-	task, err := c.CreateIssue(ctx, CreateIssueInput{ProjectKey: project, IssueType: "Task", Summary: "mcp-jira live task", Labels: []string{"mcp-jira-uat"}})
+	task, err := c.CreateIssue(ctx, CreateIssueInput{ProjectKey: project, IssueType: "Task", Summary: "gojira live task", Labels: []string{"gojira-uat"}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -99,7 +99,7 @@ func TestLiveWriteRoundTrip(t *testing.T) {
 
 	set := UpdateIssueInput{
 		ParentKey: Ptr(epic.Key), StoryPoints: Ptr(3.0), DueDate: Ptr("2026-12-31"),
-		AssigneeAccountID: Ptr(me.AccountID), AddLabels: []string{"mcp-jira-live"},
+		AssigneeAccountID: Ptr(me.AccountID), AddLabels: []string{"gojira-live"},
 	}
 	if err := c.UpdateIssue(ctx, task.Key, set); err != nil {
 		t.Fatalf("set: %v", err)
@@ -108,7 +108,7 @@ func TestLiveWriteRoundTrip(t *testing.T) {
 	if err != nil || got.Fields.Parent == nil || got.Fields.StoryPoints != 3 || got.Fields.Assignee == nil {
 		t.Fatalf("after set: %+v %v", got.Fields, err)
 	}
-	clear := UpdateIssueInput{ParentKey: Ptr(""), ClearStoryPoints: true, DueDate: Ptr(""), AssigneeAccountID: Ptr(""), RemoveLabels: []string{"mcp-jira-live"}}
+	clear := UpdateIssueInput{ParentKey: Ptr(""), ClearStoryPoints: true, DueDate: Ptr(""), AssigneeAccountID: Ptr(""), RemoveLabels: []string{"gojira-live"}}
 	if err := c.UpdateIssue(ctx, task.Key, clear); err != nil {
 		t.Fatalf("clear: %v", err)
 	}

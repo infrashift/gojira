@@ -7,7 +7,7 @@ tags:
   - "config"
 x-okfw-created: "2026-11-25T04:19:45-06:00"
 x-okfw-timestamp: "2026-11-25T04:19:45-06:00"
-description: "The keys of config.toml, the environment variables, and the order in which mcp-jira reads them."
+description: "The keys of config.toml, the environment variables, and the order in which gojira reads them."
 generated:
   by: "claude-code/opus-5-5"
   at: "2026-11-25T04:19:45-06:00"
@@ -17,7 +17,7 @@ generated:
 
 # Configuration reference
 
-mcp-jira reads `$XDG_CONFIG_HOME/mcp-jira/config.toml`. The `--config` flag selects a different file. Theme files go in `themes/` and user templates go in `templates/`, next to the config file. mcp-jira saves the file with mode `0600`. Keep secrets in environment variables, not in the file.
+gojira reads `$XDG_CONFIG_HOME/gojira/config.toml`. The `--config` flag selects a different file. Theme files go in `themes/` and user templates go in `templates/`, next to the config file. gojira saves the file with mode `0600`. Keep secrets in environment variables, not in the file.
 
 ## Order
 
@@ -30,7 +30,7 @@ mcp-jira reads `$XDG_CONFIG_HOME/mcp-jira/config.toml`. The `--config` flag sele
 
 | Key | Meaning |
 |---|---|
-| `active_profile` | The profile that mcp-jira uses when no flag or `JIRA_PROFILE` selects one |
+| `active_profile` | The profile that gojira uses when no flag or `JIRA_PROFILE` selects one |
 | `theme` | The TUI theme. The theme picker writes it. |
 | `theme_dark`, `theme_light` | The themes for a dark or a light terminal when no theme is pinned |
 
@@ -43,7 +43,7 @@ mcp-jira reads `$XDG_CONFIG_HOME/mcp-jira/config.toml`. The `--config` flag sele
 | `auth_mode` | `basic` (email and API token) or `pat` (personal access token) |
 | `api_version` | `3` (default) or `2` |
 | `default_project` | The project key for views, create, and templates |
-| `default_board_id` | The board for sprints. With no value, mcp-jira uses the first board of the project. |
+| `default_board_id` | The board for sprints. With no value, gojira uses the first board of the project. |
 | `deployment` | `cloud` or `server`. See [ADR-0010](/decisions/adr-0010-jira-field-discovery-and-site-type--01a2122c89a3.md). |
 | `story_points_field`, `sprint_field` | Custom field IDs that replace the discovered IDs |
 
@@ -77,8 +77,8 @@ See [ADR-0012](/decisions/adr-0012-content-checks-with-whac-and-lexiscope--01a21
 |---|---|
 | `JIRA_BASE_URL`, `JIRA_EMAIL`, `JIRA_API_TOKEN`, `JIRA_PAT`, `JIRA_AUTH_MODE`, `JIRA_API_VERSION` | Connection settings |
 | `JIRA_PROJECT`, `JIRA_BOARD_ID`, `JIRA_PROFILE`, `JIRA_DEPLOYMENT` | Profile settings |
-| `MCP_JIRA_THEME`, `NO_COLOR` | Theme settings |
-| `MCP_JIRA_CHECK_WHAC`, `MCP_JIRA_CHECK_LEXISCOPE` | Content check modes |
+| `GOJIRA_THEME`, `NO_COLOR` | Theme settings |
+| `GOJIRA_CHECK_WHAC`, `GOJIRA_CHECK_LEXISCOPE` | Content check modes |
 
 ## Example
 
@@ -95,7 +95,7 @@ default_board_id = 1
 [checks]
 whac = "block"
 lexiscope = "warn"
-sarif_dir = "/home/dev/.local/state/mcp-jira/sarif"
+sarif_dir = "/home/dev/.local/state/gojira/sarif"
 
 [templates]
 require = ["Epic", "Story", "Task", "comment"]

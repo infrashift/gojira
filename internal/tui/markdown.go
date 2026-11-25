@@ -9,9 +9,9 @@ import (
 	"charm.land/glamour/v2/ansi"
 	gstyles "charm.land/glamour/v2/styles"
 
-	"github.com/infrashift/mcp-jira/internal/assert"
-	"github.com/infrashift/mcp-jira/internal/sanitize"
-	"github.com/infrashift/mcp-jira/internal/theme"
+	"github.com/infrashift/gojira/internal/assert"
+	"github.com/infrashift/gojira/internal/sanitize"
+	"github.com/infrashift/gojira/internal/theme"
 )
 
 const (

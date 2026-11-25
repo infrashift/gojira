@@ -15,7 +15,7 @@ status: "stable"
 # Quality gates and exit criteria
 
 
-`mcp-jira` enforces a red-green gate at the end of every phase and at each RUP lifecycle milestone.
+`gojira` enforces a red-green gate at the end of every phase and at each RUP lifecycle milestone.
 
 ## Per-phase exit loop
 
@@ -23,7 +23,7 @@ status: "stable"
 2. Run all linters (`fmt`, `vet`, `staticcheck`, `lint-go`, `lint-code`, `lint-docs`, `shellcheck`, `wiki`, `parity`, `cue-vet`, `secrets`).
 3. Fix every reported error or warning.
 4. Run `go test -race ./...`.
-5. Build `bin/mcp-jira`.
+5. Build `bin/gojira`.
 6. Run `make verify`.
 7. Run `zmake verify`.
 8. Start the next phase only when every command exits zero.

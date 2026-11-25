@@ -1,5 +1,5 @@
 // Package contentcheck scans ticket and comment Markdown for secrets with whac
-// and for ASD-STE100 style with lexiscope before mcp-jira writes to Jira.
+// and for ASD-STE100 style with lexiscope before gojira writes to Jira.
 // It merges the SARIF 2.1.0 reports of the two tools into one log.
 package contentcheck
 
@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/infrashift/mcp-jira/internal/assert"
+	"github.com/infrashift/gojira/internal/assert"
 )
 
 // Error is an immutable sentinel error for content check operations.

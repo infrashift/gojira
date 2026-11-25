@@ -4,9 +4,9 @@ import (
 	"charm.land/bubbles/v2/key"
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/infrashift/mcp-jira/internal/assert"
-	"github.com/infrashift/mcp-jira/internal/jira"
-	"github.com/infrashift/mcp-jira/internal/service"
+	"github.com/infrashift/gojira/internal/assert"
+	"github.com/infrashift/gojira/internal/jira"
+	"github.com/infrashift/gojira/internal/service"
 )
 
 // onKey routes a key to the overlay, the detail screen, or the list.

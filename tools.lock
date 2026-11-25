@@ -1,4 +1,4 @@
-# Pinned tool versions for mcp-jira.
+# Pinned tool versions for gojira.
 #
 # scripts/check-tools.sh compares the installed tools with these values.
 

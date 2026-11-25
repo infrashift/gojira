@@ -19,9 +19,9 @@ This checklist verifies MCP v2 (`2026-07-28`) stdio protocol rules, tool calls, 
 
 ## Acceptance scenarios
 
-1. Send a `server/discover` JSON-RPC 2.0 request to `mcp-jira mcp`.
+1. Send a `server/discover` JSON-RPC 2.0 request to `gojira mcp`.
 2. Verify protocol version `2026-07-28` appears.
-3. Send `tools/list` to `mcp-jira mcp --read-only`.
+3. Send `tools/list` to `gojira mcp --read-only`.
 4. Verify zero write tools appear.
 5. Call `jira_search_jql` and `jira_get_issue`.
 6. Verify Markdown issue text returns cleanly.

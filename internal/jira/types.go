@@ -4,8 +4,8 @@ import (
 	"encoding/json"
 	"strings"
 
-	"github.com/infrashift/mcp-jira/internal/assert"
-	"github.com/infrashift/mcp-jira/internal/markup"
+	"github.com/infrashift/gojira/internal/assert"
+	"github.com/infrashift/gojira/internal/markup"
 )
 
 // User represents a Jira user profile.

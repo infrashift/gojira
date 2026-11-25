@@ -7,8 +7,8 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/infrashift/mcp-jira/internal/assert"
-	"github.com/infrashift/mcp-jira/internal/markup"
+	"github.com/infrashift/gojira/internal/assert"
+	"github.com/infrashift/gojira/internal/markup"
 )
 
 func newTemplateCmd(app *App) *cobra.Command {

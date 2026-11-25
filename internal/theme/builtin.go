@@ -3,7 +3,7 @@ package theme
 import (
 	"image/color"
 
-	"github.com/infrashift/mcp-jira/internal/assert"
+	"github.com/infrashift/gojira/internal/assert"
 )
 
 // Built-in theme names and source constants.

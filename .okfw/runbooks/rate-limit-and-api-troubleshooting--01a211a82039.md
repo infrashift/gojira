@@ -24,14 +24,14 @@ Use this runbook when Jira API requests fail with HTTP `401`, `403`, `400`, `429
 
 ## HTTP 401 or 403 authentication error
 
-1. Run `mcp-jira config show` to inspect the active profile, base URL, and auth mode.
+1. Run `gojira config show` to inspect the active profile, base URL, and auth mode.
 2. Verify `JIRA_API_TOKEN` or `JIRA_PAT` matches the target tenant.
 3. Verify the Jira user holds project permissions for the target operation.
 
 ## HTTP 400 ADF rejection error
 
 1. Verify `api_version` matches the target Jira type (`3` for Cloud, `2` for Server).
-2. Run `mcp-jira template render <name> --format adf --data <file>` to inspect the ADF JSON tree.
+2. Run `gojira template render <name> --format adf --data <file>` to inspect the ADF JSON tree.
 3. Verify no empty required fields or unsupported custom field shapes appear in the payload.
 
 See [Markup and template pipeline](/architecture/markup-and-template-pipeline--01a211a81f60.md).

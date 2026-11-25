@@ -30,7 +30,7 @@ Every ticket and comment write runs whac and lexiscope first. See [ADR-0012](/de
 
 ## The finding is a false positive
 
-1. Run the check with SARIF output: `mcp-jira check -o sarif FILE`.
+1. Run the check with SARIF output: `gojira check -o sarif FILE`.
 2. Copy the `partialFingerprints` value of the result.
 3. Add the fingerprint to the allowlist in `checks.whac_config_dir` with `whac allow`. Write a reason for each entry.
 4. Never add a real secret to the allowlist.

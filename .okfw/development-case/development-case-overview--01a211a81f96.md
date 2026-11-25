@@ -8,18 +8,18 @@ tags:
   - "process"
 x-okfw-created: "2026-11-25T01:42:40-06:00"
 x-okfw-timestamp: "2026-11-25T04:18:32-06:00"
-description: "Tailors the Rational Unified Process lifecycle, phases, and iteration schedule for mcp-jira."
+description: "Tailors the Rational Unified Process lifecycle, phases, and iteration schedule for gojira."
 status: "stable"
 ---
 
 # Development Case overview
 
 
-This Development Case tailors the Rational Unified Process (RUP) for `mcp-jira`. It defines the lifecycle phases, iteration rules, tool requirements, standards, roles, and exit criteria.
+This Development Case tailors the Rational Unified Process (RUP) for `gojira`. It defines the lifecycle phases, iteration rules, tool requirements, standards, roles, and exit criteria.
 
 ## Scope
 
-The Development Case applies to every source file, CUE schema, shell script, build file, and wiki concept in the `mcp-jira` repository.
+The Development Case applies to every source file, CUE schema, shell script, build file, and wiki concept in the `gojira` repository.
 
 ## Tailored RUP lifecycle
 

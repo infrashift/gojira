@@ -11,8 +11,8 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/infrashift/mcp-jira/internal/assert"
-	"github.com/infrashift/mcp-jira/internal/service"
+	"github.com/infrashift/gojira/internal/assert"
+	"github.com/infrashift/gojira/internal/service"
 )
 
 const (
@@ -68,7 +68,7 @@ func (m *Model) cmdGlow(key string) tea.Cmd {
 // writePrivate writes text to a 0600 file in a new 0700 directory.
 func writePrivate(pattern, text string) (string, string, error) {
 	assert.That(pattern != "", "file pattern must not be empty")
-	dir, err := os.MkdirTemp("", "mcp-jira-*")
+	dir, err := os.MkdirTemp("", "gojira-*")
 	if err != nil {
 		return "", "", err
 	}

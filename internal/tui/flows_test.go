@@ -6,8 +6,8 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/infrashift/mcp-jira/internal/jira"
-	"github.com/infrashift/mcp-jira/internal/service"
+	"github.com/infrashift/gojira/internal/jira"
+	"github.com/infrashift/gojira/internal/service"
 )
 
 var save = tea.KeyPressMsg{Code: 's', Mod: tea.ModCtrl}

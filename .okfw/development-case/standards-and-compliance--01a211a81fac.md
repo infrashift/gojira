@@ -15,7 +15,7 @@ status: "stable"
 # Standards and rules
 
 
-Every change in `mcp-jira` obeys six binding standards. Automated gates verify each standard before a phase closes.
+Every change in `gojira` obeys six binding standards. Automated gates verify each standard before a phase closes.
 
 ## Binding standards
 

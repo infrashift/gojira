@@ -15,7 +15,7 @@ status: "stable"
 # Roles and workflow
 
 
-This concept assigns responsibilities across contributors and AI agents on `mcp-jira`.
+This concept assigns responsibilities across contributors and AI agents on `gojira`.
 
 ## Roles
 

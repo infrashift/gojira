@@ -10,7 +10,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
 
-	"github.com/infrashift/mcp-jira/internal/contentcheck"
+	"github.com/infrashift/gojira/internal/contentcheck"
 )
 
 // Golden screen tests. Each scenario drives the model with keys, then

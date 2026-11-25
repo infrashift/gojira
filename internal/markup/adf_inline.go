@@ -6,7 +6,7 @@ import (
 	"time"
 	"unicode"
 
-	"github.com/infrashift/mcp-jira/internal/assert"
+	"github.com/infrashift/gojira/internal/assert"
 )
 
 // inlineMode tells how to write a hard break.

@@ -9,13 +9,13 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/infrashift/mcp-jira/internal/assert"
-	"github.com/infrashift/mcp-jira/internal/contentcheck"
-	"github.com/infrashift/mcp-jira/internal/service"
-	"github.com/infrashift/mcp-jira/internal/templates"
+	"github.com/infrashift/gojira/internal/assert"
+	"github.com/infrashift/gojira/internal/contentcheck"
+	"github.com/infrashift/gojira/internal/service"
+	"github.com/infrashift/gojira/internal/templates"
 )
 
-// Process exit codes of mcp-jira.
+// Process exit codes of gojira.
 const (
 	// ExitOK tells that the command passed.
 	ExitOK = 0
@@ -78,8 +78,8 @@ func ExitCode(err error) int {
 func acceptsSARIF(path string) bool {
 	assert.That(path != "", "command path must not be empty")
 	paths := []string{
-		"mcp-jira check", "mcp-jira issue create", "mcp-jira issue update", "mcp-jira issue transition",
-		"mcp-jira comment add", "mcp-jira comment edit", "mcp-jira template create", "mcp-jira worklog add",
+		"gojira check", "gojira issue create", "gojira issue update", "gojira issue transition",
+		"gojira comment add", "gojira comment edit", "gojira template create", "gojira worklog add",
 	}
 	assert.That(len(paths) == 8, "eight commands accept SARIF output")
 	return slices.Contains(paths, path)
@@ -102,7 +102,7 @@ func (a *App) checkOutput(cmd *cobra.Command) error {
 		}
 		return fmt.Errorf("%w: --output sarif applies only to check and write commands, not %q", errCLI, path)
 	case outJSONSchema:
-		if path == "mcp-jira template schema" {
+		if path == "gojira template schema" {
 			return nil
 		}
 		return fmt.Errorf("%w: --output jsonschema applies only to template schema", errCLI)
@@ -174,7 +174,7 @@ func findingRows(rep contentcheck.Report) [][]string {
 		}
 	}
 	for _, w := range rep.Warnings {
-		rows = append(rows, []string{"mcp-jira", "warning", "warning", "", w})
+		rows = append(rows, []string{"gojira", "warning", "warning", "", w})
 	}
 	assert.That(len(rows) >= len(rep.Warnings), "rows must hold the warnings")
 	return rows

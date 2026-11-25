@@ -6,11 +6,11 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/infrashift/mcp-jira/internal/assert"
-	"github.com/infrashift/mcp-jira/internal/contentcheck"
-	"github.com/infrashift/mcp-jira/internal/jira"
-	"github.com/infrashift/mcp-jira/internal/service"
-	"github.com/infrashift/mcp-jira/internal/tui/form"
+	"github.com/infrashift/gojira/internal/assert"
+	"github.com/infrashift/gojira/internal/contentcheck"
+	"github.com/infrashift/gojira/internal/jira"
+	"github.com/infrashift/gojira/internal/service"
+	"github.com/infrashift/gojira/internal/tui/form"
 )
 
 // formDataMsg carries the choices that the Jira fields of a form need.

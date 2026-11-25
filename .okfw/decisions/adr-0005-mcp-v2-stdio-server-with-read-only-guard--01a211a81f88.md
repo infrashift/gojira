@@ -26,7 +26,7 @@ AI agents connect to local MCP servers over stdio. Protocol version `2026-07-28`
 
 - Use `github.com/modelcontextprotocol/go-sdk` with `StdioTransport`.
 - Direct every log handler strictly to `os.Stderr`.
-- Expose Jira tools, resources, and prompts under `mcp-jira mcp`.
+- Expose Jira tools, resources, and prompts under `gojira mcp`.
 - Support `--read-only` to omit every write tool from discovery and dispatch.
 
 ## Consequences

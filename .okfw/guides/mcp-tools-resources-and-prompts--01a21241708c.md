@@ -8,7 +8,7 @@ tags:
   - "agents"
 x-okfw-created: "2026-11-25T04:30:08-06:00"
 x-okfw-timestamp: "2026-11-25T04:30:08-06:00"
-description: "The tools, resources, and prompts that mcp-jira serves over MCP, with their annotations."
+description: "The tools, resources, and prompts that gojira serves over MCP, with their annotations."
 generated:
   by: "claude-code/opus-5-5"
   at: "2026-11-25T04:30:08-06:00"
@@ -18,7 +18,7 @@ generated:
 
 # MCP tools, resources, and prompts
 
-Run `mcp-jira mcp` to serve MCP over stdio. Add `--read-only` to remove every write tool. See [ADR-0005](/decisions/adr-0005-mcp-v2-stdio-server-with-read-only-guard--01a211a81f88.md) and [MCP v2 stdio server design](/architecture/mcp-v2-stdio-server-design--01a211a81f67.md).
+Run `gojira mcp` to serve MCP over stdio. Add `--read-only` to remove every write tool. See [ADR-0005](/decisions/adr-0005-mcp-v2-stdio-server-with-read-only-guard--01a211a81f88.md) and [MCP v2 stdio server design](/architecture/mcp-v2-stdio-server-design--01a211a81f67.md).
 
 ## Read tools
 

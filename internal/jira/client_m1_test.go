@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/infrashift/mcp-jira/internal/config"
+	"github.com/infrashift/gojira/internal/config"
 )
 
 type recorded struct {

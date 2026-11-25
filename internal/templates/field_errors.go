@@ -6,7 +6,7 @@ import (
 
 	cueerrors "cuelang.org/go/cue/errors"
 
-	"github.com/infrashift/mcp-jira/internal/assert"
+	"github.com/infrashift/gojira/internal/assert"
 )
 
 // maxFieldErrors limits the number of field errors that FieldErrors returns.

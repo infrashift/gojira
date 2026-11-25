@@ -7,14 +7,14 @@ tags:
   - "overview"
 x-okfw-created: "2026-11-25T01:42:40-06:00"
 x-okfw-timestamp: "2026-11-25T04:18:32-06:00"
-description: "The binary surfaces, internal packages, and request flow of mcp-jira."
+description: "The binary surfaces, internal packages, and request flow of gojira."
 status: "stable"
 ---
 
 # System architecture
 
 
-`mcp-jira` compiles into a single Go binary at `cmd/mcp-jira`. Every internal package lives under `internal/` so external modules cannot import internal code. See [ADR-0001](/decisions/adr-0001-strict-internal-go-package-layout--01a211a81f6d.md).
+`gojira` compiles into a single Go binary at `cmd/gojira`. Every internal package lives under `internal/` so external modules cannot import internal code. See [ADR-0001](/decisions/adr-0001-strict-internal-go-package-layout--01a211a81f6d.md).
 
 ## Surfaces
 

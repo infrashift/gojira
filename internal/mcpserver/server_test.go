@@ -15,12 +15,12 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/infrashift/mcp-jira/internal/config"
-	"github.com/infrashift/mcp-jira/internal/contentcheck"
-	"github.com/infrashift/mcp-jira/internal/jira"
-	"github.com/infrashift/mcp-jira/internal/markup"
-	"github.com/infrashift/mcp-jira/internal/sarif"
-	"github.com/infrashift/mcp-jira/internal/templates"
+	"github.com/infrashift/gojira/internal/config"
+	"github.com/infrashift/gojira/internal/contentcheck"
+	"github.com/infrashift/gojira/internal/jira"
+	"github.com/infrashift/gojira/internal/markup"
+	"github.com/infrashift/gojira/internal/sarif"
+	"github.com/infrashift/gojira/internal/templates"
 )
 
 type fakeReq struct {
@@ -392,7 +392,7 @@ func TestMCPStdioFramingClean(t *testing.T) {
 		t.Fatalf("read discover response failed: %v", err)
 	}
 	line := string(buf[:n])
-	if !strings.HasPrefix(line, "{") || !strings.Contains(line, `"jsonrpc":"2.0"`) || !strings.Contains(line, "mcp-jira") || !strings.Contains(line, "2026-07-28") {
+	if !strings.HasPrefix(line, "{") || !strings.Contains(line, `"jsonrpc":"2.0"`) || !strings.Contains(line, "gojira") || !strings.Contains(line, "2026-07-28") {
 		t.Fatalf("unexpected stdio discover frame: %q", line)
 	}
 	_ = c2sW.Close()

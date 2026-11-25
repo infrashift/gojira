@@ -4,6 +4,6 @@ package assert
 // That panics with msg when cond is false.
 func That(cond bool, msg string) {
 	if !cond {
-		panic("mcp-jira: assertion failed: " + msg)
+		panic("gojira: assertion failed: " + msg)
 	}
 }

@@ -24,13 +24,13 @@ An agent creates Jira content from the CUE templates. The templates give each ti
 
 ## Steps
 
-1. Find the template: `mcp-jira template list -o json`.
-2. Read the fields: `mcp-jira template schema story -o jsonschema`.
-3. Get example data: `mcp-jira template example story > story.json`.
+1. Find the template: `gojira template list -o json`.
+2. Read the fields: `gojira template schema story -o jsonschema`.
+3. Get example data: `gojira template example story > story.json`.
 4. Write the data. Use short sentences, the active voice, and approved words. Never put a secret in a ticket. Write the name of the secret or its vault path.
-5. Check the content: `mcp-jira check --template story --data story.json`.
+5. Check the content: `gojira check --template story --data story.json`.
 6. Fix each finding and check again.
-7. Do a dry run: `mcp-jira issue create --template story --data story.json --dry-run`.
+7. Do a dry run: `gojira issue create --template story --data story.json --dry-run`.
 8. Create the issue. Remove `--dry-run`.
 
 ## CLI examples
@@ -38,14 +38,14 @@ An agent creates Jira content from the CUE templates. The templates give each ti
 Create a story under an epic, assign it to the caller, and put it in the active sprint:
 
 ```sh
-mcp-jira -o json issue create --template story --data story.json \
+gojira -o json issue create --template story --data story.json \
   --set epic_key=SCRUM-7 --assignee me --sprint active
 ```
 
 Read the data from standard input and set single fields:
 
 ```sh
-mcp-jira template example task | mcp-jira -o json issue create --template task --data - \
+gojira template example task | gojira -o json issue create --template task --data - \
   --set summary="Add the sprint filter" --set implementation_steps+="Add the flag"
 ```
 
@@ -53,10 +53,10 @@ Post a comment from the comment template:
 
 ```sh
 printf 'kind: status-update\nsummary: Sprint filter done\ndetails: The filter works on the CLI.\n' |
-  mcp-jira comment add SCRUM-12 --template comment --data -
+  gojira comment add SCRUM-12 --template comment --data -
 ```
 
-Edit a comment: `mcp-jira comment edit SCRUM-12 10001 --body-file note.md`.
+Edit a comment: `gojira comment edit SCRUM-12 10001 --body-file note.md`.
 
 ## Exit codes
 

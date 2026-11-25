@@ -1,4 +1,4 @@
-module github.com/infrashift/mcp-jira
+module github.com/infrashift/gojira
 
 go 1.26.11
 

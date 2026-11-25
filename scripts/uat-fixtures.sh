@@ -10,15 +10,15 @@
 # can run it again. It needs a Jira administrator account.
 set -euo pipefail
 
-bin_path="${MCP_JIRA_BIN:?set MCP_JIRA_BIN}"
+bin_path="${GOJIRA_BIN:?set GOJIRA_BIN}"
 project="${FIX_PROJECT:-OPS}"
-project_name="${FIX_PROJECT_NAME:-mcp-jira UAT Ops}"
-label="${FIX_LABEL:-mcp-jira-fixture}"
+project_name="${FIX_PROJECT_NAME:-gojira UAT Ops}"
+label="${FIX_LABEL:-gojira-fixture}"
 scrum_name="$project scrum board"
 kanban_name="$project kanban board"
-wf_scheme="mcp-jira UAT classic workflow"
+wf_scheme="gojira UAT classic workflow"
 resolve_summary="Resolve and reopen from the TUI tests"
-type_scheme="mcp-jira UAT issue types"
+type_scheme="gojira UAT issue types"
 
 api() {
   "$bin_path" api "$@"
@@ -70,7 +70,7 @@ ensure_project() {
   lead="$(api GET /rest/api/3/myself | jq_py 'd["accountId"]')"
   api POST /rest/api/3/project -b "$(body key "$project" name "$project_name" projectTypeKey software \
     leadAccountId "$lead" assigneeType UNASSIGNED \
-    description "Fixed objects for the mcp-jira TUI tests. Do not delete.")" >/dev/null
+    description "Fixed objects for the gojira TUI tests. Do not delete.")" >/dev/null
   echo "Created project $project"
 }
 
@@ -96,7 +96,7 @@ ensure_schemes() {
   wfs="$(api GET /rest/api/3/workflowscheme | jq_py 'next((str(s["id"]) for s in d["values"] if s["name"]==a[0]), None)' "$wf_scheme")"
   if [[ -z "$wfs" ]]; then
     wfs="$(api POST /rest/api/3/workflowscheme -b "$(body name "$wf_scheme" defaultWorkflow jira \
-      description "Classic workflow with a resolution screen, for the mcp-jira TUI tests.")" | jq_py 'd["id"]')"
+      description "Classic workflow with a resolution screen, for the gojira TUI tests.")" | jq_py 'd["id"]')"
     echo "Created workflow scheme $wf_scheme ($wfs)"
   fi
   current="$(api GET /rest/api/3/workflowscheme/project -q "projectId=$pid" | jq_py 'str(d["values"][0]["workflowScheme"]["id"]) if d["values"] else None')"

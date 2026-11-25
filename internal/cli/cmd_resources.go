@@ -7,8 +7,8 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/infrashift/mcp-jira/internal/assert"
-	"github.com/infrashift/mcp-jira/internal/jira"
+	"github.com/infrashift/gojira/internal/assert"
+	"github.com/infrashift/gojira/internal/jira"
 )
 
 func newProjectCmd(app *App) *cobra.Command {

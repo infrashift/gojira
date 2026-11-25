@@ -9,12 +9,12 @@
 set -euo pipefail
 
 repo="$(cd "$(dirname "$0")/.." && pwd)"
-bin_path="${MCP_JIRA_BIN:-$repo/bin/mcp-jira}"
+bin_path="${GOJIRA_BIN:-$repo/bin/gojira}"
 state_file="$repo/.uat-state.json"
 
 UAT_PROJECT="${UAT_PROJECT:-SCRUM}"
 UAT_BOARD="${UAT_BOARD:-1}"
-UAT_LABEL="${UAT_LABEL:-mcp-jira-uat}"
+UAT_LABEL="${UAT_LABEL:-gojira-uat}"
 UAT_KEEP="${UAT_KEEP:-0}"
 JIRA_BASE_URL="${JIRA_BASE_URL:-https://example.atlassian.net}"
 JIRA_TOKEN_FILE="${JIRA_TOKEN_FILE:-$HOME/.config/acp-test/jira.token}"
@@ -156,7 +156,7 @@ run_uat() {
   echo "=== 2. CREATE EPIC FROM CUE TEMPLATE ==="
   cat > "$uat_tmpdir/epic.yaml" <<EOF
 project: $UAT_PROJECT
-summary: "[UAT] mcp-jira CUE Epic Verification"
+summary: "[UAT] gojira CUE Epic Verification"
 business_goal: Verify live ADF v1 compilation from CUE templates in the infrashift space.
 problem_statement: Jira Cloud REST v3 requires ADF v1 JSON rather than raw Markdown.
 in_scope:
@@ -179,7 +179,7 @@ EOF
   echo "=== 3. CREATE STORY FROM CUE TEMPLATE ==="
   cat > "$uat_tmpdir/story.yaml" <<EOF
 project: $UAT_PROJECT
-summary: "[UAT] mcp-jira User Story with Markdown Body"
+summary: "[UAT] gojira User Story with Markdown Body"
 as_a: developer
 i_want: to author Jira tickets in Markdown via CUE templates
 so_that: descriptions compile cleanly to ADF v1 on Jira Cloud
@@ -199,7 +199,7 @@ EOF
   echo "=== 4. CREATE TASK FROM CUE TEMPLATE ==="
   cat > "$uat_tmpdir/task.yaml" <<EOF
 project: $UAT_PROJECT
-summary: "[UAT] mcp-jira Task Workflow Verification"
+summary: "[UAT] gojira Task Workflow Verification"
 objective: Verify transitions, comments, worklogs, attachments, and links live.
 implementation_steps:
   - Post CUE blocker comment
@@ -235,7 +235,7 @@ EOF
   "$bin_path" comment list "$uat_task_key"
   "$bin_path" issue transition "$uat_task_key" "In Progress"
   "$bin_path" worklog add "$uat_task_key" --time "15m" --comment "Live **UAT** verification" >/dev/null
-  printf 'mcp-jira live attachment ok\n' > "$uat_tmpdir/uat.txt"
+  printf 'gojira live attachment ok\n' > "$uat_tmpdir/uat.txt"
   "$bin_path" attachment upload "$uat_task_key" "$uat_tmpdir/uat.txt" >/dev/null
   "$bin_path" issue link "Relates" "$uat_task_key" "$uat_story_key"
 
@@ -355,12 +355,12 @@ case "${1:-}" in
     ;;
   tui)
     load_jira_env
-    MCP_JIRA_BIN="$bin_path" UAT_PROJECT="$UAT_PROJECT" UAT_BOARD="$UAT_BOARD" \
+    GOJIRA_BIN="$bin_path" UAT_PROJECT="$UAT_PROJECT" UAT_BOARD="$UAT_BOARD" \
       UAT_LABEL="$UAT_LABEL" UAT_KEEP="$UAT_KEEP" "$repo/scripts/uat-tui.sh"
     ;;
   fixtures)
     load_jira_env
-    MCP_JIRA_BIN="$bin_path" "$repo/scripts/uat-fixtures.sh"
+    GOJIRA_BIN="$bin_path" "$repo/scripts/uat-fixtures.sh"
     ;;
   *)
     echo "usage: scripts/uat.sh run [--keep] | clean | tui | fixtures" >&2

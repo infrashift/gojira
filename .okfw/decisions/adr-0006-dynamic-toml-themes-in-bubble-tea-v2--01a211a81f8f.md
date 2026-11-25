@@ -26,9 +26,9 @@ Developers work in varied terminal palettes, light and dark backgrounds, and `NO
 
 - Follow the semantic theme design of `agentic-iam-controlplane/clients/acp-console`.
 - Ship built-in palettes (`tokyonight`, `catppuccin`, `kanagawa`, `nightfox`, light variants, `high-contrast`, and `mono`).
-- Load custom `.toml` theme files from `$XDG_CONFIG_HOME/mcp-jira/themes/` at startup and when the user opens the theme picker.
-- Resolve theme priority as `NO_COLOR`, `--theme`, `MCP_JIRA_THEME`, `config.toml`, then terminal dark or light auto-selection.
-- Save picked themes atomically to `$XDG_CONFIG_HOME/mcp-jira/config.toml` with mode `0600`.
+- Load custom `.toml` theme files from `$XDG_CONFIG_HOME/gojira/themes/` at startup and when the user opens the theme picker.
+- Resolve theme priority as `NO_COLOR`, `--theme`, `GOJIRA_THEME`, `config.toml`, then terminal dark or light auto-selection.
+- Save picked themes atomically to `$XDG_CONFIG_HOME/gojira/config.toml` with mode `0600`.
 
 ## Consequences
 

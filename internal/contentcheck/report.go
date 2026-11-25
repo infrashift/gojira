@@ -3,8 +3,8 @@ package contentcheck
 import (
 	"path/filepath"
 
-	"github.com/infrashift/mcp-jira/internal/assert"
-	"github.com/infrashift/mcp-jira/internal/sarif"
+	"github.com/infrashift/gojira/internal/assert"
+	"github.com/infrashift/gojira/internal/sarif"
 )
 
 // assemble builds the report from the tool outcomes. It returns a failure
@@ -99,7 +99,7 @@ func decide(rep Report) string {
 	return d
 }
 
-// markRuns writes the mode and the decisions of mcp-jira into each run of o.
+// markRuns writes the mode and the decisions of gojira into each run of o.
 func markRuns(o outcome, overall string) {
 	assert.That(overall != "", "overall decision must be set")
 	assert.That(o.mode != ModeOff && o.failure == "", "only a tool that ran has runs")

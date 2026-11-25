@@ -10,8 +10,8 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/infrashift/mcp-jira/internal/assert"
-	"github.com/infrashift/mcp-jira/internal/sarif"
+	"github.com/infrashift/gojira/internal/assert"
+	"github.com/infrashift/gojira/internal/sarif"
 )
 
 // Content kinds.
@@ -33,16 +33,16 @@ const (
 	DecisionClean   = "clean"
 )
 
-// SARIF run property keys that mcp-jira sets.
+// SARIF run property keys that gojira sets.
 const (
-	PropDecision = "mcpJira.decision"
-	PropMode     = "mcpJira.mode"
-	PropOverall  = "mcpJira.overallDecision"
+	PropDecision = "gojira.decision"
+	PropMode     = "gojira.mode"
+	PropOverall  = "gojira.overallDecision"
 )
 
 const contentFile = "content.md"
 
-// Content is the Markdown that mcp-jira wants to write to Jira.
+// Content is the Markdown that gojira wants to write to Jira.
 // Target is a logical URI, for example "jira:issue/SCRUM-1/description".
 type Content struct {
 	Kind     string
@@ -60,7 +60,7 @@ type Finding struct {
 	Message string `json:"message"`
 }
 
-// Report holds the merged SARIF log and the result of mcp-jira.
+// Report holds the merged SARIF log and the result of gojira.
 type Report struct {
 	SARIF    sarif.Log `json:"sarif"`
 	Secrets  []Finding `json:"secrets,omitempty"`
@@ -127,7 +127,7 @@ func (k *Checker) Check(ctx context.Context, c Content) (Report, error) {
 	if err := c.validate(); err != nil {
 		return Report{}, err
 	}
-	dir, err := os.MkdirTemp("", "mcp-jira-check-*")
+	dir, err := os.MkdirTemp("", "gojira-check-*")
 	if err != nil {
 		return Report{}, fmt.Errorf("contentcheck: make temp dir: %w", err)
 	}

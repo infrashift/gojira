@@ -15,7 +15,7 @@ status: "stable"
 # Tools and environment
 
 
-`mcp-jira` pins its build and check toolchain in `tools.lock` and `go.mod`. `scripts/check-tools.sh` compares local binaries against those pins on every `verify` run.
+`gojira` pins its build and check toolchain in `tools.lock` and `go.mod`. `scripts/check-tools.sh` compares local binaries against those pins on every `verify` run.
 
 ## Mandatory tools
 

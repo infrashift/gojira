@@ -1,4 +1,4 @@
-# mcp-jira gates for GNU Make. The ZMakefile declares the same targets in
+# gojira gates for GNU Make. The ZMakefile declares the same targets in
 # zmake syntax; zmake reads it before this file.
 # scripts/check-make-parity.sh (make parity) proves that the two files agree.
 
@@ -74,10 +74,10 @@ secrets:
 	$(WHAC) scan --output sarif=bin/reports/whac.sarif .
 	$(WHAC) scan --git --output sarif=bin/reports/whac-git.sarif .
 
-## build: build bin/mcp-jira
+## build: build bin/gojira
 build:
 	mkdir -p bin
-	$(GO) build -trimpath -o bin/mcp-jira ./cmd/mcp-jira
+	$(GO) build -trimpath -o bin/gojira ./cmd/gojira
 
 ## test: run Go tests with the race detector
 test:

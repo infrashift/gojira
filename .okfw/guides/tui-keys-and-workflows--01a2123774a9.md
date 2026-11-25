@@ -16,7 +16,7 @@ generated:
 
 # TUI keys and workflows
 
-Run `mcp-jira tui`. Add `--read-only` to turn off every write key. The TUI starts with the default project and board of the profile. See [Configuration reference](/guides/configuration-reference--01a21237f081.md).
+Run `gojira tui`. Add `--read-only` to turn off every write key. The TUI starts with the default project and board of the profile. See [Configuration reference](/guides/configuration-reference--01a21237f081.md).
 
 ## Global keys
 

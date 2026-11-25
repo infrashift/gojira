@@ -1,6 +1,6 @@
-# mcp-jira
+# gojira
 
-`mcp-jira` is an Atlassian Jira client in Go. It has a Cobra CLI, a Bubble Tea v2 terminal interface, a CUE template engine, and an MCP v2 stdio server. All three front ends use one service layer. Before each ticket or comment write, the service runs `whac` (secrets) and `lexiscope` (ASD-STE100).
+`gojira` is an Atlassian Jira client in Go. It has a Cobra CLI, a Bubble Tea v2 terminal interface, a CUE template engine, and an MCP v2 stdio server. All three front ends use one service layer. Before each ticket or comment write, the service runs `whac` (secrets) and `lexiscope` (ASD-STE100).
 
 ## Capabilities
 
@@ -17,7 +17,7 @@
 
 1. Build the binary with `make build` or `zmake build`.
 2. Set `JIRA_BASE_URL`, `JIRA_EMAIL`, `JIRA_API_TOKEN`, and `JIRA_PROJECT`.
-3. Run `bin/mcp-jira tui` for the terminal interface, or `bin/mcp-jira mcp` for the MCP server.
+3. Run `bin/gojira tui` for the terminal interface, or `bin/gojira mcp` for the MCP server.
 4. Run every quality gate with `make verify` or `zmake verify`. The gates write SARIF reports to `bin/reports/`.
 5. Open the project wiki in `.okfw/` with `okfw search`.
 
@@ -32,14 +32,14 @@
 
 ## Text for AGENTS.md
 
-Copy this text into the `AGENTS.md` or `CLAUDE.md` file of a project that uses mcp-jira:
+Copy this text into the `AGENTS.md` or `CLAUDE.md` file of a project that uses gojira:
 
 ```markdown
 ## Jira tickets
 
-- Create epics, stories, tasks, and comments from the mcp-jira CUE templates.
-- Read the fields first: `mcp-jira template schema <name> -o jsonschema`, or the MCP tool `jira_get_template_schema`.
-- Check the text before a write: `mcp-jira check --template <name> --data <file>`, or the MCP tool `jira_check_content`.
+- Create epics, stories, tasks, and comments from the gojira CUE templates.
+- Read the fields first: `gojira template schema <name> -o jsonschema`, or the MCP tool `jira_get_template_schema`.
+- Check the text before a write: `gojira check --template <name> --data <file>`, or the MCP tool `jira_check_content`.
 - Write short sentences in the active voice (ASD-STE100). Fix each lexiscope finding.
 - Never put a secret in a ticket or a comment. Write the vault path instead.
 - Exit code 2 means a template field error. Exit code 3 means that the content checks blocked the write.
@@ -47,4 +47,4 @@ Copy this text into the `AGENTS.md` or `CLAUDE.md` file of a project that uses m
 
 ## Package layout
 
-All packages are below `internal/`. External Go modules cannot import internal packages as a library. `cmd/mcp-jira` holds only the binary entry point.
+All packages are below `internal/`. External Go modules cannot import internal packages as a library. `cmd/gojira` holds only the binary entry point.

@@ -12,13 +12,13 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/infrashift/mcp-jira/internal/assert"
-	"github.com/infrashift/mcp-jira/internal/config"
-	"github.com/infrashift/mcp-jira/internal/contentcheck"
-	"github.com/infrashift/mcp-jira/internal/jira"
-	"github.com/infrashift/mcp-jira/internal/service"
-	"github.com/infrashift/mcp-jira/internal/templates"
-	"github.com/infrashift/mcp-jira/internal/version"
+	"github.com/infrashift/gojira/internal/assert"
+	"github.com/infrashift/gojira/internal/config"
+	"github.com/infrashift/gojira/internal/contentcheck"
+	"github.com/infrashift/gojira/internal/jira"
+	"github.com/infrashift/gojira/internal/service"
+	"github.com/infrashift/gojira/internal/templates"
+	"github.com/infrashift/gojira/internal/version"
 )
 
 // Error is an immutable sentinel error for MCP server checks.
@@ -67,7 +67,7 @@ func New(opts Options) (*mcp.Server, error) {
 		logger = slog.New(slog.NewJSONHandler(os.Stderr, nil))
 	}
 	srv := mcp.NewServer(
-		&mcp.Implementation{Name: "mcp-jira", Version: version.Version},
+		&mcp.Implementation{Name: "gojira", Version: version.Version},
 		&mcp.ServerOptions{
 			Logger: logger,
 			Instructions: "Atlassian Jira MCP v2 server. Descriptions and comments use Markdown and convert to ADF v1 or Wiki Markup. " +

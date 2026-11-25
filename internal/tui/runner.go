@@ -5,10 +5,10 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/infrashift/mcp-jira/internal/assert"
-	"github.com/infrashift/mcp-jira/internal/cli"
-	"github.com/infrashift/mcp-jira/internal/service"
-	"github.com/infrashift/mcp-jira/internal/theme"
+	"github.com/infrashift/gojira/internal/assert"
+	"github.com/infrashift/gojira/internal/cli"
+	"github.com/infrashift/gojira/internal/service"
+	"github.com/infrashift/gojira/internal/theme"
 )
 
 // Runner satisfies cli.TUIRunner and launches the Bubble Tea v2 program.

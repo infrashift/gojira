@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/infrashift/mcp-jira/internal/assert"
+	"github.com/infrashift/gojira/internal/assert"
 )
 
 // ListBoards lists Scrum and Kanban boards, optionally filtered by project key.

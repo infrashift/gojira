@@ -8,13 +8,13 @@
 # skips the stage when the fixture task is missing.
 set -euo pipefail
 
-bin_path="${MCP_JIRA_BIN:?set MCP_JIRA_BIN}"
+bin_path="${GOJIRA_BIN:?set GOJIRA_BIN}"
 project="${UAT_PROJECT:?set UAT_PROJECT}"
 board="${UAT_BOARD:?set UAT_BOARD}"
-label="${UAT_LABEL:-mcp-jira-uat}"
+label="${UAT_LABEL:-gojira-uat}"
 keep="${UAT_KEEP:-0}"
 ops_project="${UAT_OPS_PROJECT:-OPS}"
-session="mcp-jira-uat-$$"
+session="gojira-uat-$$"
 tmpdir="$(mktemp -d)"
 epic_key=""
 story_key=""
@@ -225,7 +225,7 @@ echo "PASS  transition chooser"
 
 echo "=== TUI 8. SWITCH TO THE FIXTURE PROJECT AND RESOLVE AN ISSUE ==="
 ops_key="$("$bin_path" --output json search \
-  "project = $ops_project AND labels = mcp-jira-fixture AND summary ~ \"Resolve and reopen from the TUI tests\"" --limit 1 2>/dev/null |
+  "project = $ops_project AND labels = gojira-fixture AND summary ~ \"Resolve and reopen from the TUI tests\"" --limit 1 2>/dev/null |
   python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["issues"][0]["key"] if d.get("issues") else "")' || true)"
 if [[ -n "$ops_key" ]]; then
   reopen "$ops_key"
@@ -276,7 +276,7 @@ echo "=== TUI 9. 80x24 SCREEN FITS ==="
 tmux new-session -d -s "$session" -x 80 -y 24 \
   "env JIRA_PROJECT=$project JIRA_BOARD_ID=$board $bin_path tui; sleep 30"
 wait_for "synced"
-screen | head -1 | grep -qF "mcp-jira" || fail "the header scrolled off an 80x24 terminal"
+screen | head -1 | grep -qF "gojira" || fail "the header scrolled off an 80x24 terminal"
 [[ "$(screen | wc -l)" -le 24 ]] || fail "the screen is taller than 24 rows"
 keys q
 echo "PASS  80x24 screen fits"

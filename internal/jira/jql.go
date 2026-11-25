@@ -4,7 +4,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/infrashift/mcp-jira/internal/assert"
+	"github.com/infrashift/gojira/internal/assert"
 )
 
 // Assignee and sprint selector values for IssueFilter.

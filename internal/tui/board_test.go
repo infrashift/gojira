@@ -6,7 +6,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/infrashift/mcp-jira/internal/service"
+	"github.com/infrashift/gojira/internal/service"
 )
 
 func TestTransitionWithResolutionOpensForm(t *testing.T) {

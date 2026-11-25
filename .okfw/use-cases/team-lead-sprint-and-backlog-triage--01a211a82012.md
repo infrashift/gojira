@@ -19,7 +19,7 @@ Development team leads review sprint health, unblock work, groom the backlog, an
 
 ## Flow
 
-1. Open the Sprint Board tab in `mcp-jira tui` to view active sprint status counts and story points.
+1. Open the Sprint Board tab in `gojira tui` to view active sprint status counts and story points.
 2. Filter blocked or review tickets with quick presets in the Search tab.
 3. Open the Backlog and Epics tab to inspect unassigned tickets and epic progress bars.
 4. Assign an owner or move a ticket into the active sprint directly from the list.

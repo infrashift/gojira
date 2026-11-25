@@ -19,28 +19,28 @@ This checklist verifies CLI ergonomics, REST API v3 and v2 support, Agile v1.0 e
 
 ## Acceptance scenarios
 
-1. Run `mcp-jira config test`.
+1. Run `gojira config test`.
 2. Verify HTTP 200 user profile output.
-3. Run `mcp-jira search "project = <KEY> ORDER BY updated DESC" --output json`.
+3. Run `gojira search "project = <KEY> ORDER BY updated DESC" --output json`.
 4. Verify valid paginated JSON output.
-5. Run `mcp-jira issue get <KEY> --output markdown`.
+5. Run `gojira issue get <KEY> --output markdown`.
 6. Verify clean Markdown description output.
-7. Run `mcp-jira board list` and `mcp-jira sprint list <BOARD_ID>`.
+7. Run `gojira board list` and `gojira sprint list <BOARD_ID>`.
 8. Verify Agile v1.0 records render.
-9. Run `mcp-jira api GET /rest/api/3/serverInfo`.
+9. Run `gojira api GET /rest/api/3/serverInfo`.
 10. Verify raw REST endpoint access succeeds.
-11. Run `mcp-jira issue transition <KEY> "<STATUS>"`.
+11. Run `gojira issue transition <KEY> "<STATUS>"`.
 12. Verify Jira records the transition.
 
 ## Write scenarios
 
-1. Run `mcp-jira issue create -t Task -s "<SUMMARY>" --label mcp-jira-uat --points 2 --no-template`.
-2. Run `mcp-jira issue update <KEY> --points 5 --due 2026-12-31`. Then run `mcp-jira issue update <KEY> --clear due --clear points`.
+1. Run `gojira issue create -t Task -s "<SUMMARY>" --label gojira-uat --points 2 --no-template`.
+2. Run `gojira issue update <KEY> --points 5 --due 2026-12-31`. Then run `gojira issue update <KEY> --clear due --clear points`.
 3. Verify that Jira shows the values and then shows no values.
-4. Run `mcp-jira comment add <KEY> --body "<TEXT>"`. Run `mcp-jira comment edit <KEY> <ID> --body "<NEW TEXT>"`.
-5. Run `mcp-jira search --assignee me --sprint active --status "In Progress"`.
-6. Run `mcp-jira search --label mcp-jira-uat --limit 1 -o json`. Give `next_page_token` to `--cursor`. Verify the second page.
-7. Run `mcp-jira search --preset nope`. Verify an error.
+4. Run `gojira comment add <KEY> --body "<TEXT>"`. Run `gojira comment edit <KEY> <ID> --body "<NEW TEXT>"`.
+5. Run `gojira search --assignee me --sprint active --status "In Progress"`.
+6. Run `gojira search --label gojira-uat --limit 1 -o json`. Give `next_page_token` to `--cursor`. Verify the second page.
+7. Run `gojira search --preset nope`. Verify an error.
 8. Follow [Agent workflow: create tickets from templates](/guides/agent-workflow-create-tickets-from-templates--01a2124170b1.md). Verify exit code 2 for bad template data and exit code 3 for a secret.
 
 ## Automated live UAT runner
@@ -48,7 +48,7 @@ This checklist verifies CLI ergonomics, REST API v3 and v2 support, Agile v1.0 e
 1. Run `make uat` or `zmake uat` to run the live UAT against the `infrashift` (`SCRUM`) space. The runner removes its issues at the end.
 2. Run `scripts/uat.sh tui` to drive the TUI in `tmux`.
 3. Run `UAT_KEEP=1 make uat` or `scripts/uat.sh run --keep` to keep the created Jira objects for manual review.
-4. Run `make uat-clean` or `zmake uat-clean` to delete all kept `mcp-jira-uat` Jira objects after review.
+4. Run `make uat-clean` or `zmake uat-clean` to delete all kept `gojira-uat` Jira objects after review.
 
 ## Exit criteria
 

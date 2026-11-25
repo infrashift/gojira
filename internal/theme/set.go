@@ -3,7 +3,7 @@ package theme
 import (
 	"strings"
 
-	"github.com/infrashift/mcp-jira/internal/assert"
+	"github.com/infrashift/gojira/internal/assert"
 )
 
 // Set joins built-in themes and user TOML themes in deterministic order.

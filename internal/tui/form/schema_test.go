@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/infrashift/mcp-jira/internal/templates"
+	"github.com/infrashift/gojira/internal/templates"
 )
 
 func TestFromSchemaBuiltins(t *testing.T) {

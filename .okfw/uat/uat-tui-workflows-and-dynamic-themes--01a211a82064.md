@@ -14,11 +14,11 @@ status: "stable"
 
 # UAT: TUI workflows and dynamic themes
 
-This checklist verifies the TUI of [ISSUE-005](/issues/issue-005-tui-rework-with-forms-filters-and-glamour-issue-screens--01a21236fa88.md) against a live Jira site. It covers the [developer workflow](/use-cases/developer-daily-workflow--01a211a82008.md) and the [team lead workflow](/use-cases/team-lead-sprint-and-backlog-triage--01a211a82012.md). Use issues with the label `mcp-jira-uat`. The runbook [Live UAT runner](/runbooks/live-uat-runner-and-cleanup--01a21237f0a7.md) describes the setup and the cleanup.
+This checklist verifies the TUI of [ISSUE-005](/issues/issue-005-tui-rework-with-forms-filters-and-glamour-issue-screens--01a21236fa88.md) against a live Jira site. It covers the [developer workflow](/use-cases/developer-daily-workflow--01a211a82008.md) and the [team lead workflow](/use-cases/team-lead-sprint-and-backlog-triage--01a211a82012.md). Use issues with the label `gojira-uat`. The runbook [Live UAT runner](/runbooks/live-uat-runner-and-cleanup--01a21237f0a7.md) describes the setup and the cleanup.
 
 ## Read scenarios
 
-1. Run `mcp-jira tui`. Verify the header, the five tabs, the status bar, and the help line.
+1. Run `gojira tui`. Verify the header, the five tabs, the status bar, and the help line.
 2. Press `1` to `5`. Verify that each tab shows a table with colored status values.
 3. On the Sprint tab, verify the sprint name, the goal, the done count, and the points.
 4. On the Epics tab, verify a progress bar for each epic.
@@ -68,10 +68,10 @@ Run `make uat-fixtures` first. It makes the `OPS` project with a Scrum board, a 
 
 ## Theme and access scenarios
 
-1. Put a new `.toml` file in `$XDG_CONFIG_HOME/mcp-jira/themes/`. Press `T`. Verify the live preview. Press `enter` to save.
+1. Put a new `.toml` file in `$XDG_CONFIG_HOME/gojira/themes/`. Press `T`. Verify the live preview. Press `enter` to save.
 2. Press `t`. Verify that the next theme shows and saves.
-3. Run `NO_COLOR=1 mcp-jira tui`. Verify that the selection and the errors stay easy to see.
-4. Run `mcp-jira tui --read-only`. Verify that the write keys do nothing and do not show in the help. Verify that `b` still switches the board.
+3. Run `NO_COLOR=1 gojira tui`. Verify that the selection and the errors stay easy to see.
+4. Run `gojira tui --read-only`. Verify that the write keys do nothing and do not show in the help. Verify that `b` still switches the board.
 5. Make the terminal smaller than 60x12. Verify the size message.
 6. Make the terminal 80x24. Verify that the header stays on the first row.
 
