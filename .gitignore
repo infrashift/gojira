@@ -3,4 +3,5 @@ local.mk
 coverage.out
 *.test
 .okfw/.ephemeral/
+.uat-state.json
 .DS_Store

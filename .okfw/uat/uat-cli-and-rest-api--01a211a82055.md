@@ -31,6 +31,12 @@ This checklist verifies CLI ergonomics, REST API v3 and v2 support, Agile v1.0 e
 11. Run `mcp-jira issue transition <KEY> "<STATUS>"`.
 12. Verify Jira records the transition.
 
+## Automated live UAT runner
+
+1. Run `make uat` or `zmake uat` to execute live UAT against the `infrashift` (`SCRUM`) space and clean up automatically.
+2. Run `UAT_KEEP=1 make uat` or `scripts/uat.sh run --keep` to keep the created Jira objects for manual review.
+3. Run `make uat-clean` or `zmake uat-clean` to delete all kept `mcp-jira-uat` Jira objects after review.
+
 ## Exit criteria
 
 Every command exits zero on valid input, returns clear error text on invalid input, and obeys `--output` formats.

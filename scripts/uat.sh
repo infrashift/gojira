@@ -1,0 +1,286 @@
+#!/usr/bin/env bash
+# Run or clean up live end-to-end UAT tests against a Jira Cloud tenant.
+#
+# Usage:
+#   scripts/uat.sh run [--keep]   Run full UAT (cleans up by default unless --keep or UAT_KEEP=1)
+#   scripts/uat.sh clean          Delete all kept UAT issues and local state
+set -euo pipefail
+
+repo="$(cd "$(dirname "$0")/.." && pwd)"
+bin_path="${MCP_JIRA_BIN:-$repo/bin/mcp-jira}"
+state_file="$repo/.uat-state.json"
+
+UAT_PROJECT="${UAT_PROJECT:-SCRUM}"
+UAT_BOARD="${UAT_BOARD:-1}"
+UAT_LABEL="${UAT_LABEL:-mcp-jira-uat}"
+UAT_KEEP="${UAT_KEEP:-0}"
+JIRA_BASE_URL="${JIRA_BASE_URL:-https://example.atlassian.net}"
+JIRA_TOKEN_FILE="${JIRA_TOKEN_FILE:-$HOME/.config/acp-test/jira.token}"
+
+load_jira_env() {
+  export JIRA_BASE_URL
+  if [[ -z "${JIRA_EMAIL:-}" ]]; then
+    JIRA_EMAIL="$(git config --get user.email 2>/dev/null || echo 'user@example.com')"
+  fi
+  export JIRA_EMAIL
+  if [[ -z "${JIRA_API_TOKEN:-}" && -z "${JIRA_PAT:-}" ]]; then
+    if [[ ! -r "$JIRA_TOKEN_FILE" ]]; then
+      echo "FAIL  set JIRA_API_TOKEN or create $JIRA_TOKEN_FILE" >&2
+      exit 1
+    fi
+    JIRA_API_TOKEN="$(tr -d '\r\n' < "$JIRA_TOKEN_FILE")"
+    export JIRA_API_TOKEN
+  fi
+  if [[ ! -x "$bin_path" ]]; then
+    echo "FAIL  binary not found at $bin_path; run make build first" >&2
+    exit 1
+  fi
+}
+
+delete_issue_quiet() {
+  local key="$1"
+  [[ -n "$key" ]] || return 0
+  if "$bin_path" issue delete "$key" >/dev/null 2>&1; then
+    echo "Deleted $key"
+  fi
+}
+
+clean_uat() {
+  load_jira_env
+  local keys=()
+  if [[ -r "$state_file" ]]; then
+    while IFS= read -r k; do
+      [[ -n "$k" ]] && keys+=("$k")
+    done < <(python3 - "$state_file" <<'PY'
+import json, sys
+with open(sys.argv[1], encoding="utf-8") as fh:
+    data = json.load(fh)
+for k in reversed(data.get("keys", [])):
+    print(k)
+PY
+)
+  fi
+
+  local found_json
+  found_json="$("$bin_path" --output json search "project = $UAT_PROJECT AND labels = $UAT_LABEL ORDER BY created DESC" --limit 50 2>/dev/null || echo '{}')"
+  while IFS= read -r k; do
+    [[ -n "$k" ]] && keys+=("$k")
+  done < <(python3 -c 'import json,sys
+data = json.loads(sys.stdin.read() or "{}")
+for iss in data.get("issues", []):
+    key = iss.get("key", "")
+    if key:
+        print(key)
+' <<<"$found_json")
+
+  local seen=" "
+  local deleted=0
+  local k
+  for k in "${keys[@]}"; do
+    if [[ "$seen" == *" $k "* ]]; then
+      continue
+    fi
+    seen+="$k "
+    delete_issue_quiet "$k"
+    deleted=$((deleted + 1))
+  done
+  rm -f "$state_file"
+  echo "PASS  UAT cleanup complete ($deleted issue(s) processed in $UAT_PROJECT)"
+}
+
+save_state() {
+  python3 - "$state_file" "$JIRA_BASE_URL" "$UAT_PROJECT" "$@" <<'PY'
+import json, sys
+path, base_url, project = sys.argv[1], sys.argv[2], sys.argv[3]
+keys = [k for k in sys.argv[4:] if k]
+with open(path, "w", encoding="utf-8") as fh:
+    json.dump({"base_url": base_url, "project": project, "keys": keys}, fh, indent=2)
+    fh.write("\n")
+PY
+}
+
+run_uat() {
+  local keep="$UAT_KEEP"
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --keep) keep=1; shift ;;
+      --clean) keep=0; shift ;;
+      *) echo "usage: scripts/uat.sh run [--keep|--clean]" >&2; exit 2 ;;
+    esac
+  done
+
+  load_jira_env
+
+  local tmpdir
+  tmpdir="$(mktemp -d)"
+  local epic_key="" story_key="" task_key=""
+  cleanup_on_exit() {
+    rm -rf "$tmpdir"
+    if [[ "$keep" == "0" ]]; then
+      delete_issue_quiet "$task_key"
+      delete_issue_quiet "$story_key"
+      delete_issue_quiet "$epic_key"
+      rm -f "$state_file"
+    fi
+  }
+  trap cleanup_on_exit EXIT
+
+  echo "=== 1. AUTH, SERVER INFO, PROJECTS & AGILE ($UAT_PROJECT) ==="
+  "$bin_path" config test
+  "$bin_path" meta server-info >/dev/null
+  "$bin_path" api GET /rest/api/3/serverInfo >/dev/null
+  "$bin_path" project list
+  "$bin_path" board list
+  "$bin_path" sprint list "$UAT_BOARD"
+  "$bin_path" search "project = $UAT_PROJECT ORDER BY updated DESC" --limit 5
+
+  echo "=== 2. CREATE EPIC FROM CUE TEMPLATE ==="
+  cat > "$tmpdir/epic.yaml" <<EOF
+project: $UAT_PROJECT
+summary: "[UAT] mcp-jira CUE Epic Verification"
+business_goal: Verify live ADF v1 compilation from CUE templates in the infrashift space.
+problem_statement: Jira Cloud REST v3 requires ADF v1 JSON rather than raw Markdown.
+in_scope:
+  - Epic, User Story, Task, and Comment CUE schemas
+  - Markdown to ADF v1 bidirectional conversion
+milestones:
+  - name: Live UAT
+    target_date: "2026-11-25"
+    criteria: All four templates accepted by Jira Cloud REST v3.
+acceptance_criteria:
+  - Epic renders headings, tables, and checklists cleanly in Jira Cloud
+priority: Medium
+labels:
+  - $UAT_LABEL
+EOF
+  epic_key="$("$bin_path" template create epic -d "$tmpdir/epic.yaml" | python3 -c 'import sys,json; print(json.load(sys.stdin)["key"])')"
+  save_state "$epic_key"
+  echo "Created Epic: $epic_key"
+
+  echo "=== 3. CREATE STORY FROM CUE TEMPLATE ==="
+  cat > "$tmpdir/story.yaml" <<EOF
+project: $UAT_PROJECT
+summary: "[UAT] mcp-jira User Story with Markdown Body"
+as_a: developer
+i_want: to author Jira tickets in Markdown via CUE templates
+so_that: descriptions compile cleanly to ADF v1 on Jira Cloud
+context: Verified live in the infrashift space.
+acceptance_criteria:
+  - Markdown headings and checklists convert to valid ADF v1
+  - Reading the ticket back converts ADF v1 to Markdown
+technical_notes: "Uses **internal/markup** and \`internal/templates\`."
+epic_key: $epic_key
+labels:
+  - $UAT_LABEL
+EOF
+  story_key="$("$bin_path" template create story -d "$tmpdir/story.yaml" | python3 -c 'import sys,json; print(json.load(sys.stdin)["key"])')"
+  save_state "$epic_key" "$story_key"
+  echo "Created Story: $story_key (parent: $epic_key)"
+
+  echo "=== 4. CREATE TASK FROM CUE TEMPLATE ==="
+  cat > "$tmpdir/task.yaml" <<EOF
+project: $UAT_PROJECT
+summary: "[UAT] mcp-jira Task Workflow Verification"
+objective: Verify transitions, comments, worklogs, attachments, and links live.
+implementation_steps:
+  - Post CUE blocker comment
+  - Log 15m worklog
+  - Upload attachment
+verification_steps:
+  - Read back ticket in Markdown format
+parent_key: $epic_key
+labels:
+  - $UAT_LABEL
+EOF
+  task_key="$("$bin_path" template create task -d "$tmpdir/task.yaml" | python3 -c 'import sys,json; print(json.load(sys.stdin)["key"])')"
+  save_state "$epic_key" "$story_key" "$task_key"
+  echo "Created Task: $task_key (parent: $epic_key)"
+
+  echo "=== 5. POST COMMENT FROM CUE TEMPLATE ==="
+  cat > "$tmpdir/comment.yaml" <<EOF
+kind: blocker
+summary: Live UAT Blocker Panel Check
+details: Verifying Jira Cloud accepts ADF panel and taskItem nodes in comments.
+action_items:
+  - owner: Ryan
+    item: Inspect rendered comment in Jira Cloud
+    done: true
+references:
+  - $JIRA_BASE_URL/browse/$epic_key
+EOF
+  "$bin_path" template create comment -d "$tmpdir/comment.yaml" --issue "$task_key" >/dev/null
+  echo "Posted CUE comment on $task_key"
+
+  echo "=== 6. READ BACK MARKDOWN, TRANSITION, WORKLOG, ATTACHMENT & LINK ==="
+  "$bin_path" --output markdown issue get "$story_key"
+  "$bin_path" comment list "$task_key"
+  "$bin_path" issue transition "$task_key" "In Progress"
+  "$bin_path" worklog add "$task_key" --time "15m" --comment "Live **UAT** verification" >/dev/null
+  printf 'mcp-jira live attachment ok\n' > "$tmpdir/uat.txt"
+  "$bin_path" attachment upload "$task_key" "$tmpdir/uat.txt" >/dev/null
+  "$bin_path" issue link "Relates" "$task_key" "$story_key"
+
+  echo "=== 7. LIVE MCP V2 (2026-07-28) STDIO CHECK ==="
+  python3 - "$bin_path" "$story_key" "$UAT_BOARD" <<'PY'
+import json, subprocess, sys
+bin_path, story_key, board_id = sys.argv[1], sys.argv[2], int(sys.argv[3])
+proc = subprocess.Popen(
+    [bin_path, "mcp", "--read-only"],
+    stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True
+)
+meta = {
+    "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+    "io.modelcontextprotocol/clientCapabilities": {}
+}
+reqs = [
+    {"jsonrpc": "2.0", "id": 1, "method": "server/discover", "params": {"_meta": meta}},
+    {"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {"_meta": meta}},
+    {"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"_meta": meta, "name": "jira_get_issue", "arguments": {"key": story_key}}},
+    {"jsonrpc": "2.0", "id": 4, "method": "tools/call", "params": {"_meta": meta, "name": "jira_list_sprints", "arguments": {"board_id": board_id}}},
+    {"jsonrpc": "2.0", "id": 5, "method": "resources/read", "params": {"_meta": meta, "uri": f"jira://issue/{story_key}"}},
+    {"jsonrpc": "2.0", "id": 6, "method": "resources/read", "params": {"_meta": meta, "uri": "jira://templates/story"}},
+]
+for req in reqs:
+    proc.stdin.write(json.dumps(req) + "\n")
+    proc.stdin.flush()
+    resp = json.loads(proc.stdout.readline())
+    assert "error" not in resp, f"MCP error on id={req['id']}: {resp}"
+    if req["id"] == 1:
+        assert "2026-07-28" in resp["result"]["supportedVersions"]
+    elif req["id"] == 2:
+        names = [t["name"] for t in resp["result"]["tools"]]
+        assert "jira_create_issue" not in names
+    elif req["id"] == 5:
+        assert "## User Story" in resp["result"]["contents"][0]["text"]
+    elif req["id"] == 6:
+        assert "#UserStory" in resp["result"]["contents"][0]["text"]
+proc.stdin.close()
+proc.wait(timeout=5)
+print("PASS  MCP v2 (2026-07-28) stdio discovery, tools, and resources")
+PY
+
+  if [[ "$keep" == "1" ]]; then
+    echo ""
+    echo "=== KEPT UAT OBJECTS FOR REVIEW ($UAT_PROJECT / infrashift) ==="
+    echo "  Epic:  $JIRA_BASE_URL/browse/$epic_key"
+    echo "  Story: $JIRA_BASE_URL/browse/$story_key"
+    echo "  Task:  $JIRA_BASE_URL/browse/$task_key"
+    echo "State saved to $state_file. Run 'make uat-clean' or 'zmake uat-clean' after review."
+  else
+    echo "PASS  UAT finished; cleaning up synthetic issues"
+  fi
+}
+
+case "${1:-}" in
+  run)
+    shift
+    run_uat "$@"
+    ;;
+  clean)
+    clean_uat
+    ;;
+  *)
+    echo "usage: scripts/uat.sh run [--keep] | clean" >&2
+    exit 2
+    ;;
+esac

@@ -10,13 +10,14 @@ SEMSCOPE ?= $(HOME)/.local/bin/semscope
 ZMAKE ?= $(HOME)/.local/bin/zmake
 GITLEAKS ?= $(HOME)/.local/bin/gitleaks
 SHELLCHECK ?= $(HOME)/.local/bin/shellcheck
+UAT_KEEP ?= 0
 HELP_FILE := Makefile
 export GOTOOLCHAIN := local
 
 .DEFAULT_GOAL := help
 
 .PHONY: help tools parity shellcheck fmt vet staticcheck lint-go lint-code lint-docs
-.PHONY: wiki cue-vet secrets build test clean verify
+.PHONY: wiki cue-vet secrets build test clean verify uat uat-clean
 
 ## help: list the targets
 help:
@@ -86,3 +87,11 @@ clean:
 
 ## verify: run every local quality gate
 verify: tools parity shellcheck fmt vet staticcheck lint-go lint-code lint-docs wiki cue-vet test build
+
+## uat: run live UAT against the infrashift Jira space (UAT_KEEP=1 keeps objects)
+uat: build
+	UAT_KEEP="$(UAT_KEEP)" scripts/uat.sh run
+
+## uat-clean: delete kept UAT Jira objects and local UAT state
+uat-clean: build
+	scripts/uat.sh clean
