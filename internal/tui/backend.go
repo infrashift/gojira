@@ -42,6 +42,7 @@ type Backend interface {
 	EpicProgress(ctx context.Context, keys []string) (map[string]service.Progress, error)
 	IssueView(ctx context.Context, key string) (service.IssueView, error)
 	ActiveSprint(ctx context.Context) (jira.Sprint, error)
+	Board(ctx context.Context) (int, error)
 	Boards(ctx context.Context) ([]jira.Board, error)
 	SwitchBoard(ctx context.Context, id int) (jira.Board, error)
 	Sprints(ctx context.Context) ([]jira.Sprint, error)

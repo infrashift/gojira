@@ -219,10 +219,13 @@ func (m Model) onPrompt(purpose int, key, val string) (tea.Model, tea.Cmd) {
 		m.rebuild(m.tab)
 		return m, nil
 	case promptJQL:
+		// Clear the old rows at once. Otherwise the title shows the new JQL
+		// above the rows of the old JQL until the new page comes back.
 		m.searchJQL, m.tab, m.stack = val, int(service.ViewSearch), m.stack[:0]
+		sl := &m.lists[m.tab]
+		sl.issues, sl.next, sl.last = nil, "", false
+		m.rebuild(m.tab)
 		if val == "" {
-			m.lists[m.tab].issues = nil
-			m.rebuild(m.tab)
 			return m, nil
 		}
 		return m, m.loadTab(m.tab, false)

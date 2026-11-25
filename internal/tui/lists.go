@@ -218,7 +218,8 @@ func (m Model) sprintSummary() string {
 	}
 	name := san(m.sprint.Name)
 	if name == "" {
-		name = "active sprint"
+		// A Kanban board has no sprints. The tab then shows the open sprints of the project.
+		name = "open sprints"
 	}
 	out := fmt.Sprintf("%s %s %d/%d done · %g/%g pts", name, progressBar(done, total, 12), done, total, dp, tp)
 	if g := san(m.sprint.Goal); g != "" {

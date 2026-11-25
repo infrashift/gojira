@@ -95,3 +95,7 @@ export GOTOOLCHAIN := local
 ## uat-clean: delete kept UAT Jira objects and local UAT state
 @uat-clean: build
     scripts/uat.sh clean
+
+## uat-fixtures: create the kept OPS project, boards, and issues for TUI tests
+@uat-fixtures: build
+    scripts/uat.sh fixtures

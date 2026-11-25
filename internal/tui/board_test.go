@@ -4,6 +4,8 @@ import (
 	"strings"
 	"testing"
 
+	tea "charm.land/bubbletea/v2"
+
 	"github.com/infrashift/mcp-jira/internal/service"
 )
 
@@ -59,8 +61,8 @@ func TestBoardSwitcher(t *testing.T) {
 	if m.overlay != overlayChooser || m.chooser.purpose != chooseBoard || len(m.chooser.items) != 2 {
 		t.Fatalf("board chooser must list 2 boards:\n%s", content(m))
 	}
-	if !strings.Contains(content(m), "OPS · #2 kanban") {
-		t.Fatalf("board hint missing:\n%s", content(m))
+	if !strings.Contains(content(m), "OPS · #2 kanban") || !strings.Contains(content(m), "● ENG board") {
+		t.Fatalf("board hint or current-board dot missing:\n%s", content(m))
 	}
 	m = press(t, m, typed("ops")...)
 	m = press(t, m, enter)
@@ -77,6 +79,10 @@ func TestBoardSwitcher(t *testing.T) {
 	if len(m.lists[int(service.ViewMyWork)].issues) == 0 {
 		t.Fatal("lists must load again after the switch")
 	}
+	m = press(t, m, ch('b'))
+	if !strings.Contains(content(m), "● OPS board") || strings.Contains(content(m), "● ENG board") {
+		t.Fatalf("the dot must move to the new board:\n%s", content(m))
+	}
 }
 
 func TestBoardKeyWorksReadOnly(t *testing.T) {
@@ -84,5 +90,23 @@ func TestBoardKeyWorksReadOnly(t *testing.T) {
 	m = press(t, m, ch('b'))
 	if m.overlay != overlayChooser || m.chooser.purpose != chooseBoard {
 		t.Fatal("the board switcher must work in read-only mode")
+	}
+}
+
+func TestNewJQLClearsOldRows(t *testing.T) {
+	m, _ := newModel(t, false)
+	m = press(t, m, ch(':'))
+	m = press(t, m, typed("project = ENG")...)
+	m = press(t, m, enter)
+	search := int(service.ViewSearch)
+	if len(m.lists[search].issues) == 0 {
+		t.Fatal("the first search must load rows")
+	}
+	m = press(t, m, ch(':'), tea.KeyPressMsg{Code: 'u', Mod: tea.ModCtrl})
+	m = press(t, m, typed("key = ENG-9")...)
+	next, cmd := m.Update(enter)
+	m = next.(Model)
+	if cmd == nil || len(m.lists[search].issues) != 0 {
+		t.Fatalf("a new JQL must clear the old rows before the load: %d rows", len(m.lists[search].issues))
 	}
 }

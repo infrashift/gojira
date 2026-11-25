@@ -7,14 +7,12 @@ tags:
   - "uat"
   - "testing"
 x-okfw-created: "2026-11-25T04:19:45-06:00"
-x-okfw-timestamp: "2026-11-25T04:19:45-06:00"
+x-okfw-timestamp: "2026-11-25T07:44:15-06:00"
 description: "Run the live checks against a Jira site and remove the test issues."
 generated:
   by: "claude-code/opus-5-5"
-  at: "2026-11-25T04:19:45-06:00"
+  at: "2026-11-25T07:44:15-06:00"
 ---
-
-# Live UAT runner and cleanup
 
 # Live UAT runner and cleanup
 
@@ -25,6 +23,27 @@ The live checks use a real Jira site. They create issues with the label `mcp-jir
 1. Put the API token in `~/.config/acp-test/jira.token`, or set `JIRA_API_TOKEN`.
 2. Set `JIRA_BASE_URL` and `JIRA_EMAIL`, or use the defaults in `scripts/uat.sh`.
 3. Set `UAT_PROJECT` (default `SCRUM`) and `UAT_BOARD` (default `1`).
+
+## Fixture project
+
+The TUI check needs a second project with more boards. It also needs a workflow that asks for a resolution. `scripts/uat-fixtures.sh` makes these objects, and they stay in Jira.
+
+1. Run `make uat-fixtures` or `zmake uat-fixtures`. You need a Jira administrator account.
+2. Run the command again at any time. It makes only the objects that are not there.
+
+The script makes these objects:
+
+- The project `OPS` ("mcp-jira UAT Ops"). It is company-managed.
+- The issue type scheme "mcp-jira UAT issue types" with Epic, Story, Task, and Subtask.
+- The workflow scheme "mcp-jira UAT classic workflow". It uses the Jira system workflow `jira`. The "Resolve Issue" and "Close Issue" transitions ask for a resolution.
+- The resolutions `Won't Do` and `Duplicate`.
+- The boards "OPS scrum board" and "OPS kanban board", with one active sprint and one future sprint.
+- Sample issues with the label `mcp-jira-fixture`: an epic, stories, tasks, a subtask, one resolved task, and backlog items.
+- The task "Resolve and reopen from the TUI tests". The TUI check resolves it and then reopens it.
+
+`make uat-clean` searches only `UAT_PROJECT`. It does not delete the fixtures.
+
+The default permission scheme gives the delete permission only to the project Administrators role. So the TUI check does not create or delete issues in `OPS`. To delete an `OPS` issue, add the account to that role first.
 
 ## CLI and MCP UAT
 
@@ -45,13 +64,15 @@ The read test checks field discovery, search pages, statuses, issue types, users
 
 ## TUI check
 
-1. Start the TUI in `tmux` with a fixed size: `tmux new-session -d -s mj -x 140 -y 44 'mcp-jira tui'`.
-2. Send keys with `tmux send-keys -t mj`. Read the screen with `tmux capture-pane -t mj -p`.
-3. Follow [UAT: TUI workflows and dynamic themes](/uat/uat-tui-workflows-and-dynamic-themes--01a211a82064.md).
-4. Remove the test issues with `make uat-clean`, or delete issues with the label `mcp-jira-uat`.
+1. Run `scripts/uat.sh tui`. The script drives the TUI in `tmux` and checks the results with the CLI.
+2. Stage 8 switches to the `OPS` boards and resolves the fixture task with the resolution form. The script skips this stage when the fixture task is not there.
+3. For a manual check, start the TUI in `tmux` with a fixed size: `tmux new-session -d -s mj -x 140 -y 44 'mcp-jira tui'`.
+4. Send keys with `tmux send-keys -t mj`. Read the screen with `tmux capture-pane -t mj -p`.
+5. Follow [UAT: TUI workflows and dynamic themes](/uat/uat-tui-workflows-and-dynamic-themes--01a211a82064.md).
 
 ## Problems
 
 - HTTP 410 from search: the client uses `/search/jql` on Jira Cloud. Set `deployment = "cloud"` when the site uses a custom domain.
 - New issues do not show at once: Jira search needs a few seconds. The TUI reads the lists again after 2 seconds.
+- HTTP 403 on an `OPS` delete: the account is not in the project Administrators role.
 - See [Rate limits and API errors](/runbooks/rate-limit-and-api-troubleshooting--01a211a82039.md).

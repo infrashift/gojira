@@ -15,13 +15,19 @@ type boardMsg struct {
 	err   error
 }
 
-// cmdBoards lists the boards for the board chooser.
+// cmdBoards lists the boards for the board chooser. A dot marks the current
+// board: the board of the last switch, or else the board from the config.
 func (m *Model) cmdBoards() tea.Cmd {
 	assert.That(m != nil && m.be != nil, "model and backend must be set")
 	assert.That(m.busy >= 0, "busy count must not be negative")
 	m.busy++
 	ctx, be, current := m.ctx, m.be, m.board.ID
 	return func() tea.Msg {
+		if current == 0 {
+			if id, berr := be.Board(ctx); berr == nil {
+				current = id
+			}
+		}
 		boards, err := be.Boards(ctx)
 		items := make([]choice, 0, len(boards))
 		for _, b := range boards {

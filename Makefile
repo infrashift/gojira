@@ -17,7 +17,7 @@ export GOTOOLCHAIN := local
 .DEFAULT_GOAL := help
 
 .PHONY: help tools parity shellcheck fmt vet staticcheck lint-go lint-code lint-docs
-.PHONY: wiki cue-vet secrets build test clean verify uat uat-clean
+.PHONY: wiki cue-vet secrets build test clean verify uat uat-clean uat-fixtures
 
 ## help: list the targets
 help:
@@ -97,3 +97,7 @@ uat: build
 ## uat-clean: delete kept UAT Jira objects and local UAT state
 uat-clean: build
 	scripts/uat.sh clean
+
+## uat-fixtures: create the kept OPS project, boards, and issues for TUI tests
+uat-fixtures: build
+	scripts/uat.sh fixtures

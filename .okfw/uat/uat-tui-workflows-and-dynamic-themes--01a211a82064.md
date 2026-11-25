@@ -7,7 +7,7 @@ tags:
   - "tui"
   - "themes"
 x-okfw-created: "2026-11-25T01:42:40-06:00"
-x-okfw-timestamp: "2026-11-25T06:11:23-06:00"
+x-okfw-timestamp: "2026-11-25T07:44:15-06:00"
 description: "Acceptance test scenarios for developer views, team lead views, and runtime theme files."
 status: "stable"
 ---
@@ -55,13 +55,16 @@ This checklist verifies the TUI of [ISSUE-005](/issues/issue-005-tui-rework-with
 
 ## Board and transition scenarios
 
-1. Press `b`. The chooser must show each board with its project key and its board type.
-2. Select a board of a different project. Verify that the header shows the new project and the board name, and that the filters are clear.
-3. Verify that the Sprint tab shows the active sprint of the new board.
-4. Press `s` on an issue whose workflow has a resolution screen. Verify the hint "asks for a resolution".
-5. Select that transition. Press `ctrl+s` with no resolution. Verify the field error.
-6. Select a resolution. Type a comment. Press `ctrl+s`. Verify the status, the resolution, and the comment in Jira.
-7. A team-managed project often has no transition screens. Then the chooser shows no resolution hint, and the unit tests cover the form.
+Run `make uat-fixtures` first. It makes the `OPS` project with a Scrum board, a Kanban board, and sample issues.
+
+1. Press `b`. The chooser must show each board with its project key and its board type. A dot must mark the current board.
+2. Select "OPS scrum board". Verify that the header shows `OPS` and the board name, and that the filters are clear.
+3. Verify that the Sprint tab shows "OPS Sprint 1" and a done count of 1/4. Verify that the Epics tab shows the epic with 1/4 done.
+4. Select "OPS kanban board". Verify that the Sprint tab shows "open sprints", because a Kanban board has no sprints.
+5. Press `s` on an `OPS` task. The chooser must show the hint "asks for a resolution" for "Resolve Issue" and for "Close Issue".
+6. Select "Resolve Issue". Press `ctrl+s` with no resolution. Verify the field error "Choose one option.".
+7. Select `Won't Do`. Type a comment. Press `ctrl+s`. Verify the status, the resolution, and the comment in Jira.
+8. Reopen the task. The `SCRUM` project is team-managed and has no transition screens, so its chooser shows no resolution hint.
 
 ## Theme and access scenarios
 
@@ -74,7 +77,7 @@ This checklist verifies the TUI of [ISSUE-005](/issues/issue-005-tui-rework-with
 
 ## Automated stages
 
-`scripts/uat.sh tui` runs the TUI in tmux. It creates a story from a template, posts a comment, and opens the filter menu. Then it switches the board, opens the transition chooser, and checks the 80x24 screen. [TUI golden screen tests](/development-case/tui-golden-screen-tests--01a2129dbf23.md) cover each screen without a Jira site.
+`scripts/uat.sh tui` runs the TUI in tmux. It creates a story from a template, posts a comment, and opens the filter menu. Then it switches the board, opens the transition chooser, and checks the 80x24 screen. Stage 8 switches to the Kanban and Scrum boards of the `OPS` fixture project. Then it resolves a fixture task as `Won't Do` with the resolution form, and reopens the task. `make uat-fixtures` makes the fixture project; see [Live UAT runner and cleanup](/runbooks/live-uat-runner-and-cleanup--01a21237f0a7.md). [TUI golden screen tests](/development-case/tui-golden-screen-tests--01a2129dbf23.md) cover each screen without a Jira site.
 
 ## Exit criteria
 

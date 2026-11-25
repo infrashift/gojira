@@ -5,6 +5,7 @@
 #   scripts/uat.sh run [--keep]   Run full UAT (cleans up by default unless --keep or UAT_KEEP=1)
 #   scripts/uat.sh clean          Delete all kept UAT issues and local state
 #   scripts/uat.sh tui            Drive the TUI in tmux and check the results
+#   scripts/uat.sh fixtures       Create the kept fixture project, boards, and issues
 set -euo pipefail
 
 repo="$(cd "$(dirname "$0")/.." && pwd)"
@@ -357,8 +358,12 @@ case "${1:-}" in
     MCP_JIRA_BIN="$bin_path" UAT_PROJECT="$UAT_PROJECT" UAT_BOARD="$UAT_BOARD" \
       UAT_LABEL="$UAT_LABEL" UAT_KEEP="$UAT_KEEP" "$repo/scripts/uat-tui.sh"
     ;;
+  fixtures)
+    load_jira_env
+    MCP_JIRA_BIN="$bin_path" "$repo/scripts/uat-fixtures.sh"
+    ;;
   *)
-    echo "usage: scripts/uat.sh run [--keep] | clean | tui" >&2
+    echo "usage: scripts/uat.sh run [--keep] | clean | tui | fixtures" >&2
     exit 2
     ;;
 esac

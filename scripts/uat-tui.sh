@@ -2,7 +2,10 @@
 # Drive the TUI in tmux against a live Jira site and check the results with
 # the CLI. scripts/uat.sh tui calls this script after it loads the Jira
 # environment. The script creates issues with the UAT label and deletes them
-# at the end, unless UAT_KEEP=1.
+# at the end, unless UAT_KEEP=1. Stage 8 needs the fixture project from
+# scripts/uat.sh fixtures. That stage resolves a fixture task and then reopens
+# it, so it creates and deletes nothing in the fixture project. The script
+# skips the stage when the fixture task is missing.
 set -euo pipefail
 
 bin_path="${MCP_JIRA_BIN:?set MCP_JIRA_BIN}"
@@ -10,13 +13,16 @@ project="${UAT_PROJECT:?set UAT_PROJECT}"
 board="${UAT_BOARD:?set UAT_BOARD}"
 label="${UAT_LABEL:-mcp-jira-uat}"
 keep="${UAT_KEEP:-0}"
+ops_project="${UAT_OPS_PROJECT:-OPS}"
 session="mcp-jira-uat-$$"
 tmpdir="$(mktemp -d)"
 epic_key=""
 story_key=""
+ops_key=""
 
 finish() {
   tmux kill-session -t "$session" 2>/dev/null || true
+  [[ -n "$ops_key" ]] && reopen "$ops_key"
   if [[ "$keep" != "1" ]]; then
     [[ -n "$story_key" ]] && "$bin_path" issue delete "$story_key" >/dev/null 2>&1 || true
     [[ -n "$epic_key" ]] && "$bin_path" issue delete "$epic_key" >/dev/null 2>&1 || true
@@ -54,6 +60,24 @@ wait_for() {
   done
 }
 
+# to_list presses escape until the TUI leaves the issue screens. The tab line
+# shows "◂ KEY" while an issue screen is open.
+to_list() {
+  local tries=0
+  while screen | sed -n 2p | grep -qF "◂"; do
+    tries=$((tries + 1))
+    [[ $tries -le 10 ]] || fail "the TUI did not go back to the list"
+    keys Escape
+    sleep 0.5
+  done
+}
+
+# settle waits for the reload after a board switch or a write.
+settle() {
+  sleep 3
+  wait_for "synced"
+}
+
 # wait_search waits until Jira search returns an issue for the JQL.
 wait_search() {
   local jql="$1" tries=0 out
@@ -68,6 +92,19 @@ wait_search() {
     [[ $tries -le 30 ]] || return 1
     sleep 1
   done
+}
+
+# status_of prints "status/resolution" for the issue.
+status_of() {
+  "$bin_path" --output json issue get "$1" |
+    python3 -c 'import json,sys; f=json.load(sys.stdin)["fields"]; print(f["status"]["name"] + "/" + ((f.get("resolution") or {}).get("name") or ""))'
+}
+
+# reopen moves a resolved or closed fixture task back to an open status.
+reopen() {
+  case "$(status_of "$1")" in
+    Resolved/* | Closed/*) "$bin_path" issue transition "$1" "Reopen Issue" >/dev/null 2>&1 || true ;;
+  esac
 }
 
 json_key() {
@@ -136,6 +173,7 @@ echo "PASS  the TUI created $story_key under $epic_key"
 
 echo "=== TUI 4. POST A COMMENT FROM THE ISSUE SCREEN ==="
 keys Escape
+to_list
 keys ':'
 keys C-u
 text "key = $story_key"
@@ -155,6 +193,7 @@ echo "PASS  the TUI posted a comment on $story_key"
 
 echo "=== TUI 5. FILTER THE MY WORK TAB ==="
 keys Escape
+to_list
 keys 1
 keys f
 keys Enter
@@ -184,10 +223,56 @@ wait_for "Move $story_key"
 keys Escape
 echo "PASS  transition chooser"
 
+echo "=== TUI 8. SWITCH TO THE FIXTURE PROJECT AND RESOLVE AN ISSUE ==="
+ops_key="$("$bin_path" --output json search \
+  "project = $ops_project AND labels = mcp-jira-fixture AND summary ~ \"Resolve and reopen from the TUI tests\"" --limit 1 2>/dev/null |
+  python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["issues"][0]["key"] if d.get("issues") else "")' || true)"
+if [[ -n "$ops_key" ]]; then
+  reopen "$ops_key"
+  keys b
+  wait_for "Switch board"
+  text "$ops_project kanban"
+  keys Enter
+  wait_for "Switched to board $ops_project kanban board"
+  settle
+  keys b
+  wait_for "Switch board"
+  text "$ops_project scrum"
+  keys Enter
+  wait_for "Switched to board $ops_project scrum board"
+  settle
+  screen | head -1 | grep -qF "$ops_project" || fail "the header does not show $ops_project"
+  keys ':'
+  keys C-u
+  text "key = $ops_key"
+  keys Enter
+  wait_for "Search  1 issues · key = $ops_key"
+  keys s
+  wait_for "asks for a resolution"
+  text "Resolve"
+  keys Enter
+  wait_for "Move $ops_key → Resolved"
+  keys C-s
+  wait_for "Choose one option."
+  text "won"
+  keys Enter
+  keys Tab
+  text "The TUI UAT resolves this task."
+  keys C-s
+  wait_for "Moved $ops_key → Resolve Issue (Won't Do)"
+  got="$(status_of "$ops_key")"
+  [[ "$got" == "Resolved/Won't Do" ]] || fail "Jira shows $got for $ops_key, not Resolved/Won't Do"
+  reopen "$ops_key"
+  [[ "$(status_of "$ops_key")" == "Reopened/" ]] || fail "$ops_key did not reopen"
+  echo "PASS  cross-project board switch and resolution form ($ops_key $got, then reopened)"
+else
+  echo "SKIP  the fixture task in $ops_project is missing; run scripts/uat.sh fixtures"
+fi
+
 keys q
 tmux kill-session -t "$session" 2>/dev/null || true
 
-echo "=== TUI 8. 80x24 SCREEN FITS ==="
+echo "=== TUI 9. 80x24 SCREEN FITS ==="
 tmux new-session -d -s "$session" -x 80 -y 24 \
   "env JIRA_PROJECT=$project JIRA_BOARD_ID=$board $bin_path tui; sleep 30"
 wait_for "synced"

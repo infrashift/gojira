@@ -35,6 +35,7 @@ type fakeBackend struct {
 	eng      *templates.Engine
 	lastEdit jira.UpdateIssueInput
 	project  string
+	boardID  int
 }
 
 func (f *fakeBackend) log(s string) {
@@ -81,6 +82,12 @@ func (f *fakeBackend) Project() string {
 	}
 	return "ENG"
 }
+func (f *fakeBackend) Board(context.Context) (int, error) {
+	assert.That(f != nil, "fake backend must be set")
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return max(f.boardID, 1), nil
+}
 func (f *fakeBackend) Boards(context.Context) ([]jira.Board, error) {
 	assert.That(f != nil, "fake backend must be set")
 	return []jira.Board{
@@ -94,7 +101,7 @@ func (f *fakeBackend) SwitchBoard(_ context.Context, id int) (jira.Board, error)
 	for _, b := range boards {
 		if b.ID == id {
 			f.mu.Lock()
-			f.project = b.ProjectKey()
+			f.project, f.boardID = b.ProjectKey(), b.ID
 			f.mu.Unlock()
 			f.log("switch-board " + b.Name)
 			return b, nil
