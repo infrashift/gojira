@@ -11,9 +11,9 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"github.com/infrashift/mcp-jira/internal/assert"
-	"github.com/infrashift/mcp-jira/internal/cli"
 	"github.com/infrashift/mcp-jira/internal/jira"
 	"github.com/infrashift/mcp-jira/internal/templates"
+	"github.com/infrashift/mcp-jira/internal/version"
 )
 
 // Error is an immutable sentinel error for MCP server checks.
@@ -38,7 +38,7 @@ type Options struct {
 
 // New builds a configured MCP v2 *mcp.Server with Jira tools, resources, and prompts.
 func New(opts Options) (*mcp.Server, error) {
-	assert.That(cli.Version != "", "CLI version must not be empty")
+	assert.That(version.Version != "", "CLI version must not be empty")
 	if opts.Client == nil || opts.Templates == nil {
 		return nil, fmt.Errorf("%w: Jira client and template engine are required", errBadServer)
 	}
@@ -49,7 +49,7 @@ func New(opts Options) (*mcp.Server, error) {
 	srv := mcp.NewServer(
 		&mcp.Implementation{
 			Name:    "mcp-jira",
-			Version: cli.Version,
+			Version: version.Version,
 		},
 		&mcp.ServerOptions{
 			Logger:       logger,

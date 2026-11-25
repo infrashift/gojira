@@ -10,10 +10,10 @@ import (
 	"github.com/infrashift/mcp-jira/internal/assert"
 )
 
-// SearchPage selects one page of a JQL search. Jira Cloud pages with Token.
+// SearchPage selects one page of a JQL search. Jira Cloud pages with Cursor.
 // Jira Server pages with StartAt. Empty Fields selects the list view fields.
 type SearchPage struct {
-	Token   string
+	Cursor  string
 	StartAt int
 	Max     int
 	Fields  []string
@@ -52,7 +52,7 @@ func (c *Client) Search(ctx context.Context, jql string, page SearchPage) (Searc
 	path := c.PlatformPath("search")
 	if c.cloud {
 		path = c.PlatformPath("search/jql")
-		if t := strings.TrimSpace(page.Token); t != "" {
+		if t := strings.TrimSpace(page.Cursor); t != "" {
 			payload["nextPageToken"] = t
 		}
 	} else {
@@ -83,7 +83,7 @@ func (c *Client) SearchAll(ctx context.Context, jql string, limit int) ([]Issue,
 		if len(res.Issues) == 0 || res.IsLast || (!c.cloud && len(out) >= res.Total) {
 			break
 		}
-		page.Token, page.StartAt = res.NextPageToken, len(out)
+		page.Cursor, page.StartAt = res.NextPageToken, len(out)
 		page.Max = min(limit-len(out), maxSearchPage)
 	}
 	if len(out) > limit {

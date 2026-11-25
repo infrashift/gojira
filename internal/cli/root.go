@@ -19,10 +19,11 @@ import (
 	"github.com/infrashift/mcp-jira/internal/jira"
 	"github.com/infrashift/mcp-jira/internal/sanitize"
 	"github.com/infrashift/mcp-jira/internal/templates"
+	"github.com/infrashift/mcp-jira/internal/version"
 )
 
 // Version identifies the mcp-jira binary build.
-const Version = "0.1.0"
+const Version = version.Version
 
 // Error is an immutable sentinel error for CLI checks.
 type Error string
