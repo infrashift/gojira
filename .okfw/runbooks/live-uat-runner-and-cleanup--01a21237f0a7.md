@@ -20,8 +20,8 @@ The live checks use a real Jira site. They create issues with the label `gojira-
 
 ## Setup
 
-1. Put the API token in `~/.config/acp-test/jira.token`, or set `JIRA_API_TOKEN`.
-2. Set `JIRA_BASE_URL` and `JIRA_EMAIL`, or use the defaults in `scripts/uat.sh`.
+1. Put the API token in `~/.config/gojira/jira.token`, or set `JIRA_API_TOKEN`. Set `JIRA_TOKEN_FILE` for a different token file.
+2. Put `JIRA_BASE_URL` and `JIRA_EMAIL` in `.uat.env` at the repository root. Git ignores this file, so the site and the account stay out of the repository.
 3. Set `UAT_PROJECT` (default `SCRUM`) and `UAT_BOARD` (default `1`).
 
 ## Fixture project

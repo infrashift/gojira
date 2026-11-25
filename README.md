@@ -23,6 +23,8 @@
 
 ## Documentation
 
+The Astro Starlight site in `docs/` holds the user documentation. Run `make docs-dev` (or `zmake docs-dev`) to read it on a local server. It needs `bun`. After the repository goes public, the site is at <https://infrashift.github.io/gojira/>. The wiki pages below hold the design records.
+
 - [TUI keys and workflows](.okfw/guides/tui-keys-and-workflows--01a2123774a9.md)
 - [Configuration reference](.okfw/guides/configuration-reference--01a21237f081.md)
 - [Agent workflow: create tickets from templates](.okfw/guides/agent-workflow-create-tickets-from-templates--01a2124170b1.md)

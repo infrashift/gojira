@@ -13,6 +13,9 @@ args=(
   --exclude ".git/*"
   --exclude "bin/*"
   --exclude ".okfw/.ephemeral/*"
+  --exclude "docs/node_modules/*"
+  --exclude "docs/dist/*"
+  --exclude "docs/.astro/*"
   --allow-term Development
   --allow-term Inception
   --allow-term Elaboration

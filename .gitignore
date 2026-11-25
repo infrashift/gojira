@@ -5,3 +5,11 @@ coverage.out
 .okfw/.ephemeral/
 .uat-state.json
 .DS_Store
+
+# Documentation site (Astro)
+docs/node_modules/
+docs/dist/
+docs/.astro/
+
+# Site settings for scripts/uat.sh on this machine
+.uat.env

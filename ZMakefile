@@ -11,6 +11,7 @@ SEMSCOPE ?= $(HOME)/.local/bin/semscope
 ZMAKE ?= $(HOME)/.local/bin/zmake
 WHAC ?= $(HOME)/.local/bin/whac
 SHELLCHECK ?= $(HOME)/.local/bin/shellcheck
+BUN ?= $(HOME)/.bun/bin/bun
 UAT_KEEP ?= 0
 HELP_FILE := Makefile
 export GOTOOLCHAIN := local
@@ -86,7 +87,24 @@ export GOTOOLCHAIN := local
     rm -rf bin coverage.out
 
 ## verify: run every local quality gate
-@verify: tools parity shellcheck fmt vet staticcheck lint-go lint-code lint-docs wiki cue-vet secrets test build
+@verify: tools parity shellcheck fmt vet staticcheck lint-go lint-code lint-docs wiki cue-vet secrets test build docs-check
+
+## docs-check: prove that the CLI reference page of the docs site agrees with the binary
+@docs-check: build
+    scripts/docs-cli.sh --check
+
+## docs-demo: write the TUI demo screens and the CLI reference page of the docs site
+@docs-demo: build
+    UPDATE_GOLDEN=1 $(GO) test ./internal/tui -run TestDocsDemoScreens
+    scripts/docs-cli.sh
+
+## docs-dev: run the Astro Starlight docs site locally (bun)
+@docs-dev:
+    cd docs && $(BUN) install && $(BUN) --bun run dev
+
+## docs-build: build the docs site into docs/dist (what the docs workflow runs)
+@docs-build:
+    cd docs && $(BUN) install --frozen-lockfile && $(BUN) --bun run build
 
 ## uat: run live UAT against the infrashift Jira space (UAT_KEEP=1 keeps objects)
 @uat: build

@@ -107,7 +107,12 @@ func screenText(m Model) string {
 
 func checkGolden(t *testing.T, name, got string) {
 	t.Helper()
-	path := filepath.Join("testdata", "golden", name+".golden")
+	checkFile(t, filepath.Join("testdata", "golden", name+".golden"), got, "UPDATE_GOLDEN=1 go test ./internal/tui -run TestGolden")
+}
+
+// checkFile compares got with the file, or writes the file when UPDATE_GOLDEN=1.
+func checkFile(t *testing.T, path, got, fix string) {
+	t.Helper()
 	if os.Getenv("UPDATE_GOLDEN") == "1" {
 		if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
 			t.Fatal(err)
@@ -119,9 +124,9 @@ func checkGolden(t *testing.T, name, got string) {
 	}
 	want, err := os.ReadFile(path)
 	if err != nil {
-		t.Fatalf("read %s: %v (run UPDATE_GOLDEN=1 go test ./internal/tui -run TestGolden)", path, err)
+		t.Fatalf("read %s: %v (run %s)", path, err, fix)
 	}
 	if string(want) != got {
-		t.Fatalf("screen %s changed.\n--- want\n%s\n--- got\n%s", name, want, got)
+		t.Fatalf("screen %s changed (run %s).\n--- want\n%s\n--- got\n%s", path, fix, want, got)
 	}
 }

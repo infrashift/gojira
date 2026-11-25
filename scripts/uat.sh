@@ -12,12 +12,19 @@ repo="$(cd "$(dirname "$0")/.." && pwd)"
 bin_path="${GOJIRA_BIN:-$repo/bin/gojira}"
 state_file="$repo/.uat-state.json"
 
+# .uat.env holds the site settings of this machine, such as JIRA_BASE_URL,
+# JIRA_EMAIL, and JIRA_TOKEN_FILE. Git ignores the file.
+if [[ -r "$repo/.uat.env" ]]; then
+  # shellcheck source=/dev/null
+  . "$repo/.uat.env"
+fi
+
 UAT_PROJECT="${UAT_PROJECT:-SCRUM}"
 UAT_BOARD="${UAT_BOARD:-1}"
 UAT_LABEL="${UAT_LABEL:-gojira-uat}"
 UAT_KEEP="${UAT_KEEP:-0}"
-JIRA_BASE_URL="${JIRA_BASE_URL:-https://example.atlassian.net}"
-JIRA_TOKEN_FILE="${JIRA_TOKEN_FILE:-$HOME/.config/acp-test/jira.token}"
+JIRA_BASE_URL="${JIRA_BASE_URL:-}"
+JIRA_TOKEN_FILE="${JIRA_TOKEN_FILE:-${XDG_CONFIG_HOME:-$HOME/.config}/gojira/jira.token}"
 
 uat_tmpdir=""
 uat_keep_run="0"
@@ -28,9 +35,17 @@ uat_agent_story=""
 uat_agent_task=""
 
 load_jira_env() {
+  if [[ -z "$JIRA_BASE_URL" ]]; then
+    echo "FAIL  set JIRA_BASE_URL, or put it in $repo/.uat.env" >&2
+    exit 1
+  fi
   export JIRA_BASE_URL
   if [[ -z "${JIRA_EMAIL:-}" ]]; then
-    JIRA_EMAIL="$(git config --get user.email 2>/dev/null || echo 'user@example.com')"
+    JIRA_EMAIL="$(git config --get user.email 2>/dev/null || true)"
+  fi
+  if [[ -z "$JIRA_EMAIL" && -z "${JIRA_PAT:-}" ]]; then
+    echo "FAIL  set JIRA_EMAIL, or put it in $repo/.uat.env" >&2
+    exit 1
   fi
   export JIRA_EMAIL
   if [[ -z "${JIRA_API_TOKEN:-}" && -z "${JIRA_PAT:-}" ]]; then
