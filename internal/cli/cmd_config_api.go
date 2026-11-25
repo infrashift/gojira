@@ -153,7 +153,10 @@ func newAPICmd(app *App) *cobra.Command {
 }
 
 func parseQueryPairs(pairs []string) (url.Values, error) {
-	assert.That(len(pairs) <= 256, "query pair count must stay bounded")
+	assert.That(maxQueryPairs > 0, "query pair limit must stay positive")
+	if len(pairs) > maxQueryPairs {
+		return nil, fmt.Errorf("%w: more than %d query pairs", errCLI, maxQueryPairs)
+	}
 	q := url.Values{}
 	for _, pair := range pairs {
 		k, v, ok := strings.Cut(pair, "=")
@@ -167,7 +170,10 @@ func parseQueryPairs(pairs []string) (url.Values, error) {
 }
 
 func readBodyArg(arg string) ([]byte, error) {
-	assert.That(len(arg) <= 1<<20, "body flag length must stay bounded")
+	assert.That(maxBodyBytes > 0, "body size limit must stay positive")
+	if len(arg) > maxBodyBytes {
+		return nil, fmt.Errorf("%w: body flag exceeds %d bytes", errCLI, maxBodyBytes)
+	}
 	tr := strings.TrimSpace(arg)
 	if tr == "" {
 		return nil, nil

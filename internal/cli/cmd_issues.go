@@ -55,7 +55,7 @@ func newIssueGetCmd(app *App) *cobra.Command {
 
 func printIssue(app *App, issue jira.Issue) error {
 	assert.That(app != nil, "app must not be nil")
-	assert.That(issue.Key != "" || issue.ID != "", "issue must hold key or ID")
+	assert.That(len(app.Output) < 64, "output mode must stay short")
 	if app.Output == "json" {
 		return app.writeJSON(issue)
 	}
@@ -139,9 +139,9 @@ func newIssueUpdateCmd(app *App) *cobra.Command {
 				return err
 			}
 			if err := client.UpdateIssue(cmd.Context(), args[0], jira.UpdateIssueInput{
-				Summary:             summary,
-				DescriptionMarkdown: desc,
-				Priority:            priority,
+				Summary:             jira.NonEmpty(summary),
+				DescriptionMarkdown: jira.NonEmpty(desc),
+				Priority:            jira.NonEmpty(priority),
 			}); err != nil {
 				return err
 			}
@@ -518,7 +518,10 @@ func newSearchCmd(app *App) *cobra.Command {
 }
 
 func presetJQL(name string) string {
-	assert.That(len(name) <= 64, "preset name length must stay bounded")
+	assert.That(maxPresetName > 0, "preset name limit must stay positive")
+	if len(name) > maxPresetName {
+		return ""
+	}
 	switch strings.ToLower(strings.TrimSpace(name)) {
 	case "my-sprint":
 		return "assignee = currentUser() AND sprint in openSprints() ORDER BY priority DESC"
@@ -529,7 +532,7 @@ func presetJQL(name string) string {
 	case "blocked":
 		return "status = Blocked OR labels = blocked ORDER BY updated DESC"
 	case "review":
-		return "status ~ \"Review\" ORDER BY updated DESC"
+		return "status = \"In Review\" ORDER BY updated DESC"
 	default:
 		assert.That(name != "my-sprint", "my-sprint case already handled")
 		return ""

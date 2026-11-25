@@ -41,8 +41,18 @@ const (
 	EnvProject    = "JIRA_PROJECT"
 	EnvBoardID    = "JIRA_BOARD_ID"
 	EnvProfile    = "JIRA_PROFILE"
+	EnvDeployment = "JIRA_DEPLOYMENT"
 	EnvTheme      = "MCP_JIRA_THEME"
 	EnvNoColor    = "NO_COLOR"
+	EnvCheckWhac  = "MCP_JIRA_CHECK_WHAC"
+	EnvCheckLexis = "MCP_JIRA_CHECK_LEXISCOPE"
+)
+
+// Content check modes for whac and lexiscope.
+const (
+	CheckBlock = "block"
+	CheckWarn  = "warn"
+	CheckOff   = "off"
 )
 
 // Error is an immutable sentinel error for config failures.
@@ -64,6 +74,36 @@ type File struct {
 	ThemeDark     string             `toml:"theme_dark,omitempty"`
 	ThemeLight    string             `toml:"theme_light,omitempty"`
 	Profiles      map[string]Profile `toml:"profiles,omitempty"`
+	Checks        Checks             `toml:"checks,omitempty"`
+	TUI           TUI                `toml:"tui,omitempty"`
+	Templates     Templates          `toml:"templates,omitempty"`
+}
+
+// Checks configures the whac and lexiscope content checks on Jira writes.
+type Checks struct {
+	Whac             string   `toml:"whac,omitempty"`
+	Lexiscope        string   `toml:"lexiscope,omitempty"`
+	WhacBin          string   `toml:"whac_bin,omitempty"`
+	LexiscopeBin     string   `toml:"lexiscope_bin,omitempty"`
+	WhacThreshold    string   `toml:"whac_threshold,omitempty"`
+	WhacConfigDir    string   `toml:"whac_config_dir,omitempty"`
+	LexiscopeFailOn  string   `toml:"lexiscope_fail_on,omitempty"`
+	LexiscopeRuleset string   `toml:"lexiscope_ruleset,omitempty"`
+	AllowTerms       []string `toml:"allow_terms,omitempty"`
+	SARIFDir         string   `toml:"sarif_dir,omitempty"`
+	AllowOverride    bool     `toml:"allow_override,omitempty"`
+}
+
+// TUI configures the terminal interface.
+type TUI struct {
+	RefreshSeconds int `toml:"refresh_seconds,omitempty"`
+}
+
+// Templates configures template policy for writes.
+type Templates struct {
+	// Require lists issue types (such as "Story") and "comment" that writes
+	// must create from a CUE template.
+	Require []string `toml:"require,omitempty"`
 }
 
 // Profile holds non-secret connection settings for one Jira tenant.
@@ -74,23 +114,34 @@ type Profile struct {
 	APIVersion     string `toml:"api_version,omitempty"`
 	DefaultProject string `toml:"default_project,omitempty"`
 	DefaultBoardID int    `toml:"default_board_id,omitempty"`
+	// Set "cloud" or "server". Nothing selects the site type from the URL and API version.
+	Deployment string `toml:"deployment,omitempty"`
+	// StoryPointsField and SprintField override the discovered custom field IDs.
+	StoryPointsField string `toml:"story_points_field,omitempty"`
+	SprintField      string `toml:"sprint_field,omitempty"`
 }
 
 // Resolved holds effective runtime settings after profile and environment merge.
 type Resolved struct {
-	ProfileName    string
-	BaseURL        string
-	Email          string
-	APIToken       string
-	PAT            string
-	AuthMode       string
-	APIVersion     string
-	DefaultProject string
-	DefaultBoardID int
-	Theme          string
-	ThemeDark      string
-	ThemeLight     string
-	NoColor        bool
+	ProfileName      string
+	BaseURL          string
+	Email            string
+	APIToken         string
+	PAT              string
+	AuthMode         string
+	APIVersion       string
+	DefaultProject   string
+	DefaultBoardID   int
+	Deployment       string
+	StoryPointsField string
+	SprintField      string
+	Theme            string
+	ThemeDark        string
+	ThemeLight       string
+	NoColor          bool
+	Checks           Checks
+	TUI              TUI
+	Templates        Templates
 }
 
 // Paths holds the XDG config paths for mcp-jira.
@@ -167,7 +218,10 @@ func Load(path string) (File, error) {
 
 func decodeFile(path string, data []byte) (File, error) {
 	assert.That(path != "", "path must not be empty")
-	assert.That(len(data) <= maxFileBytes, "config data must respect size cap")
+	assert.That(maxFileBytes > 0, "config size cap must stay positive")
+	if len(data) > maxFileBytes {
+		return File{}, fmt.Errorf("%w: %s exceeds %d bytes", errBadConfig, path, maxFileBytes)
+	}
 	var f File
 	md, err := toml.Decode(string(data), &f)
 	if err != nil {
@@ -236,6 +290,9 @@ func Resolve(f File, profileOverride string, env EnvReader) (Resolved, error) {
 		Theme:      f.Theme,
 		ThemeDark:  f.ThemeDark,
 		ThemeLight: f.ThemeLight,
+		Checks:     f.Checks,
+		TUI:        f.TUI,
+		Templates:  f.Templates,
 	}
 	name := pickProfileName(f.ActiveProfile, profileOverride, env)
 	r.ProfileName = name
@@ -279,6 +336,9 @@ func applyProfile(r *Resolved, profiles map[string]Profile, name string) error {
 	}
 	r.DefaultProject = strings.TrimSpace(p.DefaultProject)
 	r.DefaultBoardID = p.DefaultBoardID
+	r.Deployment = strings.ToLower(strings.TrimSpace(p.Deployment))
+	r.StoryPointsField = strings.TrimSpace(p.StoryPointsField)
+	r.SprintField = strings.TrimSpace(p.SprintField)
 	return nil
 }
 
@@ -292,7 +352,10 @@ func applyEnv(r *Resolved, env EnvReader) error {
 	applyStringEnv(&r.AuthMode, env, EnvAuthMode)
 	applyStringEnv(&r.APIVersion, env, EnvAPIVersion)
 	applyStringEnv(&r.DefaultProject, env, EnvProject)
+	applyStringEnv(&r.Deployment, env, EnvDeployment)
 	applyStringEnv(&r.Theme, env, EnvTheme)
+	applyStringEnv(&r.Checks.Whac, env, EnvCheckWhac)
+	applyStringEnv(&r.Checks.Lexiscope, env, EnvCheckLexis)
 	if v, ok := env.Lookup(EnvNoColor); ok && v != "" {
 		r.NoColor = true
 	}
@@ -329,7 +392,26 @@ func finalizeResolved(r Resolved) (Resolved, error) {
 	if r.APIVersion != APIVersion3 && r.APIVersion != APIVersion2 {
 		return Resolved{}, fmt.Errorf("%w: api_version %q must be 2 or 3", errBadConfig, r.APIVersion)
 	}
+	r.Deployment = strings.ToLower(r.Deployment)
+	if r.Deployment != "" && r.Deployment != "cloud" && r.Deployment != "server" {
+		return Resolved{}, fmt.Errorf("%w: deployment %q must be cloud or server", errBadConfig, r.Deployment)
+	}
+	if err := checkModes(r.Checks); err != nil {
+		return Resolved{}, err
+	}
 	assert.That(r.AuthMode == AuthBasic || r.AuthMode == AuthPAT, "auth mode must be valid")
 	assert.That(r.APIVersion == APIVersion3 || r.APIVersion == APIVersion2, "api version must be valid")
 	return r, nil
+}
+
+func checkModes(c Checks) error {
+	assert.That(CheckBlock != CheckWarn, "check modes must differ")
+	for _, m := range []struct{ name, val string }{{"checks.whac", c.Whac}, {"checks.lexiscope", c.Lexiscope}} {
+		v := strings.ToLower(strings.TrimSpace(m.val))
+		if v != "" && v != CheckBlock && v != CheckWarn && v != CheckOff {
+			return fmt.Errorf("%w: %s %q must be block, warn, or off", errBadConfig, m.name, m.val)
+		}
+	}
+	assert.That(CheckOff != "", "off mode must be set")
+	return nil
 }

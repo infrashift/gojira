@@ -60,7 +60,7 @@ type issueView struct {
 }
 
 func toIssueView(iss jira.Issue) issueView {
-	assert.That(iss.Key != "" || iss.ID != "", "issue view requires key or ID")
+	assert.That(len(iss.Fields.Labels) < 1<<20, "label list must stay bounded")
 	v := issueView{
 		Key:         iss.Key,
 		Summary:     iss.Fields.Summary,

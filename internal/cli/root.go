@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"strings"
 	"text/tabwriter"
 
@@ -34,6 +35,14 @@ func (e Error) Error() string {
 }
 
 const errCLI Error = "cli: command error"
+
+// Input limits for flags and files that users and agents give.
+const (
+	maxPresetName = 64
+	maxQueryPairs = 256
+	maxBodyBytes  = 1 << 20
+	maxPathBytes  = 4096
+)
 
 // TUIRunner starts the interactive Bubble Tea v2 terminal interface.
 type TUIRunner interface {
@@ -164,13 +173,13 @@ func (a *App) resolvePaths() (config.Paths, error) {
 	assert.That(a != nil, "app must not be nil")
 	if strings.TrimSpace(a.ConfigPath) != "" {
 		clean := strings.TrimSpace(a.ConfigPath)
-		dir := strings.TrimSuffix(clean, "/"+config.FileName)
+		dir := filepath.Dir(clean)
 		assert.That(clean != "", "explicit config path must not be empty")
 		return config.Paths{
 			Dir:       dir,
 			File:      clean,
-			Themes:    dir + "/" + config.ThemeDir,
-			Templates: dir + "/" + config.TemplateDir,
+			Themes:    filepath.Join(dir, config.ThemeDir),
+			Templates: filepath.Join(dir, config.TemplateDir),
 		}, nil
 	}
 	paths, err := config.DefaultPaths()

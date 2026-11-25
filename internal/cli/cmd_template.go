@@ -190,7 +190,10 @@ func newTemplateCreateCmd(app *App) *cobra.Command {
 }
 
 func readTemplateData(path string) ([]byte, error) {
-	assert.That(len(path) <= 4096, "template data path must stay bounded")
+	assert.That(maxPathBytes > 0, "path limit must stay positive")
+	if len(path) > maxPathBytes {
+		return nil, fmt.Errorf("%w: --data path exceeds %d bytes", errCLI, maxPathBytes)
+	}
 	clean := strings.TrimSpace(path)
 	if clean == "" {
 		return nil, fmt.Errorf("%w: --data file path is required", errCLI)

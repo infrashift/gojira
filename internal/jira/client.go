@@ -6,14 +6,18 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
+	"math/rand/v2"
 	"mime/multipart"
 	"net/http"
 	"net/url"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/infrashift/mcp-jira/internal/assert"
 	"github.com/infrashift/mcp-jira/internal/config"
@@ -24,7 +28,14 @@ const (
 	defaultTimeout   = 30 * time.Second
 	maxResponseBytes = 16 << 20
 	maxRetries       = 3
-	maxRetryDelay    = 5 * time.Second
+	maxRetryDelay    = 60 * time.Second
+	maxErrorBody     = 512
+)
+
+// Site types select Jira Cloud or Jira Server and Data Center behavior.
+const (
+	DeploymentCloud  = "cloud"
+	DeploymentServer = "server"
 )
 
 // Error is an immutable sentinel error for Jira client checks.
@@ -38,8 +49,10 @@ func (e Error) Error() string {
 }
 
 const (
-	errBadConfig  Error = "jira: invalid client config"
-	errBadRequest Error = "jira: invalid request"
+	errBadConfig     Error = "jira: invalid client config"
+	errBadRequest    Error = "jira: invalid request"
+	errBadResponse   Error = "jira: invalid response"
+	errResponseLimit Error = "jira: response exceeds the size limit"
 )
 
 // APIError captures a structured HTTP error response from Jira.
@@ -58,9 +71,14 @@ func (e *APIError) Error() string {
 		return fmt.Sprintf("jira HTTP %d: %s", e.StatusCode, strings.Join(e.ErrorMessages, "; "))
 	}
 	if len(e.Errors) > 0 {
-		parts := make([]string, 0, len(e.Errors))
-		for k, v := range e.Errors {
-			parts = append(parts, k+": "+v)
+		keys := make([]string, 0, len(e.Errors))
+		for k := range e.Errors {
+			keys = append(keys, k)
+		}
+		sort.Strings(keys)
+		parts := make([]string, 0, len(keys))
+		for _, k := range keys {
+			parts = append(parts, k+": "+e.Errors[k])
 		}
 		return fmt.Sprintf("jira HTTP %d: %s", e.StatusCode, strings.Join(parts, "; "))
 	}
@@ -78,6 +96,11 @@ type Config struct {
 	PAT        string
 	AuthMode   string
 	APIVersion string
+	// Set "cloud", "server", or nothing. Nothing selects cloud for REST v3
+	// and for atlassian.net hosts, and server for all other REST v2 hosts.
+	Deployment string
+	// Fields maps logical fields such as story points to custom field IDs.
+	Fields     FieldMap
 	HTTPClient *http.Client
 	RetryDelay time.Duration
 }
@@ -87,6 +110,8 @@ type Client struct {
 	baseURL    string
 	authHeader string
 	apiVersion string
+	cloud      bool
+	fields     FieldMap
 	httpClient *http.Client
 	retryDelay time.Duration
 }
@@ -120,10 +145,16 @@ func New(cfg Config) (*Client, error) {
 	if delay <= 0 {
 		delay = 250 * time.Millisecond
 	}
+	cloud, err := resolveDeployment(cfg.Deployment, base, ver)
+	if err != nil {
+		return nil, err
+	}
 	c := &Client{
 		baseURL:    base,
 		authHeader: authHeader,
 		apiVersion: ver,
+		cloud:      cloud,
+		fields:     cfg.Fields.withDefaults(),
 		httpClient: hc,
 		retryDelay: delay,
 	}
@@ -141,9 +172,72 @@ func FromResolved(r config.Resolved) (*Client, error) {
 		PAT:        r.PAT,
 		AuthMode:   r.AuthMode,
 		APIVersion: r.APIVersion,
+		Deployment: r.Deployment,
+		Fields:     FieldMap{StoryPoints: r.StoryPointsField, Sprint: r.SprintField},
 	})
 	assert.That(err != nil || c != nil, "non-error New must return client")
 	return c, err
+}
+
+func resolveDeployment(name, base, ver string) (bool, error) {
+	assert.That(base != "", "base URL must not be empty")
+	assert.That(ver == config.APIVersion3 || ver == config.APIVersion2, "API version must be valid")
+	switch strings.ToLower(strings.TrimSpace(name)) {
+	case DeploymentCloud:
+		return true, nil
+	case DeploymentServer:
+		return false, nil
+	case "":
+		u, err := url.Parse(base)
+		if err != nil {
+			return false, fmt.Errorf("%w: base_url: %w", errBadConfig, err)
+		}
+		host := strings.ToLower(u.Hostname())
+		atlassian := strings.HasSuffix(host, ".atlassian.net") || strings.HasSuffix(host, ".jira.com")
+		return ver == config.APIVersion3 || atlassian, nil
+	default:
+		return false, fmt.Errorf("%w: deployment %q must be cloud or server", errBadConfig, name)
+	}
+}
+
+// Cloud reports whether the client uses Jira Cloud payloads and endpoints.
+func (c *Client) Cloud() bool {
+	assert.That(c != nil, "client must not be nil")
+	assert.That(c.apiVersion != "", "API version must be set")
+	return c.cloud
+}
+
+// Fields returns the active custom field map.
+func (c *Client) Fields() FieldMap {
+	assert.That(c != nil, "client must not be nil")
+	assert.That(c.fields.StoryPoints != "" && c.fields.Sprint != "", "field map must hold IDs")
+	return c.fields
+}
+
+// SetFields replaces the custom field map. Empty entries keep the current IDs.
+func (c *Client) SetFields(m FieldMap) {
+	assert.That(c != nil, "client must not be nil")
+	if strings.TrimSpace(m.StoryPoints) != "" {
+		c.fields.StoryPoints = strings.TrimSpace(m.StoryPoints)
+	}
+	if strings.TrimSpace(m.Sprint) != "" {
+		c.fields.Sprint = strings.TrimSpace(m.Sprint)
+	}
+	assert.That(c.fields.StoryPoints != "" && c.fields.Sprint != "", "field map must keep IDs")
+}
+
+// BaseURL returns the Jira site URL without a slash at the end.
+func (c *Client) BaseURL() string {
+	assert.That(c != nil, "client must not be nil")
+	assert.That(c.baseURL != "", "base URL must not be empty")
+	return c.baseURL
+}
+
+// BrowseURL returns the web URL of an issue key.
+func (c *Client) BrowseURL(key string) string {
+	assert.That(c != nil, "client must not be nil")
+	assert.That(c.baseURL != "", "base URL must not be empty")
+	return c.baseURL + "/browse/" + url.PathEscape(strings.TrimSpace(key))
 }
 
 func buildAuthHeader(cfg Config) (string, error) {
@@ -239,19 +333,16 @@ func (c *Client) RawRequest(ctx context.Context, method, rawPath string, query u
 	if err != nil {
 		return 0, nil, err
 	}
+	idempotent := isIdempotent(method)
 	var lastStatus int
 	var lastBody []byte
 	for attempt := 0; attempt <= maxRetries; attempt++ {
 		status, data, retryAfter, reqErr := c.sendOnce(ctx, method, targetURL, "application/json", payload, false)
-		if reqErr != nil {
-			return 0, nil, reqErr
-		}
-		lastStatus = status
-		lastBody = data
-		if status != http.StatusTooManyRequests && status != http.StatusServiceUnavailable {
-			break
-		}
-		if attempt == maxRetries {
+		lastStatus, lastBody = status, data
+		if !shouldRetry(status, reqErr, idempotent) || attempt == maxRetries || ctx.Err() != nil {
+			if reqErr != nil {
+				return 0, nil, reqErr
+			}
 			break
 		}
 		if err := waitRetry(ctx, c.computeDelay(attempt, retryAfter)); err != nil {
@@ -298,6 +389,36 @@ func (c *Client) UploadMultipart(ctx context.Context, rawPath, fieldName, fileNa
 	return nil
 }
 
+func isIdempotent(method string) bool {
+	assert.That(len(method) < 16, "HTTP method must stay short")
+	switch strings.ToUpper(strings.TrimSpace(method)) {
+	case http.MethodGet, http.MethodHead, http.MethodPut, http.MethodDelete, http.MethodOptions:
+		return true
+	default:
+		assert.That(method != http.MethodGet, "GET must be idempotent")
+		return false
+	}
+}
+
+// shouldRetry retries HTTP 429 for every method. It retries HTTP 502, 503,
+// 504, and transport errors only for idempotent methods, because Jira can
+// apply a POST before the gateway fails.
+func shouldRetry(status int, reqErr error, idempotent bool) bool {
+	assert.That(status >= 0, "status must not be negative")
+	if reqErr != nil {
+		return idempotent && !errors.Is(reqErr, errResponseLimit)
+	}
+	switch status {
+	case http.StatusTooManyRequests:
+		return true
+	case http.StatusBadGateway, http.StatusServiceUnavailable, http.StatusGatewayTimeout:
+		return idempotent
+	default:
+		assert.That(status != http.StatusTooManyRequests, "429 must retry")
+		return false
+	}
+}
+
 func (c *Client) buildURL(rawPath string, query url.Values) (string, error) {
 	assert.That(c != nil, "client must not be nil")
 	clean := strings.TrimSpace(rawPath)
@@ -341,7 +462,7 @@ func (c *Client) sendOnce(ctx context.Context, method, targetURL, contentType st
 	if err != nil {
 		return 0, nil, "", err
 	}
-	data, readErr := io.ReadAll(io.LimitReader(resp.Body, maxResponseBytes))
+	data, readErr := io.ReadAll(io.LimitReader(resp.Body, maxResponseBytes+1))
 	closeErr := resp.Body.Close()
 	if readErr != nil {
 		return 0, nil, "", readErr
@@ -349,26 +470,45 @@ func (c *Client) sendOnce(ctx context.Context, method, targetURL, contentType st
 	if closeErr != nil {
 		return 0, nil, "", closeErr
 	}
+	if len(data) > maxResponseBytes {
+		return 0, nil, "", fmt.Errorf("%w: more than %d bytes from %s", errResponseLimit, maxResponseBytes, req.URL.Path)
+	}
 	assert.That(resp.StatusCode >= 100, "HTTP status must be valid")
 	return resp.StatusCode, data, resp.Header.Get("Retry-After"), nil
 }
 
 func (c *Client) computeDelay(attempt int, retryAfter string) time.Duration {
 	assert.That(attempt >= 0 && attempt <= maxRetries, "retry attempt must stay bounded")
-	if sec, err := strconv.Atoi(strings.TrimSpace(retryAfter)); err == nil && sec > 0 {
-		d := time.Duration(sec) * time.Second
-		if d > maxRetryDelay {
-			d = maxRetryDelay
-		}
-		assert.That(d <= maxRetryDelay, "retry delay must respect upper bound")
+	if d, ok := parseRetryAfter(retryAfter, time.Now()); ok {
+		assert.That(d > 0 && d <= maxRetryDelay, "Retry-After delay must respect bounds")
 		return d
 	}
-	d := c.retryDelay * time.Duration(attempt+1)
-	if d > maxRetryDelay {
-		d = maxRetryDelay
-	}
+	base := c.retryDelay << attempt
+	jitter := time.Duration(rand.Int64N(int64(c.retryDelay)/2 + 1)) //nolint:gosec // retry jitter needs no secure random source
+	d := min(base+jitter, maxRetryDelay)
 	assert.That(d > 0 && d <= maxRetryDelay, "computed delay must stay within bounds")
 	return d
+}
+
+// parseRetryAfter reads a Retry-After value in seconds or as an HTTP date.
+func parseRetryAfter(v string, now time.Time) (time.Duration, bool) {
+	assert.That(len(v) < 1024, "Retry-After header must stay short")
+	clean := strings.TrimSpace(v)
+	if clean == "" {
+		return 0, false
+	}
+	var d time.Duration
+	if sec, err := strconv.Atoi(clean); err == nil {
+		d = time.Duration(sec) * time.Second
+	} else if at, err := http.ParseTime(clean); err == nil {
+		d = at.Sub(now)
+	}
+	if d <= 0 {
+		return 0, false
+	}
+	d = min(d, maxRetryDelay)
+	assert.That(d <= maxRetryDelay, "retry delay must respect upper bound")
+	return d, true
 }
 
 func waitRetry(ctx context.Context, d time.Duration) error {
@@ -385,17 +525,27 @@ func waitRetry(ctx context.Context, d time.Duration) error {
 }
 
 func decodeAPIError(status int, body []byte) error {
-	assert.That(status >= 400 || status < 200, "APIError applies to non-2xx responses")
+	assert.That(status >= 0, "HTTP status must not be negative")
 	apiErr := &APIError{StatusCode: status}
 	if len(body) > 0 {
 		if err := json.Unmarshal(body, apiErr); err != nil || (len(apiErr.ErrorMessages) == 0 && len(apiErr.Errors) == 0) {
-			raw := strings.TrimSpace(string(body))
-			if len(raw) > 512 {
-				raw = raw[:512]
-			}
-			apiErr.RawBody = raw
+			apiErr.RawBody = truncateUTF8(strings.TrimSpace(string(body)), maxErrorBody)
 		}
 	}
 	assert.That(apiErr.StatusCode == status, "decoded APIError status must match")
 	return apiErr
+}
+
+// truncateUTF8 cuts s to at most n bytes on a rune boundary.
+func truncateUTF8(s string, n int) string {
+	assert.That(n > 0, "truncation limit must be positive")
+	if len(s) <= n {
+		return s
+	}
+	cut := n
+	for i := 0; i < utf8.UTFMax && cut > 0 && !utf8.RuneStart(s[cut]); i++ {
+		cut--
+	}
+	assert.That(cut <= n, "cut must not exceed the limit")
+	return s[:cut]
 }

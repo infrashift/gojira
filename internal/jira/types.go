@@ -2,6 +2,7 @@ package jira
 
 import (
 	"encoding/json"
+	"strings"
 
 	"github.com/infrashift/mcp-jira/internal/assert"
 	"github.com/infrashift/mcp-jira/internal/markup"
@@ -77,6 +78,8 @@ type IssueType struct {
 	Name        string `json:"name"`
 	Subtask     bool   `json:"subtask,omitempty"`
 	Description string `json:"description,omitempty"`
+	// HierarchyLevel is 1 for epics, 0 for standard types, and -1 for subtasks.
+	HierarchyLevel int `json:"hierarchyLevel,omitempty"`
 }
 
 // IssueRef is a compact issue reference used for parent or linked issues.
@@ -180,7 +183,12 @@ type IssueFields struct {
 	Attachment  []Attachment    `json:"attachment,omitempty"`
 	Created     string          `json:"created,omitempty"`
 	Updated     string          `json:"updated,omitempty"`
-	StoryPoints float64         `json:"customfield_10016,omitempty"`
+	DueDate     string          `json:"duedate,omitempty"`
+	// StoryPoints and Sprints come from the custom fields in the client FieldMap.
+	StoryPoints float64  `json:"story_points,omitempty"`
+	Sprints     []Sprint `json:"sprints,omitempty"`
+	// Custom holds raw custom field values by field ID.
+	Custom map[string]json.RawMessage `json:"-"`
 }
 
 // Issue represents one Jira ticket.
@@ -201,9 +209,62 @@ func (i Issue) DescriptionMarkdown() string {
 
 // Transition represents an available workflow transition for an issue.
 type Transition struct {
-	ID   string `json:"id"`
-	Name string `json:"name"`
-	To   Status `json:"to"`
+	ID     string                     `json:"id"`
+	Name   string                     `json:"name"`
+	To     Status                     `json:"to"`
+	Fields map[string]TransitionField `json:"fields,omitempty"`
+}
+
+// TransitionField describes a field on a transition screen.
+type TransitionField struct {
+	Required      bool          `json:"required"`
+	Name          string        `json:"name"`
+	AllowedValues []NamedObject `json:"allowedValues,omitempty"`
+}
+
+// NamedObject is a generic Jira object with an ID and a name or value.
+type NamedObject struct {
+	ID    string `json:"id,omitempty"`
+	Name  string `json:"name,omitempty"`
+	Value string `json:"value,omitempty"`
+}
+
+// FieldSchema describes the data type of a Jira field.
+type FieldSchema struct {
+	Type   string `json:"type,omitempty"`
+	Items  string `json:"items,omitempty"`
+	System string `json:"system,omitempty"`
+	Custom string `json:"custom,omitempty"`
+}
+
+// FieldMeta describes one editable or creatable field.
+type FieldMeta struct {
+	FieldID       string        `json:"fieldId,omitempty"`
+	Key           string        `json:"key,omitempty"`
+	Name          string        `json:"name"`
+	Required      bool          `json:"required"`
+	Schema        FieldSchema   `json:"schema"`
+	Operations    []string      `json:"operations,omitempty"`
+	AllowedValues []NamedObject `json:"allowedValues,omitempty"`
+}
+
+// EditMeta maps field IDs to the edit rules of one issue.
+type EditMeta struct {
+	Fields map[string]FieldMeta `json:"fields"`
+}
+
+// IssueTypeStatuses lists the workflow statuses of one issue type.
+type IssueTypeStatuses struct {
+	ID       string   `json:"id"`
+	Name     string   `json:"name"`
+	Subtask  bool     `json:"subtask"`
+	Statuses []Status `json:"statuses"`
+}
+
+// TransitionOptions sets optional fields and a comment on a transition.
+type TransitionOptions struct {
+	Resolution      string
+	CommentMarkdown string
 }
 
 // SearchResult holds a page of JQL search hits.
@@ -310,12 +371,52 @@ type CreateIssueInput struct {
 	Labels              []string
 	AssigneeAccountID   string
 	StoryPoints         float64
+	DueDate             string
 }
 
 // UpdateIssueInput holds optional fields to update on a Jira issue.
+// A nil pointer leaves the field as it is. A pointer to an empty string
+// clears the field. Labels replaces all labels when it is not nil.
 type UpdateIssueInput struct {
-	Summary             string
-	DescriptionMarkdown string
-	Priority            string
+	Summary             *string
+	DescriptionMarkdown *string
+	Priority            *string
+	AssigneeAccountID   *string
+	ParentKey           *string
+	DueDate             *string
+	StoryPoints         *float64
+	ClearStoryPoints    bool
 	Labels              []string
+	AddLabels           []string
+	RemoveLabels        []string
+}
+
+// Empty reports whether the input changes no field.
+func (in UpdateIssueInput) Empty() bool {
+	assert.That(len(in.AddLabels) < 1<<16, "label list must stay bounded")
+	ptrs := in.Summary == nil && in.DescriptionMarkdown == nil && in.Priority == nil &&
+		in.AssigneeAccountID == nil && in.ParentKey == nil && in.DueDate == nil && in.StoryPoints == nil
+	lists := in.Labels == nil && len(in.AddLabels) == 0 && len(in.RemoveLabels) == 0
+	assert.That(len(in.RemoveLabels) < 1<<16, "label list must stay bounded")
+	return ptrs && lists && !in.ClearStoryPoints
+}
+
+// Ptr returns a pointer to v. Use it to build UpdateIssueInput values.
+func Ptr[T any](v T) *T {
+	p := &v
+	assert.That(p != nil, "pointer must not be nil")
+	assert.That(any(*p) != nil || any(v) == nil, "pointer must hold the value")
+	return p
+}
+
+// NonEmpty returns a pointer to the trimmed v, or nil when v is blank.
+// Use it to map optional flags to UpdateIssueInput. A blank flag keeps the field.
+func NonEmpty(v string) *string {
+	clean := strings.TrimSpace(v)
+	assert.That(len(clean) <= len(v), "trim must not grow the value")
+	if clean == "" {
+		return nil
+	}
+	assert.That(clean != "", "value must not be empty")
+	return &clean
 }

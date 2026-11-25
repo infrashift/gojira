@@ -113,9 +113,9 @@ func registerIssueWriteTools(srv *mcp.Server, client *jira.Client, eng *template
 		Description: "Update summary, Markdown description, priority, or labels on a Jira issue.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in updateIssueToolInput) (*mcp.CallToolResult, any, error) {
 		err := client.UpdateIssue(ctx, in.Key, jira.UpdateIssueInput{
-			Summary:             in.Summary,
-			DescriptionMarkdown: in.DescriptionMarkdown,
-			Priority:            in.Priority,
+			Summary:             jira.NonEmpty(in.Summary),
+			DescriptionMarkdown: jira.NonEmpty(in.DescriptionMarkdown),
+			Priority:            jira.NonEmpty(in.Priority),
 			Labels:              in.Labels,
 		})
 		if err != nil {
