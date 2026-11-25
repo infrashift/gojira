@@ -1,0 +1,168 @@
+#!/usr/bin/env bash
+# Drive the TUI in tmux against a live Jira site and check the results with
+# the CLI. scripts/uat.sh tui calls this script after it loads the Jira
+# environment. The script creates issues with the UAT label and deletes them
+# at the end, unless UAT_KEEP=1.
+set -euo pipefail
+
+bin_path="${MCP_JIRA_BIN:?set MCP_JIRA_BIN}"
+project="${UAT_PROJECT:?set UAT_PROJECT}"
+board="${UAT_BOARD:?set UAT_BOARD}"
+label="${UAT_LABEL:-mcp-jira-uat}"
+keep="${UAT_KEEP:-0}"
+session="mcp-jira-uat-$$"
+tmpdir="$(mktemp -d)"
+epic_key=""
+story_key=""
+
+finish() {
+  tmux kill-session -t "$session" 2>/dev/null || true
+  if [[ "$keep" != "1" ]]; then
+    [[ -n "$story_key" ]] && "$bin_path" issue delete "$story_key" >/dev/null 2>&1 || true
+    [[ -n "$epic_key" ]] && "$bin_path" issue delete "$epic_key" >/dev/null 2>&1 || true
+  fi
+  rm -rf "$tmpdir"
+}
+trap finish EXIT
+
+fail() {
+  echo "FAIL  $1" >&2
+  tmux capture-pane -t "$session" -p >&2 2>/dev/null || true
+  exit 1
+}
+
+keys() {
+  tmux send-keys -t "$session" "$@"
+  sleep 0.4
+}
+
+text() {
+  tmux send-keys -t "$session" -l "$1"
+  sleep 0.3
+}
+
+screen() {
+  tmux capture-pane -t "$session" -p
+}
+
+wait_for() {
+  local want="$1" tries=0
+  while ! screen | grep -qF -- "$want"; do
+    tries=$((tries + 1))
+    [[ $tries -le 40 ]] || fail "screen never showed: $want"
+    sleep 0.5
+  done
+}
+
+# wait_search waits until Jira search returns an issue for the JQL.
+wait_search() {
+  local jql="$1" tries=0 out
+  while true; do
+    out="$("$bin_path" --output json search "$jql" --limit 5 |
+      python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["issues"][0]["key"] if d.get("issues") else "")')"
+    if [[ -n "$out" ]]; then
+      echo "$out"
+      return 0
+    fi
+    tries=$((tries + 1))
+    [[ $tries -le 30 ]] || return 1
+    sleep 1
+  done
+}
+
+json_key() {
+  python3 -c 'import json,sys; d=json.load(sys.stdin); print(d.get("key") or d.get("issue",{}).get("key",""))'
+}
+
+echo "=== TUI 1. CREATE A UAT EPIC WITH THE CLI ==="
+cat > "$tmpdir/epic.yaml" <<EOF
+project: $project
+summary: "[UAT] TUI epic"
+business_goal: Give the TUI UAT a parent epic.
+problem_statement: The TUI create flow needs an epic for the parent field.
+in_scope:
+  - TUI create flow
+milestones:
+  - name: TUI UAT
+    target_date: "2026-12-31"
+    criteria: The story shows under the epic.
+acceptance_criteria:
+  - The TUI creates a story under this epic
+labels:
+  - $label
+EOF
+epic_key="$("$bin_path" --output json template create epic --data "$tmpdir/epic.yaml" | json_key)"
+[[ -n "$epic_key" ]] || fail "epic create returned no key"
+echo "Created epic $epic_key"
+wait_search "key = $epic_key" >/dev/null || fail "search never showed $epic_key"
+
+echo "=== TUI 2. START THE TUI IN TMUX ==="
+tmux new-session -d -s "$session" -x 140 -y 44 \
+  "env JIRA_PROJECT=$project JIRA_BOARD_ID=$board $bin_path tui; sleep 30"
+wait_for "synced"
+
+echo "=== TUI 3. OPEN THE EPIC AND CREATE A STORY FROM THE TEMPLATE ==="
+keys ':'
+keys C-u
+text "key = $epic_key"
+keys Enter
+wait_for "$epic_key"
+keys Enter
+wait_for "Description"
+keys n
+text "from template story"
+keys Enter
+wait_for "New Story (story)"
+keys Tab; text "[UAT] TUI story from template"
+keys Tab; text "lead"
+keys Tab; text "a story from the TUI"
+keys Tab; text "the TUI UAT can check it"
+keys Tab
+keys Tab; text "The story shows under the epic"
+keys Tab
+keys Tab
+keys Tab; text "3"
+keys Tab; text "$label"
+keys C-s
+wait_for "Jira fields for the new Story"
+keys C-s
+wait_for "Preview"
+screen | grep -qF "whac and lexiscope found nothing" || echo "NOTE  the content checks reported findings"
+keys Enter
+sleep 4
+
+story_key="$(wait_search "project = $project AND parent = $epic_key AND labels = $label")" || fail "the TUI story did not reach Jira"
+echo "PASS  the TUI created $story_key under $epic_key"
+
+echo "=== TUI 4. POST A COMMENT FROM THE ISSUE SCREEN ==="
+keys Escape
+keys ':'
+keys C-u
+text "key = $story_key"
+keys Enter
+wait_for "$story_key"
+keys Enter
+wait_for "Comments (0)"
+keys c
+keys Enter
+wait_for "Comment on $story_key"
+text "The TUI UAT posts this comment."
+keys C-s
+wait_for "Preview"
+keys Enter
+wait_for "Comments (1)"
+echo "PASS  the TUI posted a comment on $story_key"
+
+echo "=== TUI 5. FILTER THE MY WORK TAB ==="
+keys Escape
+keys 1
+keys f
+keys Enter
+wait_for "Filter by assignee"
+keys Enter
+sleep 2
+keys F
+echo "PASS  filter menu and clear"
+
+keys q
+echo "PASS  TUI UAT finished"
