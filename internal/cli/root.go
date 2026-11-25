@@ -54,6 +54,7 @@ type TUIRequest struct {
 	Paths     config.Paths
 	ThemeFlag string
 	ReadOnly  bool
+	NoMouse   bool
 }
 
 // TUIRunner starts the interactive Bubble Tea v2 terminal interface.

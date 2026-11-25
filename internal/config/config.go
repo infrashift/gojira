@@ -97,6 +97,16 @@ type Checks struct {
 // TUI configures the terminal interface.
 type TUI struct {
 	RefreshSeconds int `toml:"refresh_seconds,omitempty"`
+	// Mouse turns mouse clicks and the wheel on or off. With no value, the mouse is on.
+	Mouse *bool `toml:"mouse,omitempty"`
+}
+
+// MouseOn reports whether the TUI reads the mouse. The default is on.
+func (t TUI) MouseOn() bool {
+	on := t.Mouse == nil || *t.Mouse
+	assert.That(on != (t.Mouse != nil && !*t.Mouse), "on must be the inverse of an explicit off")
+	assert.That(on || t.Mouse != nil, "the mouse is off only when the config says so")
+	return on
 }
 
 // Templates configures template policy for writes.

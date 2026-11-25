@@ -533,6 +533,7 @@ func runMetaKind(cmd *cobra.Command, app *App, kind string) error {
 func newTUICmd(app *App) *cobra.Command {
 	assert.That(app != nil, "app must not be nil")
 	var readOnly bool
+	var noMouse bool
 	cmd := &cobra.Command{
 		Use:   "tui",
 		Short: "Launch the Bubble Tea v2 Jira terminal interface",
@@ -550,11 +551,12 @@ func newTUICmd(app *App) *cobra.Command {
 			}
 			return app.TUI.Run(cmd.Context(), TUIRequest{
 				Client: client, Templates: eng, Resolved: res, Paths: paths,
-				ThemeFlag: strings.TrimSpace(app.Theme), ReadOnly: readOnly,
+				ThemeFlag: strings.TrimSpace(app.Theme), ReadOnly: readOnly, NoMouse: noMouse,
 			})
 		},
 	}
 	cmd.Flags().BoolVar(&readOnly, "read-only", false, "Turn off every write key in the TUI")
+	cmd.Flags().BoolVar(&noMouse, "no-mouse", false, "Do not read the mouse, so the terminal can select text")
 	assert.That(cmd.Use == "tui", "tui command use must equal tui")
 	return cmd
 }

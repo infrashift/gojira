@@ -115,3 +115,18 @@ chooser.
 | `j`, `k` | Show the next or the previous theme |
 | `enter` | Save the theme to `config.toml` |
 | `esc` | Go back to the old theme |
+
+## Mouse
+
+The TUI reads the mouse by default.
+
+| Action | Result |
+| --- | --- |
+| Click a tab | Show that tab. The issue screens close. |
+| Click a row | Select the issue. |
+| Click the selected row | Open the issue, as `enter` does. |
+| Click a child issue on an issue screen | Open the child issue. |
+| Click an item in a chooser | Pick the item, as `enter` does. |
+| Turn the wheel | Move the row cursor, scroll the issue screen, or move the cursor of a chooser or the theme picker. |
+
+While the TUI reads the mouse, most terminals select text only with Shift and a drag. To give the mouse back to the terminal, start the TUI with `gojira tui --no-mouse`. Or set `mouse = false` in the `[tui]` table of `config.toml`.

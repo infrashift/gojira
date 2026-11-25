@@ -27,7 +27,7 @@ func (Runner) Run(ctx context.Context, req cli.TUIRequest) error {
 	}
 	fileThemes, themeErrs := theme.LoadDir(req.Paths.Themes)
 	m, err := New(ctx, Options{
-		Backend: svc, Paths: req.Paths, Themes: fileThemes, ThemeErrs: themeErrs, ReadOnly: req.ReadOnly,
+		Backend: svc, Paths: req.Paths, Themes: fileThemes, ThemeErrs: themeErrs, ReadOnly: req.ReadOnly, NoMouse: req.NoMouse,
 		Choice: theme.Choice{
 			Flag: req.ThemeFlag, Env: req.Resolved.ThemeEnv, Config: req.Resolved.Theme,
 			NoColor: req.Resolved.NoColor, Dark: true,

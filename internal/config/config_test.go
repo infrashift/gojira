@@ -120,3 +120,16 @@ func TestResolveRejectsBadValues(t *testing.T) {
 		t.Fatal("expected error for invalid board id")
 	}
 }
+
+func TestTUIMouseOn(t *testing.T) {
+	on, off := true, false
+	cases := []struct {
+		in   TUI
+		want bool
+	}{{TUI{}, true}, {TUI{Mouse: &on}, true}, {TUI{Mouse: &off}, false}}
+	for _, c := range cases {
+		if got := c.in.MouseOn(); got != c.want {
+			t.Fatalf("MouseOn(%v) = %v, want %v", c.in.Mouse, got, c.want)
+		}
+	}
+}

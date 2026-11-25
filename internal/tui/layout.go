@@ -22,7 +22,9 @@ func (m Model) View() tea.View {
 	assert.That(m.w >= 0 && m.h >= 0, "size must not be negative")
 	v := tea.NewView(m.render())
 	v.AltScreen = true
-	v.MouseMode = tea.MouseModeCellMotion
+	if m.mouse {
+		v.MouseMode = tea.MouseModeCellMotion
+	}
 	v.WindowTitle = "gojira"
 	if bg := m.st.Theme.Background; bg != nil {
 		v.BackgroundColor = bg
@@ -91,8 +93,17 @@ func (m Model) headerLine() string {
 }
 
 func (m Model) tabLine() string {
+	assert.That(m.w > 0, "width must be positive")
+	tabs := m.tabCells()
+	assert.That(len(tabs) >= tabCount, "every tab must render")
+	return lipgloss.NewStyle().MaxWidth(m.w).Render(lipgloss.JoinHorizontal(lipgloss.Top, tabs...))
+}
+
+// tabCells returns one styled cell for each tab, and a last cell for an open issue.
+// The mouse code reads the cell widths to find the tab under a click.
+func (m Model) tabCells() []string {
 	assert.That(m.tab >= 0 && m.tab < tabCount, "tab must stay in bounds")
-	tabs := make([]string, 0, tabCount)
+	tabs := make([]string, 0, tabCount+1)
 	for i := 0; i < tabCount; i++ {
 		label := fmt.Sprintf("%d %s", i+1, service.View(i).Name())
 		if n := len(m.lists[i].issues); n > 0 {
@@ -108,7 +119,7 @@ func (m Model) tabLine() string {
 		tabs = append(tabs, m.st.TabActive.Render("◂ "+san(d.key)))
 	}
 	assert.That(len(tabs) >= tabCount, "every tab must render")
-	return lipgloss.NewStyle().MaxWidth(m.w).Render(lipgloss.JoinHorizontal(lipgloss.Top, tabs...))
+	return tabs
 }
 
 func (m Model) statusBar() string {

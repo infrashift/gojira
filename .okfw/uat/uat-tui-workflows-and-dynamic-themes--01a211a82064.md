@@ -74,10 +74,13 @@ Run `make uat-fixtures` first. It makes the `OPS` project with a Scrum board, a 
 4. Run `gojira tui --read-only`. Verify that the write keys do nothing and do not show in the help. Verify that `b` still switches the board.
 5. Make the terminal smaller than 60x12. Verify the size message.
 6. Make the terminal 80x24. Verify that the header stays on the first row.
+7. Click a tab. Click a row two times. Verify that the tab changes and that the issue opens.
+8. Open a chooser. Turn the wheel. Verify that the cursor moves.
+9. Run `gojira tui --no-mouse`. Verify that a Shift-free drag selects text in the terminal.
 
 ## Automated stages
 
-`scripts/uat.sh tui` runs the TUI in tmux. It creates a story from a template, posts a comment, and opens the filter menu. Then it switches the board, opens the transition chooser, and checks the 80x24 screen. Stage 8 switches to the Kanban and Scrum boards of the `OPS` fixture project. Then it resolves a fixture task as `Won't Do` with the resolution form, and reopens the task. `make uat-fixtures` makes the fixture project; see [Live UAT runner and cleanup](/runbooks/live-uat-runner-and-cleanup--01a21237f0a7.md). [TUI golden screen tests](/development-case/tui-golden-screen-tests--01a2129dbf23.md) cover each screen without a Jira site.
+`scripts/uat.sh tui` runs the TUI in tmux. It creates a story from a template, posts a comment, and opens the filter menu. Then it switches the board, opens the transition chooser, and checks the 80x24 screen. Stage 8 switches to the Kanban and Scrum boards of the `OPS` fixture project. Then it resolves a fixture task as `Won't Do` with the resolution form, and reopens the task. Stage 9 clicks a tab and a row with SGR mouse codes. `make uat-fixtures` makes the fixture project; see [Live UAT runner and cleanup](/runbooks/live-uat-runner-and-cleanup--01a21237f0a7.md). [TUI golden screen tests](/development-case/tui-golden-screen-tests--01a2129dbf23.md) cover each screen without a Jira site.
 
 ## Exit criteria
 

@@ -69,6 +69,7 @@ See [ADR-0012](/decisions/adr-0012-content-checks-with-whac-and-lexiscope--01a21
 | Key | Meaning |
 |---|---|
 | `[tui] refresh_seconds` | Read the TUI lists again after this time. Zero turns it off. |
+| `[tui] mouse` | Read mouse clicks and the wheel (default `true`). `false` gives the mouse back to the terminal, as `gojira tui --no-mouse` does. |
 | `[templates] require` | Issue types (such as `"Story"`) and `"comment"` that writes must create from a template |
 
 ## Environment variables

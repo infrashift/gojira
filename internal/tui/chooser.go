@@ -107,12 +107,7 @@ func (m Model) chooserKey(k tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		c.cursor = min(max(len(c.shown)-1, 0), c.cursor+1)
 		return m, nil
 	case "enter":
-		if c.cursor < 0 || c.cursor >= len(c.shown) {
-			return m, nil
-		}
-		picked := c.items[c.shown[c.cursor]]
-		m.overlay = overlayNone
-		return m.onChoice(c.purpose, c.key, picked)
+		return m.pickChoice()
 	}
 	var cmd tea.Cmd
 	c.filter, cmd = c.filter.Update(k)
@@ -121,13 +116,34 @@ func (m Model) chooserKey(k tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	return m, cmd
 }
 
+// pickChoice closes the chooser and acts on the choice at the cursor.
+func (m Model) pickChoice() (tea.Model, tea.Cmd) {
+	assert.That(m.overlay == overlayChooser, "a pick needs a chooser")
+	c := m.chooser
+	if c.cursor < 0 || c.cursor >= len(c.shown) {
+		return m, nil
+	}
+	picked := c.items[c.shown[c.cursor]]
+	m.overlay = overlayNone
+	assert.That(picked.value != "" || picked.label != "", "a choice must have a label or a value")
+	return m.onChoice(c.purpose, c.key, picked)
+}
+
+// firstShown returns the index in shown of the first row that the dialog draws.
+func (c chooserState) firstShown() int {
+	assert.That(c.cursor >= 0, "cursor must not be negative")
+	out := max(0, min(c.cursor-maxChooserRows/2, len(c.shown)-maxChooserRows))
+	assert.That(out >= 0 && out <= max(0, len(c.shown)-1), "the first row must stay in bounds")
+	return out
+}
+
 // chooserView draws the chooser dialog.
 func (m Model) chooserView() string {
 	assert.That(m.overlay == overlayChooser, "chooser view needs a chooser")
 	c := m.chooser
 	var b strings.Builder
 	b.WriteString(m.st.Title.Render(c.title) + "\n\n" + c.filter.View() + "\n\n")
-	first := max(0, min(c.cursor-maxChooserRows/2, len(c.shown)-maxChooserRows))
+	first := c.firstShown()
 	width := min(max(40, m.w-12), 100)
 	for j := 0; j < maxChooserRows && first+j < len(c.shown); j++ {
 		it := c.items[c.shown[first+j]]

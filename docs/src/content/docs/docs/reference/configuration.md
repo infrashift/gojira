@@ -67,6 +67,7 @@ sarif_dir = "/home/ada/.local/state/gojira/sarif"
 
 [tui]
 refresh_seconds = 60
+mouse = true
 
 [templates]
 require = ["Epic", "Story", "Task", "comment"]
@@ -137,6 +138,7 @@ The `[checks]` table sets the whac and lexiscope checks. See
 | Key | Default | Meaning |
 |---|---|---|
 | `[tui] refresh_seconds` | `0` | Read the TUI lists again after this number of seconds. `0` turns it off. |
+| `[tui] mouse` | `true` | Read mouse clicks and the wheel. `false` gives the mouse back to the terminal, as `gojira tui --no-mouse` does. |
 | `[templates] require` | none | Issue types, such as `"Story"`, and `"comment"` that writes must create from a template |
 
 ## Environment variables

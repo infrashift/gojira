@@ -78,6 +78,13 @@ settle() {
   wait_for "synced"
 }
 
+# click sends a left click at column x and row y (both from 1) as SGR mouse codes.
+click() {
+  tmux send-keys -t "$session" -l $'\e[<0;'"$1;$2"'M'
+  tmux send-keys -t "$session" -l $'\e[<0;'"$1;$2"'m'
+  sleep 0.6
+}
+
 # wait_search waits until Jira search returns an issue for the JQL.
 wait_search() {
   local jql="$1" tries=0 out
@@ -269,10 +276,25 @@ else
   echo "SKIP  the fixture task in $ops_project is missing; run scripts/uat.sh fixtures"
 fi
 
+echo "=== TUI 9. MOUSE CLICKS ==="
+to_list
+tab_x="$(screen | sed -n 2p | python3 -c 'import sys; l=sys.stdin.read(); print(l.index("4 Epics") + 2)')"
+click "$tab_x" 2
+wait_for "Epics  "
+row_y="$(screen | grep -n -m1 -E '^ [A-Z][A-Z0-9]+-[0-9]+ ' | cut -d: -f1)"
+[[ -n "$row_y" ]] || fail "the Epics tab shows no issue row"
+row_key="$(screen | sed -n "${row_y}p" | awk '{print $1}')"
+click 3 "$row_y"
+click 3 "$row_y"
+wait_for "◂ $row_key"
+keys Escape
+to_list
+echo "PASS  a tab click and a row click open $row_key"
+
 keys q
 tmux kill-session -t "$session" 2>/dev/null || true
 
-echo "=== TUI 9. 80x24 SCREEN FITS ==="
+echo "=== TUI 10. 80x24 SCREEN FITS ==="
 tmux new-session -d -s "$session" -x 80 -y 24 \
   "env JIRA_PROJECT=$project JIRA_BOARD_ID=$board $bin_path tui; sleep 30"
 wait_for "synced"

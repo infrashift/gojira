@@ -51,6 +51,8 @@ type Options struct {
 	ThemeErrs []error
 	Choice    theme.Choice
 	ReadOnly  bool
+	// NoMouse turns the mouse off. The config key tui.mouse can also turn it off.
+	NoMouse bool
 	// Clock returns the time. Tests set it. Nil uses time.Now.
 	Clock Clock
 }
@@ -96,6 +98,7 @@ type Model struct {
 	ctx     context.Context
 	be      Backend
 	opts    Options
+	mouse   bool
 	clock   Clock
 	set     theme.Set
 	st      styles.Styles
@@ -144,6 +147,7 @@ func New(ctx context.Context, opts Options) (Model, error) {
 		pinned: opts.Choice.NoColor || opts.Choice.Flag != "" || opts.Choice.Env != "",
 		w:      100, h: 32, md: newMDRenderer(),
 	}
+	m.mouse = !opts.NoMouse && opts.Backend.Config().TUI.MouseOn()
 	if m.clock == nil {
 		m.clock = wallClock{}
 	}
@@ -186,6 +190,8 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m.onKey(msg)
 	case tea.MouseWheelMsg:
 		return m.onWheel(msg)
+	case tea.MouseClickMsg:
+		return m.onClick(msg)
 	case spinner.TickMsg:
 		var cmd tea.Cmd
 		m.spin, cmd = m.spin.Update(msg)
@@ -216,30 +222,6 @@ func (m Model) onBackground(msg tea.BackgroundColorMsg) (tea.Model, tea.Cmd) {
 	}
 	assert.That(theme.ValidName(m.st.Theme.Name), "theme must stay valid after background check")
 	return m, nil
-}
-
-func (m Model) onWheel(msg tea.MouseWheelMsg) (tea.Model, tea.Cmd) {
-	assert.That(m.tab >= 0 && m.tab < tabCount, "tab must stay in bounds")
-	if m.overlay != overlayNone {
-		return m, nil
-	}
-	down := msg.Button == tea.MouseWheelDown
-	if d := m.top(); d != nil {
-		if down {
-			d.vp.ScrollDown(3)
-		} else {
-			d.vp.ScrollUp(3)
-		}
-		return m, nil
-	}
-	l := &m.lists[m.tab]
-	if down {
-		l.table.MoveDown(1)
-	} else {
-		l.table.MoveUp(1)
-	}
-	assert.That(l.table.Cursor() >= 0, "cursor must not be negative")
-	return m, m.maybeMore()
 }
 
 // ActiveTheme returns the active theme name for unit tests and status display.

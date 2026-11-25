@@ -1517,6 +1517,7 @@ Usage:
 
 Flags:
   -h, --help        help for tui
+      --no-mouse    Do not read the mouse, so the terminal can select text
       --read-only   Turn off every write key in the TUI
 
 Global Flags:
