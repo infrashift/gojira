@@ -23,3 +23,4 @@
 3. Keep all Go packages under `internal/` except `cmd/gojira`.
 4. Keep all documentation and Go comments compliant with ASD-STE100 (`lexiscope`).
 5. Keep all Go source code compliant with NASA Power of 10 (`semscope`).
+6. Record each notable change under `## [Unreleased]` in `CHANGELOG.md` (Keep a Changelog 1.1.0; `make changelog`).

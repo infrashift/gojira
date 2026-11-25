@@ -20,7 +20,7 @@ status: "stable"
 ## Per-phase exit loop
 
 1. Write phase code, schemas, documentation, and unit tests.
-2. Run all linters (`fmt`, `vet`, `staticcheck`, `lint-go`, `lint-code`, `lint-docs`, `shellcheck`, `wiki`, `parity`, `cue-vet`, `secrets`).
+2. Run all linters (`fmt`, `vet`, `staticcheck`, `lint-go`, `lint-code`, `lint-docs`, `changelog`, `shellcheck`, `wiki`, `parity`, `cue-vet`, `secrets`).
 3. Fix every reported error or warning.
 4. Run `go test -race ./...`.
 5. Build `bin/gojira`.

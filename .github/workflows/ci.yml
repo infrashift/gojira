@@ -43,6 +43,12 @@ jobs:
       - name: Run every quality gate
         run: make verify GO="$(command -v go)"
 
+      # A pull request that changes more than the wiki must add a CHANGELOG.md
+      # entry under [Unreleased]. The label "no-changelog" skips this check.
+      - name: Require a changelog entry
+        if: github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'no-changelog')
+        run: scripts/check-changelog.sh --require-entry "origin/${GITHUB_BASE_REF}"
+
       - name: Upload SARIF reports
         if: always()
         uses: actions/upload-artifact@v7

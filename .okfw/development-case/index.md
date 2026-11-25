@@ -4,6 +4,7 @@
 
 ## Concepts
 
+* [Changelog: Keep a Changelog 1.1.0](changelog-keep-a-changelog-1-1-0--01a213b6a10d.md) - Each notable change goes into CHANGELOG.md in the Keep a Changelog 1.1.0 format, and a gate checks the file.
 * [Development Case overview](development-case-overview--01a211a81f96.md) - Tailors the Rational Unified Process lifecycle, phases, and iteration schedule for gojira.
 * [Disciplines and artifacts](disciplines-and-artifacts--01a211a81f9d.md) - Maps each RUP discipline to concrete repository directories and OKF wiki bundles.
 * [Quality gates and exit criteria](quality-gates-and-exit-criteria--01a211a81fbd.md) - Specifies phase exit milestones and the mandatory red-green check loop.

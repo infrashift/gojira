@@ -1,0 +1,57 @@
+# Changelog
+
+This file records all notable changes to gojira.
+
+The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/). The version numbers follow [SemVer 2.0.0](https://semver.org/spec/v2.0.0.html). `make changelog` checks the format.
+
+## [Unreleased]
+
+### Added
+
+- Terminal interface in the acp-console style: five tabs, issue screens with glamour Markdown, and a key that opens glow.
+- TUI forms to create and edit epics, stories, tasks, subtasks, comments, and worklogs, from CUE templates or blank.
+- TUI filters by assignee, status, sprint, type, and epic, plus a quick text filter and JQL search.
+- TUI board switcher (`b`) for the current session. A dot marks the current board.
+- TUI form for transitions that ask for a resolution, with an optional comment.
+- TUI mouse support: a click selects a tab, a row, a child issue, or a chooser item. The wheel also moves the cursor in choosers. `gojira tui --no-mouse` and `[tui] mouse = false` turn the mouse off.
+- Shared service layer for the CLI, the MCP server, and the TUI.
+- Content checks on each ticket and comment write: `whac` finds secrets and `lexiscope` checks ASD-STE100. The merged report is SARIF 2.1.0.
+- `gojira check` command and MCP tool `jira_check_content`.
+- Template schemas for agents: `template schema`, `template example`, `--data -`, `--set`, and `--dry-run`. Field errors come back as JSON with exit code 2.
+- MCP tools for comment edit, user search, filtered search, backlog moves, and edit metadata. Each MCP tool has read-only, destructive, and idempotent hints.
+- Jira client: search pages with `nextPageToken`, custom field discovery by name, partial updates with clears, comment edit, and transition fields.
+- Astro Starlight documentation site in `docs/`, with real TUI screens and a CLI reference from the help text.
+- CI workflow that runs `make verify`, and a docs workflow that builds the site.
+- `make tools-install` installs the pinned tool releases and checks each SHA-256.
+- Live UAT for the TUI in tmux, and `make uat-fixtures` for a second Jira project with Scrum and Kanban boards.
+- Golden screen tests for the TUI at 80x24 and 120x40.
+- This changelog and the `changelog` gate.
+
+### Changed
+
+- The project name is now gojira. The Go module is `github.com/infrashift/gojira` and the binary is `gojira`.
+- The environment variables are now `GOJIRA_THEME`, `GOJIRA_CHECK_WHAC`, and `GOJIRA_CHECK_LEXISCOPE`. The config folder is now `~/.config/gojira`.
+- `tools.lock` pins a release of each gate tool, with the SHA-256 of each Linux amd64 file.
+- The UAT script reads the site URL and the account from a local `.uat.env` file.
+
+### Removed
+
+- Support for the old `MCP_JIRA_*` environment variables and the `~/.config/mcp-jira` folder.
+
+### Fixed
+
+- Search pages: the MCP `start_at` argument returned the same page each time.
+- The `--theme` flag and the theme environment variable had no effect.
+- The `review` preset gave a JQL error.
+- `jira_assign_issue` with no account removed the assignee.
+- Markdown to ADF gave empty text nodes and repeated task IDs, and Jira refused the result.
+- ADF to Markdown lost nested lists and blocks. An edit could delete that content.
+- On an 80x24 terminal, the help line wrapped and pushed the header off the screen.
+- A new JQL search showed the old rows under the new title, so `enter` could open the wrong issue.
+
+### Security
+
+- Assertions no longer stop the MCP server on bad data from Jira or from a user. The client returns an error.
+- A secret in a ticket or a comment blocks the write. The report masks the secret.
+
+[unreleased]: https://github.com/infrashift/gojira/commits/main
