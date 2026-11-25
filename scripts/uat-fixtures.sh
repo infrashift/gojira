@@ -106,6 +106,23 @@ ensure_schemes() {
   fi
 }
 
+# ensure_admin_role puts the current user in the Administrators role of the
+# fixture project. The default permission scheme gives the delete permission
+# only to that role. The change applies to the fixture project only.
+ensure_admin_role() {
+  local me role
+  me="$(api GET /rest/api/3/myself | jq_py 'd["accountId"]')"
+  role="$(api GET "/rest/api/3/project/$project/role" | jq_py 'd.get("Administrators","").rsplit("/",1)[-1] or None')"
+  [[ -n "$role" ]] || { echo "WARN  project $project has no Administrators role" >&2; return 0; }
+  if [[ "$(api GET "/rest/api/3/project/$project/role/$role" |
+    jq_py 'any(x.get("actorUser",{}).get("accountId")==a[0] for x in d.get("actors",[]))' "$me")" == "True" ]]; then
+    echo "Found the current user in the $project Administrators role"
+    return 0
+  fi
+  api POST "/rest/api/3/project/$project/role/$role" -b "{\"user\":[\"$me\"]}" >/dev/null
+  echo "Added the current user to the $project Administrators role"
+}
+
 ensure_filter() {
   local name="$1" jql="$2" id
   id="$(api GET /rest/api/3/filter/search -q "filterName=$name" | jq_py 'next((f["id"] for f in d["values"] if f["name"]==a[0]), None)' "$name")"
@@ -198,6 +215,7 @@ ensure_resolution Duplicate "Another issue records this work."
 echo "=== FIXTURES 2. PROJECT, FILTERS, AND BOARDS ==="
 ensure_project
 ensure_schemes
+ensure_admin_role
 filter="$(ensure_filter "$project fixture board" "project = $project ORDER BY Rank ASC")"
 scrum_id="$(ensure_board "$scrum_name" scrum "$filter")"
 kanban_id="$(ensure_board "$kanban_name" kanban "$filter")"

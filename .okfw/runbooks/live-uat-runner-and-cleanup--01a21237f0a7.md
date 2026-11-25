@@ -7,11 +7,11 @@ tags:
   - "uat"
   - "testing"
 x-okfw-created: "2026-11-25T04:19:45-06:00"
-x-okfw-timestamp: "2026-11-25T07:44:15-06:00"
+x-okfw-timestamp: "2026-11-25T08:20:18-06:00"
 description: "Run the live checks against a Jira site and remove the test issues."
 generated:
   by: "claude-code/opus-5-5"
-  at: "2026-11-25T07:44:15-06:00"
+  at: "2026-11-25T08:20:18-06:00"
 ---
 
 # Live UAT runner and cleanup
@@ -41,9 +41,9 @@ The script makes these objects:
 - Sample issues with the label `mcp-jira-fixture`: an epic, stories, tasks, a subtask, one resolved task, and backlog items.
 - The task "Resolve and reopen from the TUI tests". The TUI check resolves it and then reopens it.
 
-`make uat-clean` searches only `UAT_PROJECT`. It does not delete the fixtures.
+The default permission scheme gives the delete permission only to the project Administrators role. The script adds the current account to that role in `OPS` only.
 
-The default permission scheme gives the delete permission only to the project Administrators role. So the TUI check does not create or delete issues in `OPS`. To delete an `OPS` issue, add the account to that role first.
+`make uat-clean` searches only `UAT_PROJECT`. It does not delete the fixtures. The TUI check does not create or delete issues in `OPS`.
 
 ## CLI and MCP UAT
 
@@ -74,5 +74,5 @@ The read test checks field discovery, search pages, statuses, issue types, users
 
 - HTTP 410 from search: the client uses `/search/jql` on Jira Cloud. Set `deployment = "cloud"` when the site uses a custom domain.
 - New issues do not show at once: Jira search needs a few seconds. The TUI reads the lists again after 2 seconds.
-- HTTP 403 on an `OPS` delete: the account is not in the project Administrators role.
+- HTTP 403 on an `OPS` delete: the account is not in the project Administrators role. Run `make uat-fixtures` again. Jira can need a few seconds to apply the role.
 - See [Rate limits and API errors](/runbooks/rate-limit-and-api-troubleshooting--01a211a82039.md).
