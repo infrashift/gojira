@@ -1,9 +1,11 @@
 // Package mcpserver serves Jira tools, resources, and prompts over stdio
-// with the Model Context Protocol v2 (2026-07-28) Go SDK.
+// with the Model Context Protocol v2 (2026-07-28) Go SDK. All writes go
+// through the shared service, so the content checks run before each write.
 package mcpserver
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"os"
@@ -11,7 +13,10 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"github.com/infrashift/mcp-jira/internal/assert"
+	"github.com/infrashift/mcp-jira/internal/config"
+	"github.com/infrashift/mcp-jira/internal/contentcheck"
 	"github.com/infrashift/mcp-jira/internal/jira"
+	"github.com/infrashift/mcp-jira/internal/service"
 	"github.com/infrashift/mcp-jira/internal/templates"
 	"github.com/infrashift/mcp-jira/internal/version"
 )
@@ -26,62 +31,174 @@ func (e Error) Error() string {
 	return string(e)
 }
 
-const errBadServer Error = "mcpserver: invalid server setup"
+const (
+	errBadServer Error = "mcpserver: invalid server setup"
+	errBadInput  Error = "mcpserver: invalid tool input"
+)
 
-// Options configures an MCP v2 Jira server.
+// Options configures an MCP v2 Jira server. Give Service, or give Client
+// and Templates with optional Resolved settings and Checker.
 type Options struct {
+	Service   *service.Service
 	Client    *jira.Client
 	Templates *templates.Engine
+	Resolved  config.Resolved
+	Checker   service.Checker
 	ReadOnly  bool
 	Logger    *slog.Logger
+}
+
+// handlers holds the shared state of the tool, resource, and prompt handlers.
+type handlers struct {
+	svc    *service.Service
+	client *jira.Client
+	eng    *templates.Engine
 }
 
 // New builds a configured MCP v2 *mcp.Server with Jira tools, resources, and prompts.
 func New(opts Options) (*mcp.Server, error) {
 	assert.That(version.Version != "", "CLI version must not be empty")
-	if opts.Client == nil || opts.Templates == nil {
-		return nil, fmt.Errorf("%w: Jira client and template engine are required", errBadServer)
+	svc, err := buildService(opts)
+	if err != nil {
+		return nil, err
 	}
 	logger := opts.Logger
 	if logger == nil {
 		logger = slog.New(slog.NewJSONHandler(os.Stderr, nil))
 	}
 	srv := mcp.NewServer(
-		&mcp.Implementation{
-			Name:    "mcp-jira",
-			Version: version.Version,
-		},
+		&mcp.Implementation{Name: "mcp-jira", Version: version.Version},
 		&mcp.ServerOptions{
-			Logger:       logger,
-			Instructions: "Atlassian Jira MCP v2 server. Ticket descriptions and comments use Markdown and convert to ADF v1 or Wiki Markup automatically.",
+			Logger: logger,
+			Instructions: "Atlassian Jira MCP v2 server. Descriptions and comments use Markdown and convert to ADF v1 or Wiki Markup. " +
+				"Every write runs the whac and lexiscope content checks first. Use the author_jira_content prompt to write content that passes.",
 		},
 	)
-	registerReadTools(srv, opts.Client, opts.Templates)
+	h := &handlers{svc: svc, client: svc.Client(), eng: svc.Templates()}
+	registerReadTools(srv, h)
 	if !opts.ReadOnly {
-		registerWriteTools(srv, opts.Client, opts.Templates)
+		registerWriteTools(srv, h)
 	}
-	registerResources(srv, opts.Client, opts.Templates)
+	registerResources(srv, h)
 	registerPrompts(srv)
 	assert.That(srv != nil, "created MCP server must not be nil")
 	return srv, nil
+}
+
+// buildService returns opts.Service or builds one from the client and the engine.
+func buildService(opts Options) (*service.Service, error) {
+	assert.That(errBadServer != "", "setup error must stay set")
+	if opts.Service != nil {
+		if opts.Service.Templates() == nil {
+			return nil, fmt.Errorf("%w: the service needs a template engine", errBadServer)
+		}
+		return opts.Service, nil
+	}
+	if opts.Client == nil || opts.Templates == nil {
+		return nil, fmt.Errorf("%w: Jira client and template engine are required", errBadServer)
+	}
+	svc, err := service.New(service.Options{
+		Client: opts.Client, Resolved: opts.Resolved, Templates: opts.Templates, Checker: opts.Checker,
+	})
+	assert.That(err != nil || svc != nil, "service must be set without an error")
+	return svc, err
 }
 
 // Runner satisfies cli.MCPRunner and serves the MCP v2 server over stdio.
 type Runner struct{}
 
 // Run starts the MCP v2 server on os.Stdin and os.Stdout with logs on os.Stderr.
-func (Runner) Run(ctx context.Context, client *jira.Client, eng *templates.Engine, readOnly bool) error {
+func (Runner) Run(ctx context.Context, svc *service.Service, readOnly bool) error {
 	assert.That(ctx != nil, "context must not be nil")
-	assert.That(client != nil && eng != nil, "client and template engine must not be nil")
+	assert.That(svc != nil, "service must not be nil")
 	logger := slog.New(slog.NewJSONHandler(os.Stderr, nil))
-	srv, err := New(Options{
-		Client:    client,
-		Templates: eng,
-		ReadOnly:  readOnly,
-		Logger:    logger,
-	})
+	srv, err := New(Options{Service: svc, ReadOnly: readOnly, Logger: logger})
 	if err != nil {
 		return err
 	}
 	return srv.Run(ctx, &mcp.StdioTransport{})
+}
+
+// newTool returns a tool with a name, a description, and annotations.
+func newTool(name, desc string, ann *mcp.ToolAnnotations) *mcp.Tool {
+	assert.That(name != "" && desc != "", "tool name and description must not be empty")
+	assert.That(ann != nil, "every tool needs annotations")
+	return &mcp.Tool{Name: name, Description: desc, Annotations: ann}
+}
+
+// readAnn returns the annotations of a read-only tool.
+// OpenWorld is true when the tool calls Jira.
+func readAnn(openWorld bool) *mcp.ToolAnnotations {
+	out := &mcp.ToolAnnotations{ReadOnlyHint: true, OpenWorldHint: jira.Ptr(openWorld)}
+	assert.That(out.ReadOnlyHint, "read tools must be read-only")
+	assert.That(out.OpenWorldHint != nil, "open world hint must be set")
+	return out
+}
+
+// writeAnn returns the annotations of a tool that writes to Jira.
+func writeAnn(destructive, idempotent bool) *mcp.ToolAnnotations {
+	out := &mcp.ToolAnnotations{DestructiveHint: jira.Ptr(destructive), IdempotentHint: idempotent, OpenWorldHint: jira.Ptr(true)}
+	assert.That(!out.ReadOnlyHint, "write tools must not be read-only")
+	assert.That(out.DestructiveHint != nil, "destructive hint must be set")
+	return out
+}
+
+// errorResult returns a tool error result with text and structured content.
+func errorResult(text string) *mcp.CallToolResult {
+	assert.That(text != "", "error text must not be empty")
+	out := &mcp.CallToolResult{IsError: true, Content: []mcp.Content{&mcp.TextContent{Text: text}}}
+	assert.That(out.IsError, "error result must set IsError")
+	return out
+}
+
+// writeOutcome maps a write error to a tool result. A template field error
+// gives {"errors": [...]}. A content-check block gives the SARIF log.
+// Other errors pass through, and the SDK turns them into an error result.
+func writeOutcome(err error, out any) (*mcp.CallToolResult, any, error) {
+	assert.That(out != nil || err != nil, "a write needs a result or an error")
+	if err == nil {
+		return nil, out, nil
+	}
+	var te *service.TemplateError
+	if errors.As(err, &te) {
+		errs := te.Errors
+		if len(errs) == 0 {
+			errs = []templates.FieldError{{Field: "", Message: te.Error()}}
+		}
+		return errorResult(te.Error() + ". Fix the fields and call the tool again; jira_get_template_schema lists the fields."),
+			map[string]any{"errors": errs}, nil
+	}
+	var be *contentcheck.BlockedError
+	if errors.As(err, &be) {
+		return errorResult(be.Error() + ". Rewrite the flagged lines (see the SARIF results) and call the tool again."),
+			blockedPayload(be), nil
+	}
+	assert.That(err != nil, "error must not be nil here")
+	return nil, nil, err
+}
+
+// blockedPayload returns the structured content of a blocked write.
+func blockedPayload(be *contentcheck.BlockedError) map[string]any {
+	assert.That(be != nil, "blocked error must not be nil")
+	findings := append(append([]contentcheck.Finding{}, be.Report.Secrets...), be.Report.Style...)
+	out := map[string]any{
+		"blocked": true, "reason": be.Reason, "decision": be.Report.Decision,
+		"findings": findings, "warnings": be.Report.Warnings, "sarif": be.Report.SARIF,
+	}
+	assert.That(len(findings) == len(be.Report.Secrets)+len(be.Report.Style), "findings must hold every finding")
+	return out
+}
+
+// checkSummary returns the short form of a check report for write results.
+func checkSummary(rep contentcheck.Report) map[string]any {
+	assert.That(len(rep.Warnings) < 1<<16, "warning list must stay bounded")
+	out := map[string]any{"decision": rep.Decision}
+	if len(rep.Warnings) > 0 {
+		out["warnings"] = rep.Warnings
+	}
+	if n := len(rep.Secrets) + len(rep.Style); n > 0 {
+		out["findings"] = n
+	}
+	assert.That(out["decision"] == rep.Decision, "summary must hold the decision")
+	return out
 }

@@ -41,11 +41,12 @@ func run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 	}
 	root := cli.NewRootCommand(app)
 	root.SetArgs(args)
-	if err := root.ExecuteContext(ctx); err != nil {
+	err := root.ExecuteContext(ctx)
+	code := cli.ExitCode(err)
+	if err != nil {
 		if _, werr := fmt.Fprintf(stderr, "error: %v\n", err); werr != nil {
-			return 1
+			return cli.ExitFailure
 		}
-		return 1
 	}
-	return 0
+	return code
 }
