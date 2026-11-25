@@ -2,26 +2,28 @@ package cli
 
 import (
 	"fmt"
-	"os"
+	"strconv"
 	"strings"
 
 	"github.com/spf13/cobra"
 
-	"github.com/infrashift/mcp-jira/internal/assert"
-	"github.com/infrashift/mcp-jira/internal/markup"
+	"github.com/infrashift/gojira/internal/assert"
+	"github.com/infrashift/gojira/internal/markup"
 )
 
 func newTemplateCmd(app *App) *cobra.Command {
 	assert.That(app != nil, "app must not be nil")
-	cmd := &cobra.Command{Use: "template", Short: "List, check, render, and apply CUElang templates"}
+	cmd := &cobra.Command{Use: "template", Short: "List, describe, check, render, and apply CUElang templates"}
 	cmd.AddCommand(
 		newTemplateListCmd(app),
 		newTemplateShowCmd(app),
+		newTemplateSchemaCmd(app),
+		newTemplateExampleCmd(app),
 		newTemplateVerifyCmd(app),
 		newTemplateRenderCmd(app),
 		newTemplateCreateCmd(app),
 	)
-	assert.That(len(cmd.Commands()) == 5, "template command must have 5 subcommands")
+	assert.That(len(cmd.Commands()) == 7, "template command must have 7 subcommands")
 	return cmd
 }
 
@@ -36,14 +38,14 @@ func newTemplateListCmd(app *App) *cobra.Command {
 				return err
 			}
 			items := eng.List()
-			if app.Output == "json" {
+			if app.Output == outJSON {
 				return app.writeJSON(items)
 			}
 			rows := make([][]string, 0, len(items))
 			for _, it := range items {
-				rows = append(rows, []string{it.Name, it.Definition, it.Source})
+				rows = append(rows, []string{it.Name, it.Kind, it.IssueType, it.Definition, it.Source})
 			}
-			return app.writeTable([]string{"NAME", "DEFINITION", "SOURCE"}, rows)
+			return app.writeTable([]string{"NAME", "KIND", "ISSUE TYPE", "DEFINITION", "SOURCE"}, rows)
 		},
 	}
 	assert.That(cmd.Use == "list", "list use must equal list")
@@ -85,7 +87,7 @@ func newTemplateVerifyCmd(app *App) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			raw, err := readTemplateData(dataFile)
+			raw, err := app.readTemplateData(dataFile)
 			if err != nil {
 				return err
 			}
@@ -95,7 +97,7 @@ func newTemplateVerifyCmd(app *App) *cobra.Command {
 			return app.writeLine("PASS " + args[0])
 		},
 	}
-	cmd.Flags().StringVarP(&dataFile, "data", "d", "", "Path to YAML, JSON, or CUE data file")
+	cmd.Flags().StringVarP(&dataFile, "data", "d", "", "YAML, JSON, or CUE data file, @file, or - for stdin")
 	assert.That(cmd.Use == "verify <name>", "verify use must match")
 	return cmd
 }
@@ -112,7 +114,7 @@ func newTemplateRenderCmd(app *App) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			raw, err := readTemplateData(dataFile)
+			raw, err := app.readTemplateData(dataFile)
 			if err != nil {
 				return err
 			}
@@ -136,7 +138,7 @@ func newTemplateRenderCmd(app *App) *cobra.Command {
 			}
 		},
 	}
-	cmd.Flags().StringVarP(&dataFile, "data", "d", "", "Path to YAML, JSON, or CUE data file")
+	cmd.Flags().StringVarP(&dataFile, "data", "d", "", "YAML, JSON, or CUE data file, @file, or - for stdin")
 	cmd.Flags().StringVarP(&format, "format", "f", "markdown", "Output format: markdown, adf, wiki, or json")
 	assert.That(cmd.Use == "render <name>", "render use must match")
 	return cmd
@@ -144,58 +146,90 @@ func newTemplateRenderCmd(app *App) *cobra.Command {
 
 func newTemplateCreateCmd(app *App) *cobra.Command {
 	assert.That(app != nil, "app must not be nil")
-	var dataFile, issueKey string
+	tf := &templateFlags{}
 	cmd := &cobra.Command{
 		Use:   "create <name>",
 		Short: "Create a Jira issue or comment from a checked CUE template",
-		Args:  cobra.ExactArgs(1),
+		Long: "Render a template, run the content checks, and create the issue or comment.\n" +
+			"Use --dry-run to print the rendered Markdown and the payload with no write.\n" + templateHelp(app),
+		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			eng, err := app.templateEngine()
+			svc, _, _, err := app.service(tf.checks)
 			if err != nil {
 				return err
 			}
-			raw, err := readTemplateData(dataFile)
-			if err != nil {
-				return err
-			}
-			rendered, err := eng.Render(args[0], raw)
-			if err != nil {
-				return err
-			}
-			client, _, _, err := app.jiraClient()
-			if err != nil {
-				return err
-			}
-			if rendered.IssueType == "" {
-				if strings.TrimSpace(issueKey) == "" {
-					return fmt.Errorf("%w: --issue is required for comment templates", errCLI)
-				}
-				comment, err := client.AddComment(cmd.Context(), issueKey, rendered.Markdown)
-				if err != nil {
-					return err
-				}
-				return app.writeJSON(comment)
-			}
-			created, err := client.CreateIssueFromTemplate(cmd.Context(), rendered)
-			if err != nil {
-				return err
-			}
-			return app.writeJSON(created)
+			tf.name = args[0]
+			return app.runTemplateWrite(cmd.Context(), svc, *tf, tf.extras.toExtras(cmd))
 		},
 	}
-	cmd.Flags().StringVarP(&dataFile, "data", "d", "", "Path to YAML, JSON, or CUE data file")
-	cmd.Flags().StringVar(&issueKey, "issue", "", "Target issue key when applying a comment template")
+	bindTemplateDataFlags(cmd, tf, false)
+	bindCheckFlags(cmd, tf)
+	bindExtraFlags(cmd, &tf.extras)
+	cmd.Flags().StringVar(&tf.issue, "issue", "", "Target issue key of a comment template")
 	assert.That(cmd.Use == "create <name>", "create use must match")
 	return cmd
 }
 
-func readTemplateData(path string) ([]byte, error) {
-	assert.That(len(path) <= 4096, "template data path must stay bounded")
-	clean := strings.TrimSpace(path)
-	if clean == "" {
-		return nil, fmt.Errorf("%w: --data file path is required", errCLI)
+func newTemplateSchemaCmd(app *App) *cobra.Command {
+	assert.That(app != nil, "app must not be nil")
+	cmd := &cobra.Command{
+		Use:   "schema <name>",
+		Short: "Print the fields of a template; -o json for the schema, -o jsonschema for JSON Schema",
+		Args:  cobra.ExactArgs(1),
+		RunE: func(_ *cobra.Command, args []string) error {
+			eng, err := app.templateEngine()
+			if err != nil {
+				return err
+			}
+			sch, err := eng.Schema(args[0])
+			if err != nil {
+				return err
+			}
+			switch app.Output {
+			case outJSON:
+				return app.writeJSON(sch)
+			case outJSONSchema:
+				return app.writeJSON(sch.JSONSchema())
+			}
+			rows := make([][]string, 0, len(sch.Fields))
+			for _, fs := range sch.Fields {
+				rows = append(rows, []string{fs.Name, string(fs.Kind), strconv.FormatBool(fs.Required), strings.Join(fs.Options, "|"), fs.Help})
+			}
+			return app.writeTable([]string{"FIELD", "KIND", "REQUIRED", "OPTIONS", "HELP"}, rows)
+		},
 	}
-	data, err := os.ReadFile(clean)
-	assert.That(clean != "", "clean path must not be empty")
-	return data, err
+	assert.That(cmd.Use == "schema <name>", "schema use must match")
+	return cmd
+}
+
+func newTemplateExampleCmd(app *App) *cobra.Command {
+	assert.That(app != nil, "app must not be nil")
+	cmd := &cobra.Command{
+		Use:   "example <name>",
+		Short: "Print example JSON data for a template; use it as --data input",
+		Args:  cobra.ExactArgs(1),
+		RunE: func(_ *cobra.Command, args []string) error {
+			eng, err := app.templateEngine()
+			if err != nil {
+				return err
+			}
+			data, err := eng.Example(args[0])
+			if err != nil {
+				return err
+			}
+			return app.writeLine(strings.TrimRight(string(data), "\n"))
+		},
+	}
+	assert.That(cmd.Use == "example <name>", "example use must match")
+	return cmd
+}
+
+// readTemplateData reads template data from a path, @path, or - for stdin.
+func (a *App) readTemplateData(path string) ([]byte, error) {
+	assert.That(a != nil, "app must not be nil")
+	assert.That(maxPathBytes > 0, "path limit must stay positive")
+	if strings.TrimSpace(path) == "" {
+		return nil, fmt.Errorf("%w: --data is required: a file, @file, or - for stdin", errCLI)
+	}
+	return a.readSource(path, "data")
 }

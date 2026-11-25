@@ -7,8 +7,9 @@ tags:
   - "mcp"
   - "security"
 x-okfw-created: "2026-11-25T01:42:40-06:00"
-x-okfw-timestamp: "2026-11-25T01:42:40-06:00"
+x-okfw-timestamp: "2026-11-25T04:18:32-06:00"
 description: "Serve MCP 2026-07-28 over stdio with stderr logs and an optional read-only flag."
+status: "stable"
 ---
 
 # ADR-0005: MCP v2 stdio server with read-only guard
@@ -25,7 +26,7 @@ AI agents connect to local MCP servers over stdio. Protocol version `2026-07-28`
 
 - Use `github.com/modelcontextprotocol/go-sdk` with `StdioTransport`.
 - Direct every log handler strictly to `os.Stderr`.
-- Expose Jira tools, resources, and prompts under `mcp-jira mcp`.
+- Expose Jira tools, resources, and prompts under `gojira mcp`.
 - Support `--read-only` to omit every write tool from discovery and dispatch.
 
 ## Consequences

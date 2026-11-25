@@ -1,0 +1,45 @@
+/* gojira Starlight theme: the kaiju green of the logo, with gopher blue for
+   links in dark mode.
+
+   Starlight's own theme rules live in a cascade layer, and unlayered rules
+   like these win over layered ones regardless of specificity. A plain :root
+   override of a scale color therefore leaks into light mode as well, so the
+   dark-only values are scoped to data-theme="dark" (which Starlight sets on
+   <html> after resolving "auto"). */
+:root {
+	--sl-content-width: 52rem;
+}
+
+:root[data-theme='dark'] {
+	--sl-color-accent-low: hsl(120, 35%, 13%);
+	--sl-color-accent: hsl(118, 45%, 48%);
+	--sl-color-accent-high: hsl(110, 55%, 80%);
+	--sl-color-black: hsl(150, 16%, 7%);
+}
+
+:root[data-theme='light'] {
+	--sl-color-accent-low: hsl(110, 45%, 89%);
+	--sl-color-accent: hsl(122, 55%, 28%);
+	--sl-color-accent-high: hsl(125, 50%, 18%);
+}
+
+/* Inline code contrast */
+:root[data-theme='light'] .sl-markdown-content :not(pre) > code {
+	background-color: hsl(195, 40%, 92%);
+	color: hsl(125, 45%, 22%);
+}
+
+.sl-markdown-content table :not(pre) > code {
+	white-space: nowrap;
+}
+
+/* TUI screens in the guides: keep the box-drawing borders joined. */
+.sl-markdown-content pre.tui {
+	line-height: 1.22;
+	font-size: 0.78rem;
+	padding: 0.9rem 1rem;
+	background: #24283b;
+	color: #c0caf5;
+	border-radius: 0.5rem;
+	overflow-x: auto;
+}

@@ -1,0 +1,690 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "whac",
+          "version": "v0.2.0-1-g7a5673d",
+          "informationUri": "https://infrashift.github.io/whac-a-leak/",
+          "rules": [
+            {
+              "id": "AGE_SECRET_KEY",
+              "name": "AGE_SECRET_KEY",
+              "shortDescription": {
+                "text": "age encryption secret key"
+              },
+              "fullDescription": {
+                "text": "age encryption secret key"
+              },
+              "helpUri": "https://infrashift.github.io/whac-a-leak/docs/reference/default-rules/",
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "security-severity": "9.5",
+                "tags": [
+                  "security",
+                  "secret"
+                ]
+              }
+            },
+            {
+              "id": "ANTHROPIC_API_KEY",
+              "name": "ANTHROPIC_API_KEY",
+              "shortDescription": {
+                "text": "Anthropic API key"
+              },
+              "fullDescription": {
+                "text": "Anthropic API key"
+              },
+              "helpUri": "https://infrashift.github.io/whac-a-leak/docs/reference/default-rules/",
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "security-severity": "9.5",
+                "tags": [
+                  "security",
+                  "secret"
+                ]
+              }
+            },
+            {
+              "id": "AWS_ACCESS_KEY_ID",
+              "name": "AWS_ACCESS_KEY_ID",
+              "shortDescription": {
+                "text": "AWS access key ID"
+              },
+              "fullDescription": {
+                "text": "AWS access key ID"
+              },
+              "helpUri": "https://infrashift.github.io/whac-a-leak/docs/reference/default-rules/",
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "security-severity": "9.5",
+                "tags": [
+                  "security",
+                  "secret"
+                ]
+              }
+            },
+            {
+              "id": "AWS_SECRET_ACCESS_KEY",
+              "name": "AWS_SECRET_ACCESS_KEY",
+              "shortDescription": {
+                "text": "AWS secret access key"
+              },
+              "fullDescription": {
+                "text": "AWS secret access key"
+              },
+              "helpUri": "https://infrashift.github.io/whac-a-leak/docs/reference/default-rules/",
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "security-severity": "9.5",
+                "tags": [
+                  "security",
+                  "secret"
+                ]
+              }
+            },
+            {
+              "id": "AZURE_CLIENT_SECRET",
+              "name": "AZURE_CLIENT_SECRET",
+              "shortDescription": {
+                "text": "Microsoft Entra ID (Azure AD) client secret"
+              },
+              "fullDescription": {
+                "text": "Microsoft Entra ID (Azure AD) client secret"
+              },
+              "helpUri": "https://infrashift.github.io/whac-a-leak/docs/reference/default-rules/",
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "security-severity": "8.0",
+                "tags": [
+                  "security",
+                  "secret"
+                ]
+              }
+            },
+            {
+              "id": "AZURE_STORAGE_ACCOUNT_KEY",
+              "name": "AZURE_STORAGE_ACCOUNT_KEY",
+              "shortDescription": {
+                "text": "Azure storage account key in a connection string"
+              },
+              "fullDescription": {
+                "text": "Azure storage account key in a connection string"
+              },
+              "helpUri": "https://infrashift.github.io/whac-a-leak/docs/reference/default-rules/",
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "security-severity": "9.5",
+                "tags": [
+                  "security",
+                  "secret"
+                ]
+              }
+            },
+            {
+              "id": "DOCKER_CONFIG_AUTH",
+              "name": "DOCKER_CONFIG_AUTH",
+              "shortDescription": {
+                "text": "Registry credentials in a Docker config file"
+              },
+              "fullDescription": {
+                "text": "Registry credentials in a Docker config file"
+              },
+              "helpUri": "https://infrashift.github.io/whac-a-leak/docs/reference/default-rules/",
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "security-severity": "8.0",
+                "tags": [
+                  "security",
+                  "secret"
+                ]
+              }
+            },
+            {
+              "id": "DOCKER_HUB_TOKEN",
+              "name": "DOCKER_HUB_TOKEN",
+              "shortDescription": {
+                "text": "Docker Hub personal access token"
+              },
+              "fullDescription": {
+                "text": "Docker Hub personal access token"
+              },
+              "helpUri": "https://infrashift.github.io/whac-a-leak/docs/reference/default-rules/",
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "security-severity": "8.0",
+                "tags": [
+                  "security",
+                  "secret"
+                ]
+              }
+            },
+            {
+              "id": "GCP_API_KEY",
+              "name": "GCP_API_KEY",
+              "shortDescription": {
+                "text": "Google Cloud API key"
+              },
+              "fullDescription": {
+                "text": "Google Cloud API key"
+              },
+              "helpUri": "https://infrashift.github.io/whac-a-leak/docs/reference/default-rules/",
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "security-severity": "8.0",
+                "tags": [
+                  "security",
+                  "secret"
+                ]
+              }
+            },
+            {
+              "id": "GCP_SERVICE_ACCOUNT_KEY",
+              "name": "GCP_SERVICE_ACCOUNT_KEY",
+              "shortDescription": {
+                "text": "Google Cloud service account private key in JSON"
+              },
+              "fullDescription": {
+                "text": "Google Cloud service account private key in JSON"
+              },
+              "helpUri": "https://infrashift.github.io/whac-a-leak/docs/reference/default-rules/",
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "security-severity": "9.5",
+                "tags": [
+                  "security",
+                  "secret"
+                ]
+              }
+            },
+            {
+              "id": "GENERIC_API_KEY",
+              "name": "GENERIC_API_KEY",
+              "shortDescription": {
+                "text": "High-entropy value assigned to an API key, token or secret name"
+              },
+              "fullDescription": {
+                "text": "High-entropy value assigned to an API key, token or secret name"
+              },
+              "helpUri": "https://infrashift.github.io/whac-a-leak/docs/reference/default-rules/",
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "security-severity": "5.5",
+                "tags": [
+                  "security",
+                  "secret"
+                ]
+              }
+            },
+            {
+              "id": "GITHUB_TOKEN",
+              "name": "GITHUB_TOKEN",
+              "shortDescription": {
+                "text": "GitHub personal access, OAuth, app or refresh token"
+              },
+              "fullDescription": {
+                "text": "GitHub personal access, OAuth, app or refresh token"
+              },
+              "helpUri": "https://infrashift.github.io/whac-a-leak/docs/reference/default-rules/",
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "security-severity": "9.5",
+                "tags": [
+                  "security",
+                  "secret"
+                ]
+              }
+            },
+            {
+              "id": "GITLAB_TOKEN",
+              "name": "GITLAB_TOKEN",
+              "shortDescription": {
+                "text": "GitLab personal, project or group access token"
+              },
+              "fullDescription": {
+                "text": "GitLab personal, project or group access token"
+              },
+              "helpUri": "https://infrashift.github.io/whac-a-leak/docs/reference/default-rules/",
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "security-severity": "9.5",
+                "tags": [
+                  "security",
+                  "secret"
+                ]
+              }
+            },
+            {
+              "id": "HEROKU_API_KEY",
+              "name": "HEROKU_API_KEY",
+              "shortDescription": {
+                "text": "Heroku API key"
+              },
+              "fullDescription": {
+                "text": "Heroku API key"
+              },
+              "helpUri": "https://infrashift.github.io/whac-a-leak/docs/reference/default-rules/",
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "security-severity": "8.0",
+                "tags": [
+                  "security",
+                  "secret"
+                ]
+              }
+            },
+            {
+              "id": "JWT",
+              "name": "JWT",
+              "shortDescription": {
+                "text": "JSON Web Token"
+              },
+              "fullDescription": {
+                "text": "JSON Web Token"
+              },
+              "helpUri": "https://infrashift.github.io/whac-a-leak/docs/reference/default-rules/",
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "security-severity": "5.5",
+                "tags": [
+                  "security",
+                  "secret"
+                ]
+              }
+            },
+            {
+              "id": "NETRC_PASSWORD",
+              "name": "NETRC_PASSWORD",
+              "shortDescription": {
+                "text": "Password in a netrc file"
+              },
+              "fullDescription": {
+                "text": "Password in a netrc file"
+              },
+              "helpUri": "https://infrashift.github.io/whac-a-leak/docs/reference/default-rules/",
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "security-severity": "8.0",
+                "tags": [
+                  "security",
+                  "secret"
+                ]
+              }
+            },
+            {
+              "id": "NPM_TOKEN",
+              "name": "NPM_TOKEN",
+              "shortDescription": {
+                "text": "npm access token"
+              },
+              "fullDescription": {
+                "text": "npm access token"
+              },
+              "helpUri": "https://infrashift.github.io/whac-a-leak/docs/reference/default-rules/",
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "security-severity": "9.5",
+                "tags": [
+                  "security",
+                  "secret"
+                ]
+              }
+            },
+            {
+              "id": "OPENAI_API_KEY",
+              "name": "OPENAI_API_KEY",
+              "shortDescription": {
+                "text": "OpenAI API key"
+              },
+              "fullDescription": {
+                "text": "OpenAI API key"
+              },
+              "helpUri": "https://infrashift.github.io/whac-a-leak/docs/reference/default-rules/",
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "security-severity": "9.5",
+                "tags": [
+                  "security",
+                  "secret"
+                ]
+              }
+            },
+            {
+              "id": "PRIVATE_KEY",
+              "name": "PRIVATE_KEY",
+              "shortDescription": {
+                "text": "PEM-encoded private key"
+              },
+              "fullDescription": {
+                "text": "PEM-encoded private key"
+              },
+              "helpUri": "https://infrashift.github.io/whac-a-leak/docs/reference/default-rules/",
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "security-severity": "9.5",
+                "tags": [
+                  "security",
+                  "secret"
+                ]
+              }
+            },
+            {
+              "id": "PYPI_TOKEN",
+              "name": "PYPI_TOKEN",
+              "shortDescription": {
+                "text": "PyPI upload token"
+              },
+              "fullDescription": {
+                "text": "PyPI upload token"
+              },
+              "helpUri": "https://infrashift.github.io/whac-a-leak/docs/reference/default-rules/",
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "security-severity": "9.5",
+                "tags": [
+                  "security",
+                  "secret"
+                ]
+              }
+            },
+            {
+              "id": "SECRET_ASSIGNMENT",
+              "name": "SECRET_ASSIGNMENT",
+              "shortDescription": {
+                "text": "High-entropy value assigned to a secret-like key"
+              },
+              "fullDescription": {
+                "text": "High-entropy value assigned to a secret-like key"
+              },
+              "helpUri": "https://infrashift.github.io/whac-a-leak/docs/reference/default-rules/",
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "security-severity": "5.5",
+                "tags": [
+                  "security",
+                  "secret"
+                ]
+              }
+            },
+            {
+              "id": "SENDGRID_API_KEY",
+              "name": "SENDGRID_API_KEY",
+              "shortDescription": {
+                "text": "SendGrid API key"
+              },
+              "fullDescription": {
+                "text": "SendGrid API key"
+              },
+              "helpUri": "https://infrashift.github.io/whac-a-leak/docs/reference/default-rules/",
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "security-severity": "9.5",
+                "tags": [
+                  "security",
+                  "secret"
+                ]
+              }
+            },
+            {
+              "id": "SENSITIVE_PATH",
+              "name": "SENSITIVE_PATH",
+              "shortDescription": {
+                "text": "Value at a sensitive key path in a structured file"
+              },
+              "fullDescription": {
+                "text": "Value at a sensitive key path in a structured file"
+              },
+              "helpUri": "https://infrashift.github.io/whac-a-leak/docs/reference/default-rules/",
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "security-severity": "8.0",
+                "tags": [
+                  "security",
+                  "secret"
+                ]
+              }
+            },
+            {
+              "id": "SESSION_TOKEN",
+              "name": "SESSION_TOKEN",
+              "shortDescription": {
+                "text": "Session or OAuth token in a structured credential file"
+              },
+              "fullDescription": {
+                "text": "Session or OAuth token in a structured credential file"
+              },
+              "helpUri": "https://infrashift.github.io/whac-a-leak/docs/reference/default-rules/",
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "security-severity": "8.0",
+                "tags": [
+                  "security",
+                  "secret"
+                ]
+              }
+            },
+            {
+              "id": "SHOPIFY_TOKEN",
+              "name": "SHOPIFY_TOKEN",
+              "shortDescription": {
+                "text": "Shopify access token or shared secret"
+              },
+              "fullDescription": {
+                "text": "Shopify access token or shared secret"
+              },
+              "helpUri": "https://infrashift.github.io/whac-a-leak/docs/reference/default-rules/",
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "security-severity": "8.0",
+                "tags": [
+                  "security",
+                  "secret"
+                ]
+              }
+            },
+            {
+              "id": "SLACK_TOKEN",
+              "name": "SLACK_TOKEN",
+              "shortDescription": {
+                "text": "Slack bot, user or app token"
+              },
+              "fullDescription": {
+                "text": "Slack bot, user or app token"
+              },
+              "helpUri": "https://infrashift.github.io/whac-a-leak/docs/reference/default-rules/",
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "security-severity": "9.5",
+                "tags": [
+                  "security",
+                  "secret"
+                ]
+              }
+            },
+            {
+              "id": "SLACK_WEBHOOK_URL",
+              "name": "SLACK_WEBHOOK_URL",
+              "shortDescription": {
+                "text": "Slack incoming webhook URL"
+              },
+              "fullDescription": {
+                "text": "Slack incoming webhook URL"
+              },
+              "helpUri": "https://infrashift.github.io/whac-a-leak/docs/reference/default-rules/",
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "security-severity": "8.0",
+                "tags": [
+                  "security",
+                  "secret"
+                ]
+              }
+            },
+            {
+              "id": "STRIPE_SECRET_KEY",
+              "name": "STRIPE_SECRET_KEY",
+              "shortDescription": {
+                "text": "Stripe live secret or restricted key"
+              },
+              "fullDescription": {
+                "text": "Stripe live secret or restricted key"
+              },
+              "helpUri": "https://infrashift.github.io/whac-a-leak/docs/reference/default-rules/",
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "security-severity": "9.5",
+                "tags": [
+                  "security",
+                  "secret"
+                ]
+              }
+            },
+            {
+              "id": "TERRAFORM_CLOUD_TOKEN",
+              "name": "TERRAFORM_CLOUD_TOKEN",
+              "shortDescription": {
+                "text": "HCP Terraform (Terraform Cloud) API token"
+              },
+              "fullDescription": {
+                "text": "HCP Terraform (Terraform Cloud) API token"
+              },
+              "helpUri": "https://infrashift.github.io/whac-a-leak/docs/reference/default-rules/",
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "security-severity": "9.5",
+                "tags": [
+                  "security",
+                  "secret"
+                ]
+              }
+            },
+            {
+              "id": "TWILIO_API_KEY",
+              "name": "TWILIO_API_KEY",
+              "shortDescription": {
+                "text": "Twilio API key"
+              },
+              "fullDescription": {
+                "text": "Twilio API key"
+              },
+              "helpUri": "https://infrashift.github.io/whac-a-leak/docs/reference/default-rules/",
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "security-severity": "8.0",
+                "tags": [
+                  "security",
+                  "secret"
+                ]
+              }
+            },
+            {
+              "id": "URL_CREDENTIALS",
+              "name": "URL_CREDENTIALS",
+              "shortDescription": {
+                "text": "Password in a URL (user:password@host)"
+              },
+              "fullDescription": {
+                "text": "Password in a URL (user:password@host)"
+              },
+              "helpUri": "https://infrashift.github.io/whac-a-leak/docs/reference/default-rules/",
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "security-severity": "8.0",
+                "tags": [
+                  "security",
+                  "secret"
+                ]
+              }
+            },
+            {
+              "id": "VAULT_TOKEN",
+              "name": "VAULT_TOKEN",
+              "shortDescription": {
+                "text": "HashiCorp Vault service, batch or recovery token"
+              },
+              "fullDescription": {
+                "text": "HashiCorp Vault service, batch or recovery token"
+              },
+              "helpUri": "https://infrashift.github.io/whac-a-leak/docs/reference/default-rules/",
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "security-severity": "9.5",
+                "tags": [
+                  "security",
+                  "secret"
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "results": []
+    }
+  ]
+}

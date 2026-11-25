@@ -1,0 +1,64 @@
+---
+title: gojira
+description: gojira is a Jira client in Go with a CLI, a terminal interface, CUE ticket templates and an MCP server. Each write passes a secret scan and a style check.
+sidebar:
+  order: 0
+  label: Overview
+---
+
+import { CardGrid, Card, LinkCard, Aside } from '@astrojs/starlight/components';
+
+**gojira** is a client for Atlassian Jira in Go. It works with Jira Cloud
+(REST API v3) and Jira Server or Data Center (REST API v2).
+
+gojira has three front ends: a CLI, a terminal interface (TUI) and an MCP
+server for AI agents. All three use one service layer. So a rule for one
+front end is a rule for all three.
+
+<Aside type="note" title="No release yet">
+The project has no release at this time. Build `bin/gojira` from source with
+Go 1.26. See [Get Started](./get-started/).
+</Aside>
+
+<CardGrid>
+	<Card title="Terminal interface" icon="laptop">
+		Five tabs show My Work, the sprint, the backlog, the epics and a JQL
+		search. Forms create and edit issues and comments.
+	</Card>
+	<Card title="CLI" icon="seti:shell">
+		Typed commands for issues, comments, sprints, boards, epics, users and
+		more. The `api` command sends a raw request to any REST endpoint.
+	</Card>
+	<Card title="MCP server" icon="puzzle">
+		`gojira mcp` serves Jira tools, resources and prompts over stdio. The
+		`--read-only` flag removes each write tool.
+	</Card>
+	<Card title="CUE templates" icon="document">
+		Templates for epics, stories, tasks and comments check the data before
+		a write. Agents read each template as JSON Schema.
+	</Card>
+	<Card title="Content checks" icon="approve-check">
+		`whac` finds secrets and `lexiscope` checks ASD-STE100 style. A secret
+		blocks the write. The report is SARIF 2.1.0.
+	</Card>
+	<Card title="Markdown" icon="pencil">
+		Write Markdown. gojira converts it to Atlassian Document Format or to
+		Wiki Markup, and back again for an edit.
+	</Card>
+</CardGrid>
+
+<LinkCard
+	title="Get Started"
+	description="Build gojira, connect it to a Jira site and open the terminal interface."
+	href="./get-started/"
+/>
+<LinkCard
+	title="AI Agents over MCP"
+	description="Connect an AI agent to Jira with schema checks and content checks."
+	href="./guides/mcp-agents/"
+/>
+<LinkCard
+	title="Design Decisions"
+	description="Why one service layer, why CUE templates, why the checks block secrets."
+	href="./project/decisions/"
+/>

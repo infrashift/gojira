@@ -7,8 +7,9 @@ tags:
   - "tui"
   - "themes"
 x-okfw-created: "2026-11-25T01:42:40-06:00"
-x-okfw-timestamp: "2026-11-25T01:42:40-06:00"
+x-okfw-timestamp: "2026-11-25T04:18:32-06:00"
 description: "Load custom TOML themes from XDG config at runtime alongside built-in palettes."
+status: "stable"
 ---
 
 # ADR-0006: Dynamic TOML themes in Bubble Tea v2
@@ -25,9 +26,9 @@ Developers work in varied terminal palettes, light and dark backgrounds, and `NO
 
 - Follow the semantic theme design of `agentic-iam-controlplane/clients/acp-console`.
 - Ship built-in palettes (`tokyonight`, `catppuccin`, `kanagawa`, `nightfox`, light variants, `high-contrast`, and `mono`).
-- Load custom `.toml` theme files from `$XDG_CONFIG_HOME/mcp-jira/themes/` at startup and when the user opens the theme picker.
-- Resolve theme priority as `NO_COLOR`, `--theme`, `MCP_JIRA_THEME`, `config.toml`, then terminal dark or light auto-selection.
-- Save picked themes atomically to `$XDG_CONFIG_HOME/mcp-jira/config.toml` with mode `0600`.
+- Load custom `.toml` theme files from `$XDG_CONFIG_HOME/gojira/themes/` at startup and when the user opens the theme picker.
+- Resolve theme priority as `NO_COLOR`, `--theme`, `GOJIRA_THEME`, `config.toml`, then terminal dark or light auto-selection.
+- Save picked themes atomically to `$XDG_CONFIG_HOME/gojira/config.toml` with mode `0600`.
 
 ## Consequences
 

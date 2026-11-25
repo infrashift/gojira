@@ -7,14 +7,15 @@ tags:
   - "standards"
   - "compliance"
 x-okfw-created: "2026-11-25T01:42:40-06:00"
-x-okfw-timestamp: "2026-11-25T01:42:40-06:00"
+x-okfw-timestamp: "2026-11-25T04:18:32-06:00"
 description: "Defines mandatory code, documentation, protocol, and security standards with automated checks."
+status: "stable"
 ---
 
 # Standards and rules
 
 
-Every change in `mcp-jira` obeys six binding standards. Automated gates verify each standard before a phase closes.
+Every change in `gojira` obeys six binding standards. Automated gates verify each standard before a phase closes.
 
 ## Binding standards
 

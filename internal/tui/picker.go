@@ -6,10 +6,10 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/infrashift/mcp-jira/internal/assert"
-	"github.com/infrashift/mcp-jira/internal/config"
-	"github.com/infrashift/mcp-jira/internal/sanitize"
-	"github.com/infrashift/mcp-jira/internal/theme"
+	"github.com/infrashift/gojira/internal/assert"
+	"github.com/infrashift/gojira/internal/config"
+	"github.com/infrashift/gojira/internal/sanitize"
+	"github.com/infrashift/gojira/internal/theme"
 )
 
 const maxPickerRows = 14
@@ -37,8 +37,7 @@ func (m Model) onThemes(msg themesMsg) (tea.Model, tea.Cmd) {
 		m.picker.cursor = i
 	}
 	if len(msg.errs) > 0 {
-		m.statusText = fmt.Sprintf("%d theme file(s) failed: %s", len(msg.errs), sanitize.SingleLine(msg.errs[0].Error()))
-		m.statusErr = true
+		m.setErr("themes", fmt.Errorf("%d theme file(s) failed: %s", len(msg.errs), sanitize.SingleLine(msg.errs[0].Error())))
 	}
 	assert.That(m.set.Len() >= 10, "reloaded theme set must include built-ins")
 	return m, nil
@@ -81,12 +80,12 @@ func (m Model) cycleTheme() (tea.Model, tea.Cmd) {
 func (m Model) onThemeSaved(msg themeSavedMsg) (tea.Model, tea.Cmd) {
 	assert.That(msg.name != "" || msg.err != nil, "theme save result must have name or error")
 	if msg.err != nil {
-		return m.setErr("save theme", msg.err), nil
+		m.setErr("save theme", msg.err)
+		return m, nil
 	}
-	m.statusText = "Saved theme " + sanitize.SingleLine(msg.name) + " to " + sanitize.SingleLine(m.opts.Paths.File)
-	m.statusErr = false
-	assert.That(!m.statusErr, "successful save clears statusErr")
-	return m, nil
+	cmd := m.setStatus("Saved theme "+sanitize.SingleLine(msg.name)+" to "+sanitize.SingleLine(m.opts.Paths.File), false)
+	assert.That(!m.status.err, "successful save clears the error")
+	return m, cmd
 }
 
 func (m Model) pickerView() string {
@@ -138,3 +137,14 @@ func saveThemeCmd(path, name string) tea.Cmd {
 		return themeSavedMsg{name: name, err: config.SaveTheme(path, name)}
 	}
 }
+
+type (
+	themesMsg struct {
+		themes []theme.Theme
+		errs   []error
+	}
+	themeSavedMsg struct {
+		name string
+		err  error
+	}
+)

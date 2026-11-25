@@ -1,5 +1,5 @@
 // Package theme holds built-in and dynamically loaded TOML color themes for
-// the mcp-jira terminal interface.
+// the gojira terminal interface.
 package theme
 
 import (
@@ -10,7 +10,7 @@ import (
 
 	"charm.land/lipgloss/v2"
 
-	"github.com/infrashift/mcp-jira/internal/assert"
+	"github.com/infrashift/gojira/internal/assert"
 )
 
 const (

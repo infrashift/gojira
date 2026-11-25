@@ -10,4 +10,5 @@ allowlist: fingerprints: {
 	"whac1:97d46db875ac0515a9d96ad78adc112ce16fa5ee3ea281e5e0bff4df84e03d76": "Go struct field assignment AuthMode: config.AuthBasic in unit tests"
 	"whac1:fe03047c56c761cc6de6c785d1415969b4460fff2bef8f997206c0ef24666000": "Unit test fixture using synthetic token string in internal/mcpserver/server_test.go"
 	"whac1:033d9a35c8c8bcbb5210ad32517df8c2e58182cfa4a45a20186c0dea752693d8": "Shell command substitution reading local token file path in scripts/uat.sh"
+	"whac1:1cf58a8f439f3c27e9fd16a42fe048962c2e92f933ab89b6944dc3650a870339": "AWS documentation example key ID (not a credential) in the TUI UAT page of commit fcc34bc; the page no longer holds it"
 }

@@ -8,8 +8,9 @@ tags:
   - "markdown"
   - "adf"
 x-okfw-created: "2026-11-25T01:42:40-06:00"
-x-okfw-timestamp: "2026-11-25T01:42:40-06:00"
+x-okfw-timestamp: "2026-11-25T04:18:32-06:00"
 description: "Author ticket bodies in Markdown inside CUE schemas and convert them to ADF v1 or Wiki Markup."
+status: "stable"
 ---
 
 # ADR-0003: CUElang templates and Markdown to ADF conversion
@@ -25,7 +26,7 @@ Jira Cloud REST API v3 rejects raw Markdown strings and requires ADF v1 JSON. Ji
 ## Decision
 
 - Define `#Epic`, `#UserStory`, `#Task`, and `#Comment` schemas in CUE under `internal/templates/schemas/`.
-- Allow local CUE overrides under `$XDG_CONFIG_HOME/mcp-jira/templates/`.
+- Allow local CUE overrides under `$XDG_CONFIG_HOME/gojira/templates/`.
 - Evaluate concrete template values with `cuelang.org/go` to produce canonical Markdown and structured Jira fields.
 - Convert Markdown to ADF v1 JSON for REST API v3 and to Wiki Markup for REST API v2 inside `internal/markup`.
 - Convert ADF v1 and Wiki Markup back to Markdown when the client reads tickets and comments.

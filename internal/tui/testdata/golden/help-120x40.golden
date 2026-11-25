@@ -1,0 +1,40 @@
+ gojira · Ada Lovelace · ENG · Sprint 7                                                                      tokyonight
+ 1 My Work (2)  2 Sprint (2)  3 Backlog (2)  4 Epics (1)  5 Search
+
+
+
+
+
+
+
+
+
+                  ╭─────────────────────────────────────────────────────────────────────────────────╮
+                  │                                                                                 │
+                  │  Keys                                                                           │
+                  │                                                                                 │
+                  │  ↑/k       up               f filter           n new            y copy          │
+                  │  ↓/j       down             F clear filter     e edit           o browser       │
+                  │  g         top              / find             c comment        b switch board  │
+                  │  G         bottom           : JQL              s status         T themes        │
+                  │  enter     open             S saved queries    a assign         t next theme    │
+                  │  L         load more        r refresh          m assign me      ? help          │
+                  │  1-5       views                               p sprint         q quit          │
+                  │  tab       next view                           P parent epic                    │
+                  │  shift+tab previous view                       w log work                       │
+                  │                                                D delete                         │
+                  │                                                                                 │
+                  │  any key closes                                                                 │
+                  │                                                                                 │
+                  ╰─────────────────────────────────────────────────────────────────────────────────╯
+
+
+
+
+
+
+
+
+
+ synced 0s ago
+enter open • n new • e edit • c comment • s status • f filter • / find • ? help • q quit

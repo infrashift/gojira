@@ -6,17 +6,21 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/infrashift/mcp-jira/internal/assert"
+	"github.com/infrashift/gojira/internal/assert"
 )
 
 // Limits that bound iterative parse and render loops.
 const (
-	maxLines      = 8192
-	maxLineChars  = 16384
-	maxNodes      = 16384
-	maxTableCols  = 64
-	adfDocVersion = 1
-	adfDocType    = "doc"
+	maxLines       = 8192
+	maxLineChars   = 16384
+	maxNodes       = 16384
+	maxTableCols   = 64
+	maxListDepth   = 4
+	maxRenderDepth = 32
+	maxMarks       = 16
+	maxLossy       = 64
+	adfDocVersion  = 1
+	adfDocType     = "doc"
 )
 
 // Error is an immutable sentinel error for markup failures.
@@ -70,7 +74,7 @@ func NewDocument(blocks []Node) Document {
 
 // TextNode builds an inline ADF text node with optional marks.
 func TextNode(text string, marks ...Mark) Node {
-	assert.That(len(marks) <= 16, "inline mark count must stay bounded")
+	assert.That(len(marks) <= maxMarks, "inline mark count must stay bounded")
 	n := Node{Type: "text", Text: text}
 	if len(marks) > 0 {
 		n.Marks = marks
@@ -80,19 +84,17 @@ func TextNode(text string, marks ...Mark) Node {
 }
 
 // Paragraph builds an ADF paragraph node from inline nodes.
+// The paragraph keeps no empty text nodes. An empty paragraph has no content.
 func Paragraph(inlines []Node) Node {
-	assert.That(len(inlines) <= maxNodes, "paragraph inline count must stay bounded")
-	if len(inlines) == 0 {
-		inlines = []Node{TextNode("")}
-	}
-	n := Node{Type: "paragraph", Content: inlines}
+	assert.That(maxNodes > 0, "maxNodes must stay positive")
+	n := Node{Type: "paragraph", Content: compactInlines(inlines)}
 	assert.That(n.Type == "paragraph", "paragraph type must equal paragraph")
 	return n
 }
 
 // Heading builds an ADF heading node with level clamped to 1..6.
 func Heading(level int, inlines []Node) Node {
-	assert.That(len(inlines) <= maxNodes, "heading inline count must stay bounded")
+	assert.That(maxNodes > 0, "maxNodes must stay positive")
 	if level < 1 {
 		level = 1
 	}
@@ -102,10 +104,30 @@ func Heading(level int, inlines []Node) Node {
 	n := Node{
 		Type:    "heading",
 		Attrs:   map[string]any{"level": level},
-		Content: inlines,
+		Content: compactInlines(inlines),
 	}
 	assert.That(level >= 1 && level <= 6, "heading level must stay within 1..6")
 	return n
+}
+
+// compactInlines removes text nodes that have no text.
+func compactInlines(inlines []Node) []Node {
+	assert.That(maxNodes > 0, "maxNodes must stay positive")
+	if len(inlines) == 0 {
+		return nil
+	}
+	out := make([]Node, 0, len(inlines))
+	for _, n := range inlines {
+		if n.Type == "text" && n.Text == "" {
+			continue
+		}
+		out = append(out, n)
+	}
+	assert.That(len(out) <= len(inlines), "compacted inlines must not grow")
+	if len(out) == 0 {
+		return nil
+	}
+	return out
 }
 
 // DecodeADF decodes JSON bytes into an ADF Document and verifies its envelope.

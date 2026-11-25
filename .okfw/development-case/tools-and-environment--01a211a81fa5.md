@@ -7,14 +7,15 @@ tags:
   - "tools"
   - "environment"
 x-okfw-created: "2026-11-25T01:42:40-06:00"
-x-okfw-timestamp: "2026-11-25T01:42:40-06:00"
+x-okfw-timestamp: "2026-11-25T04:18:32-06:00"
 description: "Lists required Development tools, pinned versions in tools.lock, and run rules."
+status: "stable"
 ---
 
 # Tools and environment
 
 
-`mcp-jira` pins its build and check toolchain in `tools.lock` and `go.mod`. `scripts/check-tools.sh` compares local binaries against those pins on every `verify` run.
+`gojira` pins its build and check toolchain in `tools.lock` and `go.mod`. `scripts/check-tools.sh` compares local binaries against those pins on every `verify` run. Each pin is a release. `tools.lock` also holds the SHA-256 of each Linux amd64 release file. `make tools-install` runs `scripts/install-tools.sh`, which downloads the release files, checks each SHA-256, and installs the binaries in `~/.local/bin`. The CI workflow `.github/workflows/ci.yml` installs the tools the same way and runs `make verify`.
 
 ## Mandatory tools
 
@@ -23,13 +24,13 @@ description: "Lists required Development tools, pinned versions in tools.lock, a
 | `go` | `~/.quvr/go/1.26.11/bin/go` | `go1.26.11` | Build, test with `-race`, `gofmt`, `go vet` |
 | `staticcheck` | `go tool staticcheck` | `v0.8.2` | Go static analysis via `go.mod` tool directive |
 | `golangci-lint` | `~/.local/bin/golangci-lint` | `2.15.0` | Multi-linter Go suite via `.golangci.yml` |
-| `semscope` | `~/.local/bin/semscope` | `74e703e` | NASA Power of 10 verification on Go code |
-| `lexiscope` | `~/.local/bin/lexiscope` | `c8963c9` | ASD-STE100 verification on Markdown and comments |
-| `okfw` | `~/.local/bin/okfw` | `v2026.11.5` | OKF wiki management, validation, and MCP server |
-| `zmake` | `~/.local/bin/zmake` | `9d2f91b` | Primary task runner reading `ZMakefile` |
+| `semscope` | `~/.local/bin/semscope` | `v0.1.0` (`ea8cccc`) | NASA Power of 10 verification on Go code |
+| `lexiscope` | `~/.local/bin/lexiscope` | `v0.1.0` (`86bae22`) | ASD-STE100 verification on Markdown and comments |
+| `okfw` | `~/.local/bin/okfw` | `v2026.11.6` | OKF wiki management, validation, and MCP server |
+| `zmake` | `~/.local/bin/zmake` | `v0.2.0` (`d81e719`) | Primary task runner reading `ZMakefile` |
 | `make` | `/usr/bin/make` | system | GNU Make runner reading `Makefile` |
 | `shellcheck` | `~/.local/bin/shellcheck` | `v0.11.0` | Static analysis of `scripts/*.sh` |
-| `whac` (`whac-a-leak`) | `~/.local/bin/whac` | `7a5673d` | Standard secrets scanner for work tree and Git history |
+| `whac` (`whac-a-leak`) | `~/.local/bin/whac` | `v0.2.0` (`f327201`) | Standard secrets scanner for work tree and Git history |
 
 ## Environment rules
 

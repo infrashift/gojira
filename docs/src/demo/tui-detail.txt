@@ -1,0 +1,24 @@
+ gojira · Ada Lovelace · OPS · Sprint 12                             tokyonight
+ 1 My Work (2)  2 Sprint (5)  3 Backlog (2)  4 Epics (2)  5 Search  ◂ OPS-41
+OPS-41  Page the on-call engineer when a backup fails    0%
+ ▣ Story   In Progress  ↑ High @…
+
+Description
+───────────
+As the on-call engineer, I want a page when a backup fails, so that I can
+start a restore check.
+
+## Acceptance criteria
+
+[✓] A failed backup sends one page
+[ ] The page links to the runbook
+
+Child issues (1)
+────────────────
+↳ OPS-45      To Do Add the pager webhook
+
+Comments (2)
+────────────
+ Grace · 3h ago
+ synced 0s ago
+esc back • e edit • c comment • ] next comment • E edit comment • s status …

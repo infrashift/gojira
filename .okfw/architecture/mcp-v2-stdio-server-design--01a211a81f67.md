@@ -7,14 +7,15 @@ tags:
   - "mcp"
   - "stdio"
 x-okfw-created: "2026-11-25T01:42:40-06:00"
-x-okfw-timestamp: "2026-11-25T01:42:40-06:00"
-description: "How mcp-jira serves stateless MCP 2026-07-28 tools, resources, and prompts over stdio."
+x-okfw-timestamp: "2026-11-25T04:18:32-06:00"
+description: "How gojira serves stateless MCP 2026-07-28 tools, resources, and prompts over stdio."
+status: "stable"
 ---
 
 # MCP v2 stdio server design
 
 
-`mcp-jira mcp` runs a local stdio server that conforms to the Model Context Protocol v2 (`2026-07-28`) standard. See [ADR-0005](/decisions/adr-0005-mcp-v2-stdio-server-with-read-only-guard--01a211a81f88.md).
+`gojira mcp` runs a local stdio server that conforms to the Model Context Protocol v2 (`2026-07-28`) standard. See [ADR-0005](/decisions/adr-0005-mcp-v2-stdio-server-with-read-only-guard--01a211a81f88.md).
 
 ## Transport and framing
 
@@ -26,9 +27,9 @@ description: "How mcp-jira serves stateless MCP 2026-07-28 tools, resources, and
 ## Capabilities
 
 - **Tools:** Search JQL, read issues, read boards, sprints, and epics, render CUE templates, and mutate Jira when write tools stay active.
-- **Resources:** Expose `jira://issue/{key}`, `jira://project/{key}`, `jira://sprint/{id}`, and `jira://templates/{name}` as Markdown or CUE text.
+- **Resources:** Expose `jira://issue/{key}`, `jira://project/{key}`, `jira://sprint/{id}`, and `jira://templates/{name}` as Markdown, JSON (projects), or CUE text. See [MCP tools, resources, and prompts](/guides/mcp-tools-resources-and-prompts--01a21241708c.md).
 - **Prompts:** Guide authors to draft Epics, User Stories, Tasks, sprint standup summaries, and backlog triage.
 
 ## Read-only guard
 
-The `--read-only` flag on `mcp-jira mcp` omits every write tool from discovery and dispatch. See [Run agents over MCP v2](/use-cases/agent-automation-over-mcp-v2--01a211a8201d.md).
+The `--read-only` flag on `gojira mcp` omits every write tool from discovery and dispatch. See [Run agents over MCP v2](/use-cases/agent-automation-over-mcp-v2--01a211a8201d.md).

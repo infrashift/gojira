@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/infrashift/mcp-jira/internal/config"
-	"github.com/infrashift/mcp-jira/internal/markup"
+	"github.com/infrashift/gojira/internal/config"
+	"github.com/infrashift/gojira/internal/markup"
 )
 
 func TestCloudV3ClientIssuesSearchAndAgile(t *testing.T) {

@@ -1,0 +1,236 @@
+---
+title: Terminal Interface
+description: Read, filter, create and edit Jira issues in the gojira terminal interface.
+---
+
+import sprint from '../../../../demo/tui-sprint.txt?raw';
+import detail from '../../../../demo/tui-detail.txt?raw';
+import epics from '../../../../demo/tui-epics.txt?raw';
+import resolve from '../../../../demo/tui-resolve.txt?raw';
+import boards from '../../../../demo/tui-boards.txt?raw';
+
+The terminal interface (TUI) shows the Jira work of a team in five tabs. It
+uses the default project and the default board of the active profile. See
+[Configuration](../../reference/configuration/).
+
+```sh
+gojira tui
+gojira tui --read-only
+gojira --profile work --theme kanagawa tui
+```
+
+The screens on this page come from the test suite. A test drives the TUI with
+sample data and keeps the text of each screen. `make docs-demo` writes the
+files again.
+
+## Layout
+
+The screen has five rows:
+
+1. The header shows the user, the project, the sprint and the theme.
+2. The tab row shows the five tabs and the number of issues in each tab.
+3. The body shows a list, an issue screen or an overlay.
+4. The status bar shows the time of the last sync and the messages.
+5. The help line shows the keys for the current screen.
+
+Press `?` to see all keys. The [TUI keys](../../reference/tui-keys/) page
+has the full table.
+
+<pre class="tui">{sprint}</pre>
+
+## Tabs
+
+Press `1` to `5`, or `tab` and `shift+tab`, to change the tab.
+
+| Key | Tab | Content |
+|---|---|---|
+| `1` | My Work | Open issues of the current user, in all projects |
+| `2` | Sprint | Issues in the open sprints of the project, with the sprint goal and the points |
+| `3` | Backlog | Open issues of the project with no sprint. Epics are not in this tab. |
+| `4` | Epics | Epics of the project, with a progress bar for each epic |
+| `5` | Search | The result of a JQL query or a preset |
+
+<pre class="tui">{epics}</pre>
+
+The TUI loads one page of issues at a time. Press `L` to load the next page.
+The TUI also loads the next page when the cursor gets to the last row.
+
+Press `r` to read the lists again. Set `[tui] refresh_seconds` in
+`config.toml` to read them again at an interval.
+
+## Issue screen
+
+Press `enter` on a row to open the issue screen. The screen shows the
+metadata, the description, the child issues and the comments. Glamour renders
+the Markdown with the colors of the theme.
+
+<pre class="tui">{detail}</pre>
+
+* Press `]` and `[` to select the next or the previous comment.
+* Press `enter` to open the parent, a child or a linked issue.
+* Press `esc` to go back. The TUI keeps a stack of up to 8 issue screens.
+* Press `y` to copy the key, the URL, a branch name, a Markdown link or the
+  full issue as Markdown.
+* Press `o` to open the issue in the browser.
+
+### Read an issue in glow
+
+Press `v` to read the issue in [glow](https://github.com/charmbracelet/glow).
+The TUI writes the issue as Markdown to a private file and starts `glow -p`.
+Quit glow to go back to the TUI. When `glow` is not on the `PATH`, the status
+bar shows a message.
+
+## Filters and search
+
+| Key | Action |
+|---|---|
+| `f` | Open the filter menu: assignee, status, sprint, type or text |
+| `F` | Remove all filters |
+| `/` | Find text in the rows of the current tab |
+| `:` | Search with JQL in the Search tab |
+| `S` | Run a preset or a saved Jira filter |
+
+The presets are `my-sprint`, `assigned`, `unassigned`, `review`, `blocked`
+and `recent`. The CLI has the same presets: `gojira search --preset review`.
+
+A filter goes on top of the base query of the tab. A chip in the tab shows
+each filter that is active.
+
+## Create an issue
+
+1. Press `n`.
+2. Select a template, such as "Story from template story", or a blank form.
+3. Fill in the fields. Press `tab` to go to the next field.
+4. Press `ctrl+s` to save the form.
+5. Read the preview. It shows the Markdown and the result of the content
+   checks.
+6. Press `enter` to write the issue to Jira.
+
+When an epic is open, or when you select an epic in the Epics tab, the new
+issue gets that epic as its parent.
+
+The form comes from the CUE template. Each field has a label, a widget and a
+help text. A CUE error shows next to its field. See
+[CUE Ticket Templates](../templates/).
+
+### Form keys
+
+| Key | Action |
+|---|---|
+| `tab`, `shift+tab` | Go to the next or the previous field |
+| `ctrl+e` | Edit the field in `$VISUAL` or `$EDITOR` |
+| `ctrl+p` | Show a Markdown preview of the field |
+| `ctrl+s` | Save the form |
+| `esc` | Close the form. A form with changes asks for a second `esc`. |
+
+### Preview keys
+
+| Key | Action |
+|---|---|
+| `enter` | Write to Jira |
+| `e` | Go back to the form |
+| `esc` | Stop. The TUI does not write to Jira. |
+
+## Edit an issue
+
+Press `e` on a row or on the issue screen. The edit form has these fields:
+
+* Summary and description (Markdown)
+* Priority and assignee
+* Parent epic and sprint
+* Story points, labels and due date
+
+Only the fields that you change go to Jira.
+
+Some Jira content has no Markdown form. When a description holds this
+content, the form shows a warning. A save of the description replaces that
+content.
+
+Other write keys:
+
+| Key | Action |
+|---|---|
+| `a`, `m` | Assign the issue to a user, or to the current user |
+| `p` | Move the issue to a sprint or to the backlog |
+| `P` | Set the parent epic |
+| `w` | Log work |
+| `D` | Delete the issue. Type the issue key to confirm. |
+
+## Comments
+
+1. Press `c`.
+2. Select plain Markdown or the `comment` template.
+3. Write the comment. Press `ctrl+s`.
+4. Read the preview. Press `enter` to write the comment.
+
+On the issue screen, press `]` to select a comment. Then press `E` to edit it
+or `x` to delete it.
+
+## Transitions and the resolution form
+
+Press `s` to change the status. The chooser shows the target status of each
+transition. A hint shows when a transition has a resolution field:
+
+* "asks for a resolution" marks a transition with a required resolution.
+* "resolution" marks a transition with an optional resolution.
+
+A transition with no resolution field moves the issue at once. A transition
+with a resolution field opens a form. The form shows the resolution values
+from Jira, such as `Fixed` and `Won't Do`, and an optional comment.
+
+<pre class="tui">{resolve}</pre>
+
+1. Select a resolution. Type to filter the values.
+2. Write a comment if necessary.
+3. Press `ctrl+s`.
+
+A required resolution must have a value before the save. The service runs the
+content checks on the comment. A secret in the comment blocks the transition.
+
+## Switch the board
+
+Press `b` to show the boards that you can see. Each row shows the project key,
+the board ID and the board type.
+
+<pre class="tui">{boards}</pre>
+
+1. Type to filter the list.
+2. Press `enter` on a board.
+
+The TUI uses the new board and its project until you quit. The config file
+does not change. The TUI removes all filters, because a filter can name the
+epics and the statuses of the old project. The header shows the new project.
+
+## Mouse
+
+The TUI reads the mouse by default.
+
+| Action | Result |
+| --- | --- |
+| Click a tab | Show that tab. The issue screens close. |
+| Click a row | Select the issue. |
+| Click the selected row | Open the issue, as `enter` does. |
+| Click a child issue on an issue screen | Open the child issue. |
+| Click an item in a chooser | Pick the item, as `enter` does. |
+| Turn the wheel | Move the row cursor, scroll the issue screen, or move the cursor of a chooser or the theme picker. |
+
+While the TUI reads the mouse, most terminals select text only with Shift and a drag. To give the mouse back to the terminal, start the TUI with `gojira tui --no-mouse`. Or set `mouse = false` in the `[tui]` table of `config.toml`.
+
+## Themes
+
+Press `T` to open the theme picker. Press `t` to show the next theme and save
+it. See [Themes](../themes/).
+
+## Read-only mode
+
+Start the TUI with `gojira tui --read-only`. The header shows `READ-ONLY`.
+The TUI turns off every write key and removes the write keys from the help
+line. The `b` key, the filters, the theme keys and glow continue to work,
+because they do not write to Jira.
+
+## Content checks
+
+Each write from the TUI goes through the service layer. The service runs whac
+and lexiscope before it calls Jira. A secret finding blocks the write. The
+TUI then shows a box with the rule, the line and a masked value. Remove the
+secret and save again. See [Content Checks](../content-checks/).

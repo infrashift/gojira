@@ -5,25 +5,25 @@ import "strings"
 #Priority: "Highest" | "High" | "Medium" | "Low" | "Lowest"
 
 #Milestone: {
-	name:         string & strings.MinRunes(1)
-	target_date?: string
-	criteria:     string & strings.MinRunes(1)
+	name:         string & strings.MinRunes(1) @form(label="Name", widget=line, help="Short name of the milestone.")
+	target_date?: string                       @form(label="Target date", widget=line, help="Target date in YYYY-MM-DD format.")
+	criteria:     string & strings.MinRunes(1) @form(label="Exit criteria", widget=area, help="Conditions that close the milestone.")
 }
 
 #Epic: {
 	issue_type:          "Epic"
-	project:             string & =~"^[A-Z][A-Z0-9_]{1,15}$"
-	summary:             string & strings.MinRunes(1) & strings.MaxRunes(255)
-	business_goal:       string & strings.MinRunes(1)
-	problem_statement:   string & strings.MinRunes(1)
-	in_scope:            [string & strings.MinRunes(1), ...string & strings.MinRunes(1)]
-	out_of_scope:        [...string] | *[]
-	milestones:          [...#Milestone] | *[]
-	acceptance_criteria: [string & strings.MinRunes(1), ...string & strings.MinRunes(1)]
-	dependencies:        [...string] | *[]
-	labels:              [...string] | *[]
-	priority:            #Priority | *"Medium"
-	markdown_notes:      string | *""
+	project:             string & =~"^[A-Z][A-Z0-9_]{1,15}$"                         @form(label="Project", widget=line, help="Jira project key, for example ENG.")
+	summary:             string & strings.MinRunes(1) & strings.MaxRunes(255)         @form(label="Summary", widget=line, help="One-line title of the epic.")
+	business_goal:       string & strings.MinRunes(1)                                 @form(label="Business goal", widget=area, help="The business result that the epic gives.")
+	problem_statement:   string & strings.MinRunes(1)                                 @form(label="Problem statement", widget=area, help="The problem that the epic solves.")
+	in_scope:            [string & strings.MinRunes(1), ...string & strings.MinRunes(1)] @form(label="In scope", help="Work that the epic includes. Add one item or more.")
+	out_of_scope:        [...string] | *[]                                            @form(label="Out of scope", help="Work that the epic does not include.")
+	milestones:          [...#Milestone] | *[]                                        @form(label="Milestones", help="Checkpoints with a target date and exit criteria.")
+	acceptance_criteria: [string & strings.MinRunes(1), ...string & strings.MinRunes(1)] @form(label="Acceptance criteria", help="Conditions that must be true to close the epic. Add one item or more.")
+	dependencies:        [...string] | *[]                                            @form(label="Dependencies", help="Issues, teams, or systems that the epic needs.")
+	labels:              [...string] | *[]                                            @form(label="Labels", help="Jira labels to add to the issue.")
+	priority:            #Priority | *"Medium"                                        @form(label="Priority", help="Jira priority of the issue.")
+	markdown_notes:      string | *""                                                 @form(label="Notes", widget=area, help="More notes in Markdown.")
 
 	_inScopeLines: strings.Join([for s in in_scope {"- \(s)"}], "\n")
 	_outScopeLines: strings.Join([for s in out_of_scope {"- \(s)"}], "\n")

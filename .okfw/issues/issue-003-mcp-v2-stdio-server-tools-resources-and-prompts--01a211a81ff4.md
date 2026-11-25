@@ -8,14 +8,15 @@ tags:
   - "mcp"
   - "stdio"
 x-okfw-created: "2026-11-25T01:42:40-06:00"
-x-okfw-timestamp: "2026-11-25T01:42:40-06:00"
+x-okfw-timestamp: "2026-11-25T04:18:32-06:00"
 description: "Serve Jira operations over MCP 2026-07-28 stdio with read-only mode support."
+status: "stable"
 ---
 
 # ISSUE-003: MCP v2 stdio server tools, resources, and prompts
 
 
-**Status:** Open
+**State:** Done. Commit 87b9717 shipped the first version.
 
 ## Scope
 

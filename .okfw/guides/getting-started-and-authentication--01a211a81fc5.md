@@ -7,14 +7,15 @@ tags:
   - "auth"
   - "setup"
 x-okfw-created: "2026-11-25T01:42:40-06:00"
-x-okfw-timestamp: "2026-11-25T01:42:40-06:00"
-description: "Configure Jira Cloud API tokens or Jira Server PAT credentials for mcp-jira."
+x-okfw-timestamp: "2026-11-25T04:20:20-06:00"
+description: "Configure Jira Cloud API tokens or Jira Server PAT credentials for gojira."
+status: "stable"
 ---
 
 # Start and sign in
 
 
-`mcp-jira` reads settings from environment variables and `$XDG_CONFIG_HOME/mcp-jira/config.toml`. Environment variables override file values.
+`gojira` reads settings from environment variables and `$XDG_CONFIG_HOME/gojira/config.toml`. Environment variables override file values.
 
 ## Jira Cloud setup (REST API v3)
 
@@ -22,7 +23,7 @@ description: "Configure Jira Cloud API tokens or Jira Server PAT credentials for
 2. Export `JIRA_BASE_URL` with the tenant URL, such as `https://example.atlassian.net`.
 3. Export `JIRA_EMAIL` with the Atlassian account email address.
 4. Export `JIRA_API_TOKEN` with the API token value.
-5. Run `mcp-jira config test` to verify authentication against `/rest/api/3/myself`.
+5. Run `gojira config test` to verify authentication against `/rest/api/3/myself`.
 
 ## Jira Server or Data Center setup (REST API v2)
 
@@ -31,6 +32,16 @@ description: "Configure Jira Cloud API tokens or Jira Server PAT credentials for
 3. Export `JIRA_AUTH_MODE=pat`.
 4. Export `JIRA_API_VERSION=2`.
 5. Export `JIRA_PAT` with the PAT value.
-6. Run `mcp-jira config test` to verify authentication against `/rest/api/2/myself`.
+6. Run `gojira config test` to verify authentication against `/rest/api/2/myself`.
 
 See [Set up and rotate tokens](/runbooks/credential-setup-and-token-rotation--01a211a8202a.md).
+
+
+## Project, board, and profile
+
+- Set `JIRA_PROJECT` or `default_project` for the views, the create forms, and the templates.
+- Set `JIRA_BOARD_ID` or `default_board_id` for sprints. With no value, gojira uses the first board of the project.
+- Set `JIRA_PROFILE` or `active_profile` to select a profile.
+- Set `JIRA_DEPLOYMENT` to `cloud` or `server` when the site uses a custom domain with REST v2.
+
+See [Configuration reference](/guides/configuration-reference--01a21237f081.md) for every key and variable.

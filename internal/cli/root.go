@@ -1,4 +1,4 @@
-// Package cli builds the Cobra command tree for mcp-jira across Jira REST
+// Package cli builds the Cobra command tree for gojira across Jira REST
 // resource groups, CUE templates, the TUI, and the MCP v2 stdio server.
 package cli
 
@@ -8,20 +8,23 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"strings"
 	"text/tabwriter"
 
 	"github.com/spf13/cobra"
 
-	"github.com/infrashift/mcp-jira/internal/assert"
-	"github.com/infrashift/mcp-jira/internal/config"
-	"github.com/infrashift/mcp-jira/internal/jira"
-	"github.com/infrashift/mcp-jira/internal/sanitize"
-	"github.com/infrashift/mcp-jira/internal/templates"
+	"github.com/infrashift/gojira/internal/assert"
+	"github.com/infrashift/gojira/internal/config"
+	"github.com/infrashift/gojira/internal/jira"
+	"github.com/infrashift/gojira/internal/sanitize"
+	"github.com/infrashift/gojira/internal/service"
+	"github.com/infrashift/gojira/internal/templates"
+	"github.com/infrashift/gojira/internal/version"
 )
 
-// Version identifies the mcp-jira binary build.
-const Version = "0.1.0"
+// Version identifies the gojira binary build.
+const Version = version.Version
 
 // Error is an immutable sentinel error for CLI checks.
 type Error string
@@ -35,14 +38,33 @@ func (e Error) Error() string {
 
 const errCLI Error = "cli: command error"
 
-// TUIRunner starts the interactive Bubble Tea v2 terminal interface.
-type TUIRunner interface {
-	Run(ctx context.Context, client *jira.Client, eng *templates.Engine, resolved config.Resolved, paths config.Paths) error
+// Input limits for flags and files that users and agents give.
+const (
+	maxPresetName = 64
+	maxQueryPairs = 256
+	maxBodyBytes  = 1 << 20
+	maxPathBytes  = 4096
+)
+
+// TUIRequest holds what the TUI needs to start.
+type TUIRequest struct {
+	Client    *jira.Client
+	Templates *templates.Engine
+	Resolved  config.Resolved
+	Paths     config.Paths
+	ThemeFlag string
+	ReadOnly  bool
+	NoMouse   bool
 }
 
-// MCPRunner starts the MCP v2 stdio server.
+// TUIRunner starts the interactive Bubble Tea v2 terminal interface.
+type TUIRunner interface {
+	Run(ctx context.Context, req TUIRequest) error
+}
+
+// MCPRunner starts the MCP v2 stdio server on a shared service.
 type MCPRunner interface {
-	Run(ctx context.Context, client *jira.Client, eng *templates.Engine, readOnly bool) error
+	Run(ctx context.Context, svc *service.Service, readOnly bool) error
 }
 
 // App holds global flags, IO streams, and optional TUI and MCP runners.
@@ -53,6 +75,9 @@ type App struct {
 	Env    config.EnvReader
 	TUI    TUIRunner
 	MCP    MCPRunner
+	// Checker replaces the whac and lexiscope checker when it is not nil.
+	// Tests use it to block content without the external tools.
+	Checker service.Checker
 
 	Profile    string
 	BaseURL    string
@@ -79,7 +104,7 @@ func NewRootCommand(app *App) *cobra.Command {
 		app.Stdin = os.Stdin
 	}
 	root := &cobra.Command{
-		Use:           "mcp-jira",
+		Use:           "gojira",
 		Short:         "Atlassian Jira CLI, terminal interface, CUE templates, and MCP v2 server",
 		SilenceUsage:  true,
 		SilenceErrors: true,
@@ -89,8 +114,11 @@ func NewRootCommand(app *App) *cobra.Command {
 	root.SetOut(app.Stdout)
 	root.SetErr(app.Stderr)
 	bindGlobalFlags(root, app)
+	root.PersistentPreRunE = func(cmd *cobra.Command, _ []string) error {
+		return app.checkOutput(cmd)
+	}
 	registerSubcommands(root, app)
-	assert.That(root.Use == "mcp-jira", "root command use must equal mcp-jira")
+	assert.That(root.Use == "gojira", "root command use must equal gojira")
 	return root
 }
 
@@ -100,7 +128,7 @@ func bindGlobalFlags(root *cobra.Command, app *App) {
 	pf.StringVar(&app.Profile, "profile", "", "Named Jira profile from config.toml")
 	pf.StringVar(&app.BaseURL, "base-url", "", "Override Jira base URL")
 	pf.StringVar(&app.APIVersion, "api-version", "", "Override Jira REST API version (3 or 2)")
-	pf.StringVarP(&app.Output, "output", "o", "table", "Output format: table, json, or markdown")
+	pf.StringVarP(&app.Output, "output", "o", outTable, "Output format: table, json, markdown, sarif (checks), or jsonschema (template schema)")
 	pf.StringVar(&app.Theme, "theme", "", "TUI theme name")
 	pf.BoolVar(&app.NoColor, "no-color", false, "Force monochrome output")
 	pf.StringVar(&app.ConfigPath, "config", "", "Path to config.toml")
@@ -118,6 +146,7 @@ func registerSubcommands(root *cobra.Command, app *App) {
 		newWorklogCmd(app),
 		newAttachmentCmd(app),
 		newSearchCmd(app),
+		newCheckCmd(app),
 		newProjectCmd(app),
 		newUserCmd(app),
 		newBoardCmd(app),
@@ -127,7 +156,7 @@ func registerSubcommands(root *cobra.Command, app *App) {
 		newTUICmd(app),
 		newMCPCmd(app),
 	)
-	assert.That(len(root.Commands()) >= 16, "root must register all command groups")
+	assert.That(len(root.Commands()) >= 17, "root must register all command groups")
 }
 
 func (a *App) resolveConfig() (config.Resolved, config.Paths, error) {
@@ -150,9 +179,6 @@ func (a *App) resolveConfig() (config.Resolved, config.Paths, error) {
 	if strings.TrimSpace(a.APIVersion) != "" {
 		res.APIVersion = strings.TrimSpace(a.APIVersion)
 	}
-	if strings.TrimSpace(a.Theme) != "" {
-		res.Theme = strings.TrimSpace(a.Theme)
-	}
 	if a.NoColor {
 		res.NoColor = true
 	}
@@ -164,13 +190,13 @@ func (a *App) resolvePaths() (config.Paths, error) {
 	assert.That(a != nil, "app must not be nil")
 	if strings.TrimSpace(a.ConfigPath) != "" {
 		clean := strings.TrimSpace(a.ConfigPath)
-		dir := strings.TrimSuffix(clean, "/"+config.FileName)
+		dir := filepath.Dir(clean)
 		assert.That(clean != "", "explicit config path must not be empty")
 		return config.Paths{
 			Dir:       dir,
 			File:      clean,
-			Themes:    dir + "/" + config.ThemeDir,
-			Templates: dir + "/" + config.TemplateDir,
+			Themes:    filepath.Join(dir, config.ThemeDir),
+			Templates: filepath.Join(dir, config.TemplateDir),
 		}, nil
 	}
 	paths, err := config.DefaultPaths()
@@ -203,6 +229,42 @@ func (a *App) templateEngine() (*templates.Engine, error) {
 	return eng, err
 }
 
+// service builds the shared service with the client, the template engine,
+// and the content checker. Checks is "", "default", "warn", or "off".
+func (a *App) service(checks string) (*service.Service, config.Resolved, config.Paths, error) {
+	assert.That(a != nil, "app must not be nil")
+	client, res, paths, err := a.jiraClient()
+	if err != nil {
+		return nil, res, paths, err
+	}
+	eng, err := templates.New(paths.Templates)
+	if err != nil {
+		return nil, res, paths, err
+	}
+	chk, err := a.checker(res, checks)
+	if err != nil {
+		return nil, res, paths, err
+	}
+	svc, err := service.New(service.Options{Client: client, Resolved: res, Templates: eng, Checker: chk})
+	assert.That(err != nil || svc != nil, "service must be set without an error")
+	return svc, res, paths, err
+}
+
+// checker builds the content checker. It checks the override even when
+// App.Checker replaces the checker.
+func (a *App) checker(res config.Resolved, checks string) (service.Checker, error) {
+	assert.That(a != nil, "app must not be nil")
+	built, err := service.NewChecker(res.Checks, checks)
+	if err != nil {
+		return nil, err
+	}
+	assert.That(built != nil, "a checker must be built without an error")
+	if a.Checker != nil {
+		return a.Checker, nil
+	}
+	return built, nil
+}
+
 func (a *App) writeJSON(v any) error {
 	assert.That(a != nil && a.Stdout != nil, "app and stdout must not be nil")
 	data, err := json.MarshalIndent(v, "", "  ")
@@ -217,7 +279,13 @@ func (a *App) writeJSON(v any) error {
 func (a *App) writeTable(headers []string, rows [][]string) error {
 	assert.That(a != nil && a.Stdout != nil, "app and stdout must not be nil")
 	assert.That(len(headers) > 0, "table headers must not be empty")
-	tw := tabwriter.NewWriter(a.Stdout, 0, 2, 2, ' ', 0)
+	return a.writeTableTo(a.Stdout, headers, rows)
+}
+
+func (a *App) writeTableTo(w io.Writer, headers []string, rows [][]string) error {
+	assert.That(a != nil && w != nil, "app and writer must not be nil")
+	assert.That(len(headers) > 0, "table headers must not be empty")
+	tw := tabwriter.NewWriter(w, 0, 2, 2, ' ', 0)
 	if _, err := fmt.Fprintln(tw, strings.Join(headers, "\t")); err != nil {
 		return err
 	}

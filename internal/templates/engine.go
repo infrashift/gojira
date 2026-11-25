@@ -11,14 +11,15 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"sync"
 
 	"cuelang.org/go/cue"
 	"cuelang.org/go/cue/cuecontext"
 	cueerrors "cuelang.org/go/cue/errors"
 	cueyaml "cuelang.org/go/encoding/yaml"
 
-	"github.com/infrashift/mcp-jira/internal/assert"
-	"github.com/infrashift/mcp-jira/internal/markup"
+	"github.com/infrashift/gojira/internal/assert"
+	"github.com/infrashift/gojira/internal/markup"
 )
 
 // Limits for user-defined template files.
@@ -45,10 +46,13 @@ const (
 )
 
 // Info describes one available CUE template.
+// Kind and IssueType stay empty when the schema of the template is not valid.
 type Info struct {
 	Name       string `json:"name"`
 	Definition string `json:"definition"`
 	Source     string `json:"source"`
+	Kind       string `json:"kind,omitempty"`
+	IssueType  string `json:"issue_type,omitempty"`
 }
 
 // Rendered holds the checked fields and compiled markup outputs of one template.
@@ -73,8 +77,13 @@ type entry struct {
 }
 
 // Engine holds built-in and user-loaded CUE templates.
+// The Engine compiles each template one time and keeps the result.
+// A mutex serializes all CUE operations, so an Engine is safe for concurrent use.
 type Engine struct {
 	items map[string]entry
+	mu    sync.Mutex
+	ctx   *cue.Context
+	cache map[string]cue.Value
 }
 
 // New builds an Engine from embedded schemas and optional overrides in userDir.
@@ -90,7 +99,11 @@ func New(userDir string) (*Engine, error) {
 		}
 	}
 	assert.That(len(items) >= 4, "built-in engine must hold at least 4 schemas")
-	return &Engine{items: items}, nil
+	return &Engine{
+		items: items,
+		ctx:   cuecontext.New(),
+		cache: make(map[string]cue.Value, len(items)),
+	}, nil
 }
 
 func loadBuiltins() (map[string]entry, error) {
@@ -178,12 +191,37 @@ func defaultDefName(name string, items map[string]entry) string {
 	return "#Template"
 }
 
+// templateKey normalizes a template name into its map key.
+func templateKey(name string) string {
+	key := strings.ToLower(strings.TrimSpace(name))
+	assert.That(len(key) <= len(name), "template key must not grow")
+	assert.That(key == strings.TrimSpace(key), "template key must hold no outer space")
+	return key
+}
+
+// lookup returns the entry of template name.
+func (e *Engine) lookup(name string) (string, entry, error) {
+	assert.That(e != nil, "engine must not be nil")
+	key := templateKey(name)
+	item, ok := e.items[key]
+	if !ok {
+		return "", entry{}, fmt.Errorf("%w: %q", errUnknownTemplate, name)
+	}
+	assert.That(item.source != "", "template source must not be empty")
+	return key, item, nil
+}
+
 // List returns all loaded templates sorted by name.
 func (e *Engine) List() []Info {
 	assert.That(e != nil, "engine must not be nil")
 	out := make([]Info, 0, len(e.items))
-	for _, item := range e.items {
-		out = append(out, item.info)
+	for key, item := range e.items {
+		info := item.info
+		if s, err := e.Schema(key); err == nil {
+			info.Kind = s.Kind
+			info.IssueType = s.IssueType
+		}
+		out = append(out, info)
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
 	assert.That(len(out) == len(e.items), "listed templates must match map size")
@@ -193,9 +231,9 @@ func (e *Engine) List() []Info {
 // Source returns the raw CUE source of template name.
 func (e *Engine) Source(name string) (string, error) {
 	assert.That(e != nil, "engine must not be nil")
-	item, ok := e.items[strings.ToLower(strings.TrimSpace(name))]
-	if !ok {
-		return "", fmt.Errorf("%w: %q", errUnknownTemplate, name)
+	_, item, err := e.lookup(name)
+	if err != nil {
+		return "", err
 	}
 	assert.That(item.source != "", "template source must not be empty")
 	return item.source, nil
@@ -212,22 +250,26 @@ func (e *Engine) Verify(name string, data []byte) error {
 // Render checks data against template name and returns Markdown, ADF v1, and Wiki outputs.
 func (e *Engine) Render(name string, data []byte) (Rendered, error) {
 	assert.That(e != nil, "engine must not be nil")
-	key := strings.ToLower(strings.TrimSpace(name))
-	item, ok := e.items[key]
-	if !ok {
-		return Rendered{}, fmt.Errorf("%w: %q", errUnknownTemplate, name)
-	}
-	val, err := evaluateCUE(item, data)
+	key, item, err := e.lookup(name)
 	if err != nil {
 		return Rendered{}, err
 	}
-	return buildRendered(key, val)
+	raw, err := e.evaluate(key, item, data)
+	if err != nil {
+		return Rendered{}, err
+	}
+	assert.That(key != "", "rendered template key must not be empty")
+	return buildRendered(key, raw)
 }
 
-func evaluateCUE(item entry, data []byte) (cue.Value, error) {
-	assert.That(item.source != "" && item.info.Definition != "", "template entry must be complete")
-	ctx := cuecontext.New()
-	schemaVal := ctx.CompileString(item.source, cue.Filename(item.info.Name+".cue"))
+// definition returns the compiled CUE definition of a template.
+// The caller must hold e.mu.
+func (e *Engine) definition(key string, item entry) (cue.Value, error) {
+	assert.That(e.cache != nil && e.ctx != nil, "engine must come from New")
+	if def, ok := e.cache[key]; ok {
+		return def, nil
+	}
+	schemaVal := e.ctx.CompileString(item.source, cue.Filename(item.info.Name+".cue"))
 	if err := schemaVal.Err(); err != nil {
 		return cue.Value{}, fmt.Errorf("%w: %s", errBadTemplate, cueerrors.Details(err, nil))
 	}
@@ -235,16 +277,38 @@ func evaluateCUE(item entry, data []byte) (cue.Value, error) {
 	if err := def.Err(); err != nil {
 		return cue.Value{}, fmt.Errorf("%w: missing %s", errBadTemplate, item.info.Definition)
 	}
-	dataVal, err := compileInput(ctx, data)
+	e.cache[key] = def
+	assert.That(def.Exists(), "cached definition must exist")
+	return def, nil
+}
+
+// evaluate unifies data with the cached definition and decodes the result.
+func (e *Engine) evaluate(key string, item entry, data []byte) (rawRendered, error) {
+	assert.That(item.source != "" && item.info.Definition != "", "template entry must be complete")
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	def, err := e.definition(key, item)
 	if err != nil {
-		return cue.Value{}, err
+		return rawRendered{}, err
+	}
+	dataVal, err := compileInput(e.ctx, data)
+	if err != nil {
+		return rawRendered{}, err
 	}
 	unified := def.Unify(dataVal)
 	if err := unified.Validate(cue.Concrete(true)); err != nil {
-		return cue.Value{}, fmt.Errorf("%w: %s", errBadInput, strings.TrimSpace(cueerrors.Details(err, nil)))
+		return rawRendered{}, newInputError(err)
 	}
 	assert.That(unified.Err() == nil, "checked CUE value must hold no error")
-	return unified, nil
+	b, err := unified.MarshalJSON()
+	if err != nil {
+		return rawRendered{}, fmt.Errorf("%w: %w", errBadInput, err)
+	}
+	var raw rawRendered
+	if err := json.Unmarshal(b, &raw); err != nil {
+		return rawRendered{}, fmt.Errorf("%w: %w", errBadInput, err)
+	}
+	return raw, nil
 }
 
 func compileInput(ctx *cue.Context, data []byte) (cue.Value, error) {
@@ -290,16 +354,8 @@ type rawRendered struct {
 	Markdown    string   `json:"markdown"`
 }
 
-func buildRendered(name string, val cue.Value) (Rendered, error) {
+func buildRendered(name string, raw rawRendered) (Rendered, error) {
 	assert.That(name != "", "rendered template name must not be empty")
-	b, err := val.MarshalJSON()
-	if err != nil {
-		return Rendered{}, fmt.Errorf("%w: %w", errBadInput, err)
-	}
-	var raw rawRendered
-	if err := json.Unmarshal(b, &raw); err != nil {
-		return Rendered{}, fmt.Errorf("%w: %w", errBadInput, err)
-	}
 	if strings.TrimSpace(raw.Markdown) == "" {
 		return Rendered{}, fmt.Errorf("%w: template %q produced empty markdown", errBadTemplate, name)
 	}

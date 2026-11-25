@@ -8,8 +8,9 @@ tags:
   - "adf"
   - "markdown"
 x-okfw-created: "2026-11-25T01:42:40-06:00"
-x-okfw-timestamp: "2026-11-25T01:42:40-06:00"
+x-okfw-timestamp: "2026-11-25T04:18:32-06:00"
 description: "How CUE schemas check Markdown inputs and convert them to ADF v1 and Wiki Markup."
+status: "stable"
 ---
 
 # Markup and template pipeline
@@ -20,7 +21,7 @@ Jira REST APIs do not accept raw CommonMark strings directly. Jira Cloud REST AP
 ## Pipeline steps
 
 1. Load built-in CUE schemas from `internal/templates/schemas/`.
-2. Load user override schemas from `$XDG_CONFIG_HOME/mcp-jira/templates/`.
+2. Load user override schemas from `$XDG_CONFIG_HOME/gojira/templates/`.
 3. Unify caller data with the target schema (`#Epic`, `#UserStory`, `#Task`, or `#Comment`).
 4. Verify concrete field constraints with `cuelang.org/go`.
 5. Render the canonical Markdown body from the concrete CUE value.

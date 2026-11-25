@@ -7,8 +7,9 @@ tags:
   - "rup"
   - "artifacts"
 x-okfw-created: "2026-11-25T01:42:40-06:00"
-x-okfw-timestamp: "2026-11-25T01:42:40-06:00"
+x-okfw-timestamp: "2026-11-25T04:18:32-06:00"
 description: "Maps each RUP discipline to concrete repository directories and OKF wiki bundles."
+status: "stable"
 ---
 
 # Disciplines and artifacts
@@ -22,7 +23,7 @@ This matrix maps tailored RUP disciplines to concrete repository directories and
 | :--- | :--- | :--- |
 | Requirements | Active | `.okfw/use-cases/`, `.okfw/issues/` |
 | Analysis and design | Active | `.okfw/architecture/`, `.okfw/decisions/` (ADRs) |
-| Implementation | Active | `cmd/mcp-jira/`, `internal/`, `internal/templates/schemas/` |
+| Implementation | Active | `cmd/gojira/`, `internal/`, `internal/templates/schemas/` |
 | Test and verification | Active | `*_test.go`, `.okfw/uat/`, `scripts/` |
 | Deployment and operations | Active | `.okfw/runbooks/`, `.okfw/guides/`, `README.md` |
 | Configuration and change | Active | Git history, `tools.lock`, `go.mod`, `go.sum`, `cue.mod/` |
@@ -35,3 +36,5 @@ This matrix maps tailored RUP disciplines to concrete repository directories and
 - Record every operator procedure as a runbook in `.okfw/runbooks/`.
 - Keep all wiki concepts valid under `okfw validate --all` and `okfw validate --okf`.
 - Keep all code and documentation inside the repository in sync during the same phase.
+
+See [Development case overview](/development-case/development-case-overview--01a211a81f96.md) and [Quality gates and exit criteria](/development-case/quality-gates-and-exit-criteria--01a211a81fbd.md).

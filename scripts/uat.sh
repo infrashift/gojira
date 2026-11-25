@@ -4,29 +4,48 @@
 # Usage:
 #   scripts/uat.sh run [--keep]   Run full UAT (cleans up by default unless --keep or UAT_KEEP=1)
 #   scripts/uat.sh clean          Delete all kept UAT issues and local state
+#   scripts/uat.sh tui            Drive the TUI in tmux and check the results
+#   scripts/uat.sh fixtures       Create the kept fixture project, boards, and issues
 set -euo pipefail
 
 repo="$(cd "$(dirname "$0")/.." && pwd)"
-bin_path="${MCP_JIRA_BIN:-$repo/bin/mcp-jira}"
+bin_path="${GOJIRA_BIN:-$repo/bin/gojira}"
 state_file="$repo/.uat-state.json"
+
+# .uat.env holds the site settings of this machine, such as JIRA_BASE_URL,
+# JIRA_EMAIL, and JIRA_TOKEN_FILE. Git ignores the file.
+if [[ -r "$repo/.uat.env" ]]; then
+  # shellcheck source=/dev/null
+  . "$repo/.uat.env"
+fi
 
 UAT_PROJECT="${UAT_PROJECT:-SCRUM}"
 UAT_BOARD="${UAT_BOARD:-1}"
-UAT_LABEL="${UAT_LABEL:-mcp-jira-uat}"
+UAT_LABEL="${UAT_LABEL:-gojira-uat}"
 UAT_KEEP="${UAT_KEEP:-0}"
-JIRA_BASE_URL="${JIRA_BASE_URL:-https://example.atlassian.net}"
-JIRA_TOKEN_FILE="${JIRA_TOKEN_FILE:-$HOME/.config/acp-test/jira.token}"
+JIRA_BASE_URL="${JIRA_BASE_URL:-}"
+JIRA_TOKEN_FILE="${JIRA_TOKEN_FILE:-${XDG_CONFIG_HOME:-$HOME/.config}/gojira/jira.token}"
 
 uat_tmpdir=""
 uat_keep_run="0"
 uat_epic_key=""
 uat_story_key=""
 uat_task_key=""
+uat_agent_story=""
+uat_agent_task=""
 
 load_jira_env() {
+  if [[ -z "$JIRA_BASE_URL" ]]; then
+    echo "FAIL  set JIRA_BASE_URL, or put it in $repo/.uat.env" >&2
+    exit 1
+  fi
   export JIRA_BASE_URL
   if [[ -z "${JIRA_EMAIL:-}" ]]; then
-    JIRA_EMAIL="$(git config --get user.email 2>/dev/null || echo 'user@example.com')"
+    JIRA_EMAIL="$(git config --get user.email 2>/dev/null || true)"
+  fi
+  if [[ -z "$JIRA_EMAIL" && -z "${JIRA_PAT:-}" ]]; then
+    echo "FAIL  set JIRA_EMAIL, or put it in $repo/.uat.env" >&2
+    exit 1
   fi
   export JIRA_EMAIL
   if [[ -z "${JIRA_API_TOKEN:-}" && -z "${JIRA_PAT:-}" ]]; then
@@ -46,8 +65,11 @@ load_jira_env() {
 delete_issue_quiet() {
   local key="$1"
   [[ -n "$key" ]] || return 0
-  if "$bin_path" issue delete "$key" >/dev/null 2>&1; then
+  local err
+  if err="$("$bin_path" issue delete "$key" --delete-subtasks 2>&1 >/dev/null)"; then
     echo "Deleted $key"
+  else
+    echo "WARN  could not delete $key: ${err:-unknown error}" >&2
   fi
 }
 
@@ -110,6 +132,8 @@ cleanup_on_exit() {
     rm -rf "$uat_tmpdir"
   fi
   if [[ "$uat_keep_run" == "0" ]]; then
+    delete_issue_quiet "$uat_agent_task"
+    delete_issue_quiet "$uat_agent_story"
     delete_issue_quiet "$uat_task_key"
     delete_issue_quiet "$uat_story_key"
     delete_issue_quiet "$uat_epic_key"
@@ -147,7 +171,7 @@ run_uat() {
   echo "=== 2. CREATE EPIC FROM CUE TEMPLATE ==="
   cat > "$uat_tmpdir/epic.yaml" <<EOF
 project: $UAT_PROJECT
-summary: "[UAT] mcp-jira CUE Epic Verification"
+summary: "[UAT] gojira CUE Epic Verification"
 business_goal: Verify live ADF v1 compilation from CUE templates in the infrashift space.
 problem_statement: Jira Cloud REST v3 requires ADF v1 JSON rather than raw Markdown.
 in_scope:
@@ -163,14 +187,14 @@ priority: Medium
 labels:
   - $UAT_LABEL
 EOF
-  uat_epic_key="$("$bin_path" template create epic -d "$uat_tmpdir/epic.yaml" | python3 -c 'import sys,json; print(json.load(sys.stdin)["key"])')"
+  uat_epic_key="$("$bin_path" --output json template create epic -d "$uat_tmpdir/epic.yaml" | python3 -c 'import sys,json; print(json.load(sys.stdin)["key"])')"
   save_state "$uat_epic_key"
   echo "Created Epic: $uat_epic_key"
 
   echo "=== 3. CREATE STORY FROM CUE TEMPLATE ==="
   cat > "$uat_tmpdir/story.yaml" <<EOF
 project: $UAT_PROJECT
-summary: "[UAT] mcp-jira User Story with Markdown Body"
+summary: "[UAT] gojira User Story with Markdown Body"
 as_a: developer
 i_want: to author Jira tickets in Markdown via CUE templates
 so_that: descriptions compile cleanly to ADF v1 on Jira Cloud
@@ -183,14 +207,14 @@ epic_key: $uat_epic_key
 labels:
   - $UAT_LABEL
 EOF
-  uat_story_key="$("$bin_path" template create story -d "$uat_tmpdir/story.yaml" | python3 -c 'import sys,json; print(json.load(sys.stdin)["key"])')"
+  uat_story_key="$("$bin_path" --output json template create story -d "$uat_tmpdir/story.yaml" | python3 -c 'import sys,json; print(json.load(sys.stdin)["key"])')"
   save_state "$uat_epic_key" "$uat_story_key"
   echo "Created Story: $uat_story_key (parent: $uat_epic_key)"
 
   echo "=== 4. CREATE TASK FROM CUE TEMPLATE ==="
   cat > "$uat_tmpdir/task.yaml" <<EOF
 project: $UAT_PROJECT
-summary: "[UAT] mcp-jira Task Workflow Verification"
+summary: "[UAT] gojira Task Workflow Verification"
 objective: Verify transitions, comments, worklogs, attachments, and links live.
 implementation_steps:
   - Post CUE blocker comment
@@ -202,7 +226,7 @@ parent_key: $uat_epic_key
 labels:
   - $UAT_LABEL
 EOF
-  uat_task_key="$("$bin_path" template create task -d "$uat_tmpdir/task.yaml" | python3 -c 'import sys,json; print(json.load(sys.stdin)["key"])')"
+  uat_task_key="$("$bin_path" --output json template create task -d "$uat_tmpdir/task.yaml" | python3 -c 'import sys,json; print(json.load(sys.stdin)["key"])')"
   save_state "$uat_epic_key" "$uat_story_key" "$uat_task_key"
   echo "Created Task: $uat_task_key (parent: $uat_epic_key)"
 
@@ -226,7 +250,7 @@ EOF
   "$bin_path" comment list "$uat_task_key"
   "$bin_path" issue transition "$uat_task_key" "In Progress"
   "$bin_path" worklog add "$uat_task_key" --time "15m" --comment "Live **UAT** verification" >/dev/null
-  printf 'mcp-jira live attachment ok\n' > "$uat_tmpdir/uat.txt"
+  printf 'gojira live attachment ok\n' > "$uat_tmpdir/uat.txt"
   "$bin_path" attachment upload "$uat_task_key" "$uat_tmpdir/uat.txt" >/dev/null
   "$bin_path" issue link "Relates" "$uat_task_key" "$uat_story_key"
 
@@ -249,6 +273,8 @@ reqs = [
     {"jsonrpc": "2.0", "id": 4, "method": "tools/call", "params": {"_meta": meta, "name": "jira_list_sprints", "arguments": {"board_id": board_id}}},
     {"jsonrpc": "2.0", "id": 5, "method": "resources/read", "params": {"_meta": meta, "uri": f"jira://issue/{story_key}"}},
     {"jsonrpc": "2.0", "id": 6, "method": "resources/read", "params": {"_meta": meta, "uri": "jira://templates/story"}},
+    {"jsonrpc": "2.0", "id": 7, "method": "tools/call", "params": {"_meta": meta, "name": "jira_get_template_schema", "arguments": {"name": "story"}}},
+    {"jsonrpc": "2.0", "id": 8, "method": "tools/call", "params": {"_meta": meta, "name": "jira_check_content", "arguments": {"kind": "comment", "markdown": "Key " + "AKIA" + "IOSFODNN7EXAMPLE for the test."}}},
 ]
 for req in reqs:
     proc.stdin.write(json.dumps(req) + "\n")
@@ -264,10 +290,62 @@ for req in reqs:
         assert "## User Story" in resp["result"]["contents"][0]["text"]
     elif req["id"] == 6:
         assert "#UserStory" in resp["result"]["contents"][0]["text"]
+    elif req["id"] == 7:
+        assert "acceptance_criteria" in resp["result"]["structuredContent"]["json_schema"]["properties"]
+    elif req["id"] == 8:
+        rep = resp["result"]["structuredContent"]
+        assert rep.get("blocked"), rep
+        runs = rep["sarif"]["runs"]
+        assert any(r["tool"]["driver"]["name"] == "whac" for r in runs), runs
 proc.stdin.close()
 proc.wait(timeout=5)
-print("PASS  MCP v2 (2026-07-28) stdio discovery, tools, and resources")
+print("PASS  MCP v2 (2026-07-28) stdio discovery, tools, resources, template schema, and content check")
 PY
+
+
+  echo "=== 8. AGENT TEMPLATE FLOWS, CONTENT CHECKS, AND PAGING ==="
+  "$bin_path" --output jsonschema template schema story | python3 -c 'import json,sys; d=json.load(sys.stdin); assert "acceptance_criteria" in d["properties"], d'
+  "$bin_path" template example story > "$uat_tmpdir/example.json"
+  "$bin_path" --output json issue create --template story --data - --dry-run \
+    --set project="$UAT_PROJECT" --set summary="[UAT] agent story" --set epic_key="$uat_epic_key" \
+    --sprint active < "$uat_tmpdir/example.json" |
+    python3 -c 'import json,sys; d=json.load(sys.stdin); assert d["dry_run"] and not d.get("key"), d'
+  uat_agent_story="$("$bin_path" --output json issue create --template story --data - \
+    --set project="$UAT_PROJECT" --set summary="[UAT] agent story" --set epic_key="$uat_epic_key" \
+    --set labels+="$UAT_LABEL" --assignee me --sprint active < "$uat_tmpdir/example.json" |
+    python3 -c 'import sys,json; print(json.load(sys.stdin)["key"])')"
+  save_state "$uat_epic_key" "$uat_story_key" "$uat_task_key" "$uat_agent_story"
+  echo "Created agent story $uat_agent_story"
+  uat_agent_task="$("$bin_path" --output json issue create -p "$UAT_PROJECT" -t Task -s "[UAT] agent task" \
+    --parent "$uat_epic_key" --label "$UAT_LABEL" --points 2 --no-template |
+    python3 -c 'import sys,json; print(json.load(sys.stdin)["issue"]["key"])')"
+  save_state "$uat_epic_key" "$uat_story_key" "$uat_task_key" "$uat_agent_story" "$uat_agent_task"
+  echo "Created agent task $uat_agent_task"
+  printf 'summary: Agent status\ndetails: The agent posts this status update.\nkind: status-update\n' |
+    "$bin_path" --output json comment add "$uat_agent_story" --template comment --data - > "$uat_tmpdir/comment.json"
+  comment_id="$(python3 -c 'import sys,json; d=json.load(open(sys.argv[1])); print(d.get("comment_id") or d.get("comment",{}).get("id",""))' "$uat_tmpdir/comment.json")"
+  [[ -n "$comment_id" ]] || { echo "FAIL  comment add returned no ID" >&2; exit 1; }
+  printf 'The agent edits this comment.\n' | "$bin_path" comment edit "$uat_agent_story" "$comment_id" - >/dev/null
+  "$bin_path" issue update "$uat_agent_task" --points 5 --due 2026-12-31 >/dev/null
+  "$bin_path" issue update "$uat_agent_task" --clear due --clear points >/dev/null
+  set +e
+  printf 'summary: x\n' | "$bin_path" --output json issue create --template story --data - --set project="$UAT_PROJECT" > "$uat_tmpdir/bad.json"
+  rc_bad=$?
+  # Build the AWS documentation example key at run time, so the secrets gate passes on this file.
+  example_key="AKIA""IOSFODNN7EXAMPLE"
+  printf 'Key %s for the test.\n' "$example_key" | "$bin_path" --output sarif check --kind comment - > "$uat_tmpdir/check.sarif"
+  rc_check=$?
+  set -e
+  [[ $rc_bad -eq 2 ]] || { echo "FAIL  invalid template data must exit 2, got $rc_bad" >&2; exit 1; }
+  python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["errors"], d' "$uat_tmpdir/bad.json"
+  [[ $rc_check -eq 3 ]] || { echo "FAIL  a secret must exit 3, got $rc_check" >&2; exit 1; }
+  python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["version"] == "2.1.0" and any(r["tool"]["driver"]["name"] == "whac" for r in d["runs"]), d' "$uat_tmpdir/check.sarif"
+  first="$("$bin_path" --output json search --label "$UAT_LABEL" -p "$UAT_PROJECT" --limit 1)"
+  cursor="$(python3 -c 'import json,sys; print(json.loads(sys.argv[1]).get("next_page_token",""))' "$first")"
+  [[ -n "$cursor" ]] || { echo "FAIL  a one-issue page must return a cursor" >&2; exit 1; }
+  "$bin_path" --output json search --label "$UAT_LABEL" -p "$UAT_PROJECT" --limit 1 --cursor "$cursor" >/dev/null
+  "$bin_path" --output json search --assignee me --sprint active -p "$UAT_PROJECT" >/dev/null
+  echo "PASS  agent templates, comment edit, field clears, exit codes 2 and 3, SARIF, and cursor paging"
 
   if [[ "$uat_keep_run" == "1" ]]; then
     echo ""
@@ -275,6 +353,7 @@ PY
     echo "  Epic:  $JIRA_BASE_URL/browse/$uat_epic_key"
     echo "  Story: $JIRA_BASE_URL/browse/$uat_story_key"
     echo "  Task:  $JIRA_BASE_URL/browse/$uat_task_key"
+    echo "  Agent: $JIRA_BASE_URL/browse/$uat_agent_story $JIRA_BASE_URL/browse/$uat_agent_task"
     echo "State saved to $state_file. Run 'make uat-clean' or 'zmake uat-clean' after review."
   else
     echo "PASS  UAT finished; cleaning up synthetic issues"
@@ -289,8 +368,17 @@ case "${1:-}" in
   clean)
     clean_uat
     ;;
+  tui)
+    load_jira_env
+    GOJIRA_BIN="$bin_path" UAT_PROJECT="$UAT_PROJECT" UAT_BOARD="$UAT_BOARD" \
+      UAT_LABEL="$UAT_LABEL" UAT_KEEP="$UAT_KEEP" "$repo/scripts/uat-tui.sh"
+    ;;
+  fixtures)
+    load_jira_env
+    GOJIRA_BIN="$bin_path" "$repo/scripts/uat-fixtures.sh"
+    ;;
   *)
-    echo "usage: scripts/uat.sh run [--keep] | clean" >&2
+    echo "usage: scripts/uat.sh run [--keep] | clean | tui | fixtures" >&2
     exit 2
     ;;
 esac

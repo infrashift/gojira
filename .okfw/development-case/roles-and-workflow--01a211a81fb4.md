@@ -7,14 +7,15 @@ tags:
   - "roles"
   - "workflow"
 x-okfw-created: "2026-11-25T01:42:40-06:00"
-x-okfw-timestamp: "2026-11-25T01:42:40-06:00"
+x-okfw-timestamp: "2026-11-25T04:18:32-06:00"
 description: "Assigns responsibilities for developers, team leads, reviewers, and AI agents."
+status: "stable"
 ---
 
 # Roles and workflow
 
 
-This concept assigns responsibilities across contributors and AI agents on `mcp-jira`.
+This concept assigns responsibilities across contributors and AI agents on `gojira`.
 
 ## Roles
 
@@ -33,3 +34,5 @@ This concept assigns responsibilities across contributors and AI agents on `mcp-
 6. Repeat the checks until every gate exits zero.
 7. Use `okfw move` or `okfw delete` for wiki file changes instead of `mv` or `rm`.
 8. Record architecture decisions in `.okfw/decisions/` before you close the phase.
+
+See [Development case overview](/development-case/development-case-overview--01a211a81f96.md) and [Live UAT runner and cleanup](/runbooks/live-uat-runner-and-cleanup--01a21237f0a7.md).

@@ -8,8 +8,9 @@ tags:
   - "semscope"
   - "lexiscope"
 x-okfw-created: "2026-11-25T01:42:40-06:00"
-x-okfw-timestamp: "2026-11-25T01:42:40-06:00"
+x-okfw-timestamp: "2026-11-25T04:18:32-06:00"
 description: "Enforce NASA Power of 10 with semscope and ASD-STE100 with lexiscope in every build."
+status: "stable"
 ---
 
 # ADR-0002: NASA Power of 10 and ASD-STE100 quality gates
@@ -20,7 +21,7 @@ description: "Enforce NASA Power of 10 with semscope and ASD-STE100 with lexisco
 
 ## Context
 
-`mcp-jira` interacts with external Jira APIs, renders untrusted terminal strings, and serves AI agents over stdio. Unchecked errors, unbounded loops, and unclear documentation create operational risk.
+`gojira` interacts with external Jira APIs, renders untrusted terminal strings, and serves AI agents over stdio. Unchecked errors, unbounded loops, and unclear documentation create operational risk.
 
 ## Decision
 

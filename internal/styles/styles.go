@@ -10,8 +10,8 @@ import (
 	"charm.land/bubbles/v2/table"
 	"charm.land/lipgloss/v2"
 
-	"github.com/infrashift/mcp-jira/internal/assert"
-	"github.com/infrashift/mcp-jira/internal/theme"
+	"github.com/infrashift/gojira/internal/assert"
+	"github.com/infrashift/gojira/internal/theme"
 )
 
 // Styles holds the derived Lip Gloss styles for one Theme.
@@ -35,6 +35,15 @@ type Styles struct {
 	Status      lipgloss.Style
 	StatusError lipgloss.Style
 	Selected    lipgloss.Style
+	DangerBox   lipgloss.Style
+	PillOK      lipgloss.Style
+	PillInfo    lipgloss.Style
+	PillWarn    lipgloss.Style
+	PillDanger  lipgloss.Style
+	PillMuted   lipgloss.Style
+	PillAccent  lipgloss.Style
+	Section     lipgloss.Style
+	CommentHead lipgloss.Style
 	Table       table.Styles
 	Help        help.Styles
 }
@@ -89,6 +98,15 @@ func New(t theme.Theme) Styles {
 	s.StatusError = bg(fg(plain, t.Danger), t.Surface).Bold(true).Padding(0, 1)
 	s.Panel = border(plain.Border(lipgloss.RoundedBorder()).Padding(0, 1), t.Border)
 	s.Dialog = border(s.App.Border(lipgloss.RoundedBorder()).Padding(1, 2), t.Accent)
+	s.DangerBox = border(s.App.Border(lipgloss.ThickBorder()).Padding(1, 2), t.Danger)
+	s.PillOK = pill(t, t.OK)
+	s.PillInfo = pill(t, t.Info)
+	s.PillWarn = pill(t, t.Warn)
+	s.PillDanger = pill(t, t.Danger)
+	s.PillMuted = pill(t, t.Muted)
+	s.PillAccent = pill(t, t.Accent)
+	s.Section = border(fg(plain, t.Accent).Bold(true).Border(lipgloss.NormalBorder(), false, false, true, false), t.Border)
+	s.CommentHead = bg(fg(plain, t.Info), t.Surface).Bold(true).Padding(0, 1).Reverse(t.Surface == nil)
 	s.Table = table.Styles{
 		Header:   border(fg(plain, t.Accent).Bold(true).Padding(0, 1).Border(lipgloss.NormalBorder(), false, false, true, false), t.Border),
 		Cell:     fg(plain, t.Foreground).Padding(0, 1),
@@ -102,6 +120,39 @@ func New(t theme.Theme) Styles {
 	assert.That(s.Table.Selected.GetBold(), "selected row must stay bold in every theme")
 	assert.That(s.Danger.GetBold(), "danger text must stay bold in every theme")
 	return s
+}
+
+// pill builds a filled label with the background color c.
+func pill(t theme.Theme, c color.Color) lipgloss.Style {
+	assert.That(theme.ValidName(t.Name), "theme name must be valid")
+	plain := lipgloss.NewStyle().Padding(0, 1)
+	if c == nil {
+		return plain.Reverse(true)
+	}
+	out := bg(fg(plain, t.Background), c).Bold(true)
+	assert.That(out.GetBold(), "pill must stay bold")
+	return out
+}
+
+// StatusPill maps a Jira status category or status name to a filled label style.
+func (s Styles) StatusPill(categoryKey, statusName string) lipgloss.Style {
+	assert.That(theme.ValidName(s.Theme.Name), "styles must hold valid theme")
+	lower := strings.ToLower(strings.TrimSpace(statusName))
+	if strings.Contains(lower, "block") {
+		return s.PillDanger
+	}
+	if strings.Contains(lower, "review") {
+		return s.PillWarn
+	}
+	switch strings.ToLower(strings.TrimSpace(categoryKey)) {
+	case "done":
+		return s.PillOK
+	case "indeterminate":
+		return s.PillInfo
+	default:
+		assert.That(s.Theme.Name != "", "theme name must not be empty")
+		return s.PillMuted
+	}
 }
 
 // StatusStyle maps a Jira status category or status name to a semantic style.

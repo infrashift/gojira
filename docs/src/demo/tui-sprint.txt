@@ -1,0 +1,24 @@
+ gojira · Ada Lovelace · OPS · Sprint 12                             tokyonight
+ 1 My Work (2)  2 Sprint (5)  3 Backlog (2)  4 Epics (2)  5 Search
+Sprint  Sprint 12 ██░░░░░░░░░░ 1/5 done · 3/14 pts · goal: Safe restores · 5 iss
+ Key          T  Status         P  Summary
+────────────────────────────────────────────────────────────────────────────────
+ OPS-41       ▣  In Progress    ↑  Page the on-call engineer when a backup fai…
+ OPS-44       ✗  In Review      ↑  Retry the upload after a network timeout
+ OPS-42       ■  To Do          =  Rotate the backup bucket keys
+ OPS-45       ↳  To Do          =  Add the pager webhook
+ OPS-43       ■  Done           =  Write the restore runbook
+
+
+
+
+
+
+
+
+
+
+
+
+ synced 0s ago
+enter open • n new • e edit • c comment • s status • f filter • / find • ? help…

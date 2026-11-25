@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Fake lexiscope for the contentcheck tests.
+exec "$(dirname "$0")/fake-tool.sh" LEX "$@"

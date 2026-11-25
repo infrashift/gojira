@@ -3,7 +3,7 @@ package styles
 import (
 	"testing"
 
-	"github.com/infrashift/mcp-jira/internal/theme"
+	"github.com/infrashift/gojira/internal/theme"
 )
 
 func TestNewAllBuiltinsAndSemantics(t *testing.T) {

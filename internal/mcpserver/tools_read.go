@@ -2,22 +2,15 @@ package mcpserver
 
 import (
 	"context"
-	"encoding/json"
 	"net/http"
 	"net/url"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/infrashift/mcp-jira/internal/assert"
-	"github.com/infrashift/mcp-jira/internal/jira"
-	"github.com/infrashift/mcp-jira/internal/templates"
+	"github.com/infrashift/gojira/internal/assert"
+	"github.com/infrashift/gojira/internal/jira"
+	"github.com/infrashift/gojira/internal/service"
 )
-
-type searchInput struct {
-	JQL        string `json:"jql" jsonschema:"Jira Query Language expression"`
-	StartAt    int    `json:"start_at,omitempty" jsonschema:"Pagination start index"`
-	MaxResults int    `json:"max_results,omitempty" jsonschema:"Maximum issues to return (1-100)"`
-}
 
 type issueKeyInput struct {
 	Key string `json:"key" jsonschema:"Jira issue key such as ENG-42"`
@@ -25,6 +18,10 @@ type issueKeyInput struct {
 
 type boardListInput struct {
 	ProjectKey string `json:"project_key,omitempty" jsonschema:"Optional project key filter"`
+}
+
+type boardInput struct {
+	BoardID int `json:"board_id" jsonschema:"Agile board ID"`
 }
 
 type sprintListInput struct {
@@ -35,11 +32,6 @@ type sprintListInput struct {
 type sprintIssuesInput struct {
 	SprintID   int `json:"sprint_id" jsonschema:"Agile sprint ID"`
 	MaxResults int `json:"max_results,omitempty" jsonschema:"Maximum issues to return"`
-}
-
-type renderTemplateInput struct {
-	Name string         `json:"name" jsonschema:"Template name: epic, story, task, or comment"`
-	Data map[string]any `json:"data" jsonschema:"Structured fields for the CUE schema"`
 }
 
 type rawGetInput struct {
@@ -60,7 +52,7 @@ type issueView struct {
 }
 
 func toIssueView(iss jira.Issue) issueView {
-	assert.That(iss.Key != "" || iss.ID != "", "issue view requires key or ID")
+	assert.That(len(iss.Fields.Labels) < 1<<20, "label list must stay bounded")
 	v := issueView{
 		Key:         iss.Key,
 		Summary:     iss.Fields.Summary,
@@ -80,181 +72,161 @@ func toIssueView(iss jira.Issue) issueView {
 	return v
 }
 
-func registerReadTools(srv *mcp.Server, client *jira.Client, eng *templates.Engine) {
-	assert.That(srv != nil && client != nil, "server and client must not be nil")
-	assert.That(eng != nil, "template engine must not be nil")
-	registerCoreReadTools(srv, client)
-	registerUserAndTransitionTools(srv, client)
-	registerAgileReadTools(srv, client)
-	registerTemplateReadTools(srv, client, eng)
+func toIssueViews(issues []jira.Issue) []issueView {
+	assert.That(len(issues) < 1<<16, "issue list must stay bounded")
+	views := make([]issueView, 0, len(issues))
+	for _, iss := range issues {
+		views = append(views, toIssueView(iss))
+	}
+	assert.That(len(views) == len(issues), "every issue needs a view")
+	return views
 }
 
-func registerCoreReadTools(srv *mcp.Server, client *jira.Client) {
-	assert.That(srv != nil && client != nil, "server and client must not be nil")
-	mcp.AddTool(srv, &mcp.Tool{
-		Name:        "jira_search_jql",
-		Description: "Search Jira issues with a JQL expression and return Markdown summaries.",
-	}, func(ctx context.Context, _ *mcp.CallToolRequest, in searchInput) (*mcp.CallToolResult, any, error) {
-		res, err := client.SearchJQL(ctx, in.JQL, in.StartAt, in.MaxResults)
-		if err != nil {
-			return nil, nil, err
-		}
-		views := make([]issueView, 0, len(res.Issues))
-		for _, iss := range res.Issues {
-			views = append(views, toIssueView(iss))
-		}
-		return nil, map[string]any{"total": res.Total, "issues": views}, nil
-	})
-	mcp.AddTool(srv, &mcp.Tool{
-		Name:        "jira_get_issue",
-		Description: "Fetch one Jira issue with its description converted to Markdown.",
-	}, func(ctx context.Context, _ *mcp.CallToolRequest, in issueKeyInput) (*mcp.CallToolResult, any, error) {
-		iss, err := client.GetIssue(ctx, in.Key)
-		if err != nil {
-			return nil, nil, err
-		}
-		return nil, toIssueView(iss), nil
-	})
-	mcp.AddTool(srv, &mcp.Tool{
-		Name:        "jira_list_comments",
-		Description: "List comments on a Jira issue as Markdown.",
-	}, func(ctx context.Context, _ *mcp.CallToolRequest, in issueKeyInput) (*mcp.CallToolResult, any, error) {
-		list, err := client.ListComments(ctx, in.Key, 0, 50)
-		if err != nil {
-			return nil, nil, err
-		}
-		items := make([]map[string]string, 0, len(list.Comments))
-		for _, c := range list.Comments {
-			author := ""
-			if c.Author != nil {
-				author = c.Author.DisplayName
-			}
-			items = append(items, map[string]string{"id": c.ID, "author": author, "markdown": c.BodyMarkdown()})
-		}
-		return nil, map[string]any{"total": list.Total, "comments": items}, nil
-	})
+func registerReadTools(srv *mcp.Server, h *handlers) {
+	assert.That(srv != nil && h != nil, "server and handlers must not be nil")
+	assert.That(h.client != nil && h.eng != nil, "client and template engine must not be nil")
+	registerSearchTools(srv, h)
+	registerCoreReadTools(srv, h)
+	registerAgileReadTools(srv, h)
+	registerTemplateReadTools(srv, h)
+}
+
+func registerCoreReadTools(srv *mcp.Server, h *handlers) {
+	assert.That(srv != nil && h != nil, "server and handlers must not be nil")
+	mcp.AddTool(srv, newTool("jira_get_issue", "Fetch one Jira issue with its description converted to Markdown.", readAnn(true)), h.getIssue)
+	mcp.AddTool(srv, newTool("jira_list_comments", "List comments on a Jira issue as Markdown, with comment IDs for jira_update_comment.", readAnn(true)), h.listComments)
+	mcp.AddTool(srv, newTool("jira_list_transitions", "List available workflow transitions for an issue.", readAnn(true)), h.listTransitions)
+	mcp.AddTool(srv, newTool("jira_get_myself", "Fetch the authenticated Jira user profile.", readAnn(true)), h.getMyself)
+	mcp.AddTool(srv, newTool("jira_get_edit_meta", "List the fields that the caller can edit on an issue, with allowed values.", readAnn(true)), h.getEditMeta)
+	mcp.AddTool(srv, newTool("jira_api_get", "Send an authenticated read-only HTTP GET to any Jira REST endpoint.", readAnn(true)), h.apiGet)
 	assert.That(srv != nil, "server remains valid after core read tools")
 }
 
-func registerUserAndTransitionTools(srv *mcp.Server, client *jira.Client) {
-	assert.That(srv != nil && client != nil, "server and client must not be nil")
-	mcp.AddTool(srv, &mcp.Tool{
-		Name:        "jira_list_transitions",
-		Description: "List available workflow transitions for an issue.",
-	}, func(ctx context.Context, _ *mcp.CallToolRequest, in issueKeyInput) (*mcp.CallToolResult, any, error) {
-		trs, err := client.ListTransitions(ctx, in.Key)
-		if err != nil {
-			return nil, nil, err
-		}
-		return nil, map[string]any{"transitions": trs}, nil
-	})
-	mcp.AddTool(srv, &mcp.Tool{
-		Name:        "jira_get_myself",
-		Description: "Fetch the authenticated Jira user profile.",
-	}, func(ctx context.Context, _ *mcp.CallToolRequest, _ struct{}) (*mcp.CallToolResult, any, error) {
-		me, err := client.GetMyself(ctx)
-		if err != nil {
-			return nil, nil, err
-		}
-		return nil, me, nil
-	})
-	assert.That(srv != nil, "server remains valid after user and transition tools")
+func (h *handlers) getIssue(ctx context.Context, _ *mcp.CallToolRequest, in issueKeyInput) (*mcp.CallToolResult, any, error) {
+	assert.That(h != nil && h.client != nil, "handlers and client must not be nil")
+	assert.That(ctx != nil, "context must not be nil")
+	iss, err := h.client.GetIssue(ctx, in.Key)
+	if err != nil {
+		return nil, nil, err
+	}
+	return nil, toIssueView(iss), nil
 }
 
-func registerAgileReadTools(srv *mcp.Server, client *jira.Client) {
-	assert.That(srv != nil && client != nil, "server and client must not be nil")
-	mcp.AddTool(srv, &mcp.Tool{
-		Name:        "jira_list_projects",
-		Description: "List visible Jira projects.",
-	}, func(ctx context.Context, _ *mcp.CallToolRequest, _ struct{}) (*mcp.CallToolResult, any, error) {
-		items, err := client.ListProjects(ctx)
-		if err != nil {
-			return nil, nil, err
-		}
-		return nil, map[string]any{"projects": items}, nil
-	})
-	mcp.AddTool(srv, &mcp.Tool{
-		Name:        "jira_list_boards",
-		Description: "List Jira Software Scrum and Kanban boards.",
-	}, func(ctx context.Context, _ *mcp.CallToolRequest, in boardListInput) (*mcp.CallToolResult, any, error) {
-		boards, err := client.ListBoards(ctx, in.ProjectKey, 0, 50)
-		if err != nil {
-			return nil, nil, err
-		}
-		return nil, boards, nil
-	})
-	mcp.AddTool(srv, &mcp.Tool{
-		Name:        "jira_list_sprints",
-		Description: "List sprints for an agile board.",
-	}, func(ctx context.Context, _ *mcp.CallToolRequest, in sprintListInput) (*mcp.CallToolResult, any, error) {
-		sprints, err := client.ListBoardSprints(ctx, in.BoardID, in.State)
-		if err != nil {
-			return nil, nil, err
-		}
-		return nil, sprints, nil
-	})
-	mcp.AddTool(srv, &mcp.Tool{
-		Name:        "jira_get_sprint_issues",
-		Description: "List issues assigned to a sprint.",
-	}, func(ctx context.Context, _ *mcp.CallToolRequest, in sprintIssuesInput) (*mcp.CallToolResult, any, error) {
-		res, err := client.ListSprintIssues(ctx, in.SprintID, 0, in.MaxResults)
-		if err != nil {
-			return nil, nil, err
-		}
-		views := make([]issueView, 0, len(res.Issues))
-		for _, iss := range res.Issues {
-			views = append(views, toIssueView(iss))
-		}
-		return nil, map[string]any{"total": res.Total, "issues": views}, nil
-	})
-	mcp.AddTool(srv, &mcp.Tool{
-		Name:        "jira_list_epics",
-		Description: "List epics mapped to an agile board.",
-	}, func(ctx context.Context, _ *mcp.CallToolRequest, in sprintListInput) (*mcp.CallToolResult, any, error) {
-		epics, err := client.ListBoardEpics(ctx, in.BoardID, 0, 50)
-		if err != nil {
-			return nil, nil, err
-		}
-		return nil, epics, nil
-	})
+func (h *handlers) listComments(ctx context.Context, _ *mcp.CallToolRequest, in issueKeyInput) (*mcp.CallToolResult, any, error) {
+	assert.That(h != nil && h.client != nil, "handlers and client must not be nil")
+	assert.That(ctx != nil, "context must not be nil")
+	list, err := h.client.ListComments(ctx, in.Key, 0, 50)
+	if err != nil {
+		return nil, nil, err
+	}
+	items := make([]map[string]string, 0, len(list.Comments))
+	for _, c := range list.Comments {
+		who := service.UserName(c.Author)
+		items = append(items, map[string]string{"id": c.ID, "author": who, "markdown": c.BodyMarkdown()})
+	}
+	return nil, map[string]any{"total": list.Total, "comments": items}, nil
+}
+
+func (h *handlers) listTransitions(ctx context.Context, _ *mcp.CallToolRequest, in issueKeyInput) (*mcp.CallToolResult, any, error) {
+	assert.That(h != nil && h.svc != nil, "handlers and service must not be nil")
+	assert.That(ctx != nil, "context must not be nil")
+	trs, err := h.svc.Transitions(ctx, in.Key)
+	if err != nil {
+		return nil, nil, err
+	}
+	return nil, map[string]any{"transitions": trs}, nil
+}
+
+func (h *handlers) getMyself(ctx context.Context, _ *mcp.CallToolRequest, _ struct{}) (*mcp.CallToolResult, any, error) {
+	assert.That(h != nil && h.svc != nil, "handlers and service must not be nil")
+	assert.That(ctx != nil, "context must not be nil")
+	me, err := h.svc.Myself(ctx)
+	if err != nil {
+		return nil, nil, err
+	}
+	return nil, me, nil
+}
+
+func (h *handlers) getEditMeta(ctx context.Context, _ *mcp.CallToolRequest, in issueKeyInput) (*mcp.CallToolResult, any, error) {
+	assert.That(h != nil && h.client != nil, "handlers and client must not be nil")
+	assert.That(ctx != nil, "context must not be nil")
+	meta, err := h.client.GetEditMeta(ctx, in.Key)
+	if err != nil {
+		return nil, nil, err
+	}
+	return nil, meta, nil
+}
+
+func (h *handlers) apiGet(ctx context.Context, _ *mcp.CallToolRequest, in rawGetInput) (*mcp.CallToolResult, any, error) {
+	assert.That(h != nil && h.client != nil, "handlers and client must not be nil")
+	assert.That(len(in.Query) < 1<<12, "query map must stay bounded")
+	q := url.Values{}
+	for k, v := range in.Query {
+		q.Set(k, v)
+	}
+	status, body, err := h.client.RawRequest(ctx, http.MethodGet, in.Path, q, nil)
+	if err != nil {
+		return nil, nil, err
+	}
+	return nil, map[string]any{"status": status, "body": string(body)}, nil
+}
+
+func registerAgileReadTools(srv *mcp.Server, h *handlers) {
+	assert.That(srv != nil && h != nil, "server and handlers must not be nil")
+	mcp.AddTool(srv, newTool("jira_list_projects", "List visible Jira projects.", readAnn(true)), h.listProjects)
+	mcp.AddTool(srv, newTool("jira_list_boards", "List Jira Software Scrum and Kanban boards.", readAnn(true)), h.listBoards)
+	mcp.AddTool(srv, newTool("jira_list_sprints", "List sprints for an agile board.", readAnn(true)), h.listSprints)
+	mcp.AddTool(srv, newTool("jira_get_sprint_issues", "List issues assigned to a sprint.", readAnn(true)), h.sprintIssues)
+	mcp.AddTool(srv, newTool("jira_list_epics", "List epics mapped to an agile board.", readAnn(true)), h.listEpics)
 	assert.That(srv != nil, "server remains valid after agile read tools")
 }
 
-func registerTemplateReadTools(srv *mcp.Server, client *jira.Client, eng *templates.Engine) {
-	assert.That(srv != nil && eng != nil, "server and template engine must not be nil")
-	mcp.AddTool(srv, &mcp.Tool{
-		Name:        "jira_list_templates",
-		Description: "List available built-in and custom CUE ticket and comment templates.",
-	}, func(_ context.Context, _ *mcp.CallToolRequest, _ struct{}) (*mcp.CallToolResult, any, error) {
-		return nil, map[string]any{"templates": eng.List()}, nil
-	})
-	mcp.AddTool(srv, &mcp.Tool{
-		Name:        "jira_render_template",
-		Description: "Check structured fields against a CUE template and render Markdown, ADF v1, and Wiki Markup.",
-	}, func(_ context.Context, _ *mcp.CallToolRequest, in renderTemplateInput) (*mcp.CallToolResult, any, error) {
-		raw, err := json.Marshal(in.Data)
-		if err != nil {
-			return nil, nil, err
-		}
-		rendered, err := eng.Render(in.Name, raw)
-		if err != nil {
-			return nil, nil, err
-		}
-		return nil, rendered, nil
-	})
-	mcp.AddTool(srv, &mcp.Tool{
-		Name:        "jira_api_get",
-		Description: "Send an authenticated read-only HTTP GET to any Jira REST endpoint.",
-	}, func(ctx context.Context, _ *mcp.CallToolRequest, in rawGetInput) (*mcp.CallToolResult, any, error) {
-		q := url.Values{}
-		for k, v := range in.Query {
-			q.Set(k, v)
-		}
-		status, body, err := client.RawRequest(ctx, http.MethodGet, in.Path, q, nil)
-		if err != nil {
-			return nil, nil, err
-		}
-		return nil, map[string]any{"status": status, "body": string(body)}, nil
-	})
-	assert.That(client != nil, "client remains valid after template read tools")
+func (h *handlers) listProjects(ctx context.Context, _ *mcp.CallToolRequest, _ struct{}) (*mcp.CallToolResult, any, error) {
+	assert.That(h != nil && h.client != nil, "handlers and client must not be nil")
+	assert.That(ctx != nil, "context must not be nil")
+	items, err := h.client.ListProjects(ctx)
+	if err != nil {
+		return nil, nil, err
+	}
+	return nil, map[string]any{"projects": items}, nil
+}
+
+func (h *handlers) listBoards(ctx context.Context, _ *mcp.CallToolRequest, in boardListInput) (*mcp.CallToolResult, any, error) {
+	assert.That(h != nil && h.client != nil, "handlers and client must not be nil")
+	assert.That(ctx != nil, "context must not be nil")
+	boards, err := h.client.ListBoards(ctx, in.ProjectKey, 0, 50)
+	if err != nil {
+		return nil, nil, err
+	}
+	return nil, boards, nil
+}
+
+func (h *handlers) listSprints(ctx context.Context, _ *mcp.CallToolRequest, in sprintListInput) (*mcp.CallToolResult, any, error) {
+	assert.That(h != nil && h.client != nil, "handlers and client must not be nil")
+	assert.That(ctx != nil, "context must not be nil")
+	sprints, err := h.client.ListBoardSprints(ctx, in.BoardID, in.State)
+	if err != nil {
+		return nil, nil, err
+	}
+	return nil, sprints, nil
+}
+
+func (h *handlers) sprintIssues(ctx context.Context, _ *mcp.CallToolRequest, in sprintIssuesInput) (*mcp.CallToolResult, any, error) {
+	assert.That(h != nil && h.client != nil, "handlers and client must not be nil")
+	assert.That(ctx != nil, "context must not be nil")
+	res, err := h.client.ListSprintIssues(ctx, in.SprintID, 0, in.MaxResults)
+	if err != nil {
+		return nil, nil, err
+	}
+	return nil, map[string]any{"issues": toIssueViews(res.Issues), "is_last": res.IsLast}, nil
+}
+
+func (h *handlers) listEpics(ctx context.Context, _ *mcp.CallToolRequest, in boardInput) (*mcp.CallToolResult, any, error) {
+	assert.That(h != nil && h.client != nil, "handlers and client must not be nil")
+	assert.That(ctx != nil, "context must not be nil")
+	epics, err := h.client.ListBoardEpics(ctx, in.BoardID, 0, 50)
+	if err != nil {
+		return nil, nil, err
+	}
+	return nil, epics, nil
 }

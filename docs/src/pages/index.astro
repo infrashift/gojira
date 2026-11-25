@@ -1,0 +1,201 @@
+---
+// Landing page: not managed by Starlight.
+import { Image } from 'astro:assets';
+import '../styles/landing.css';
+import logo from '../assets/gojira.jpeg';
+
+// Real TUI screens. TestDocsDemoScreens in internal/tui renders them with
+// sample data and fails when a file is stale; `make docs-demo` writes them.
+import sprintScreen from '../demo/tui-sprint.txt?raw';
+import detailScreen from '../demo/tui-detail.txt?raw';
+import epicsScreen from '../demo/tui-epics.txt?raw';
+import resolveScreen from '../demo/tui-resolve.txt?raw';
+
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const repo = 'https://github.com/infrashift/gojira';
+
+const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+// Light coloring in the tokyonight palette that the screens were taken with:
+// the header line, issue keys, status names, box borders, and progress bars.
+const token =
+	/([A-Z][A-Z0-9]+-\d+)|(In Progress|In Review)|(To Do)|(\bDone\b)|([╭╮╰╯│─┃]+)|([›●]|\[✓\])|(█+)/g;
+const classes = ['key', 'prog', 'todo', 'done', 'box', 'sel', 'bar'];
+
+const tui = (screen: string) =>
+	screen
+		.trimEnd()
+		.split('\n')
+		.map((line, i) => {
+			if (i === 0) return `<span class="hdr">${esc(line)}</span>`;
+			let out = '';
+			let last = 0;
+			for (const m of line.matchAll(token)) {
+				const idx = m.index ?? 0;
+				const group = m.slice(1).findIndex((g) => g !== undefined);
+				out += esc(line.slice(last, idx)) + `<span class="${classes[group]}">${esc(m[0])}</span>`;
+				last = idx + m[0].length;
+			}
+			return out + esc(line.slice(last));
+		})
+		.join('\n');
+
+const screens = [
+	{ title: 'gojira tui · 2 Sprint', html: tui(sprintScreen) },
+	{ title: 'enter · the issue screen', html: tui(detailScreen) },
+	{ title: '4 Epics · progress from child issues', html: tui(epicsScreen) },
+	{ title: 's · a transition that asks for a resolution', html: tui(resolveScreen) },
+];
+---
+
+<html lang="en" data-theme="dark">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+	<title>gojira: Jira from the Terminal, the Shell and AI Agents</title>
+	<meta name="description" content="gojira is a Jira client in Go. It has a CLI, a Bubble Tea terminal interface, CUE ticket templates and an MCP server. Each write passes a secret scan and a style check." />
+	<link rel="icon" type="image/svg+xml" href={`${base}favicon.svg`} />
+</head>
+<body>
+
+<nav class="nav">
+	<a href={base} class="nav-logo"><span class="prompt">&gt;</span> gojira</a>
+	<ul class="nav-links">
+		<li><a href={`${base}docs/`}>Docs</a></li>
+		<li><a href={`${base}docs/get-started/`}>Quick Start</a></li>
+		<li class="hide-sm"><a href={`${base}docs/guides/tui/`}>TUI</a></li>
+		<li class="hide-sm"><a href={`${base}docs/guides/mcp-agents/`}>MCP</a></li>
+		<li><a href={repo}>GitHub</a></li>
+		<li><button class="theme-toggle" id="theme-toggle" aria-label="Toggle theme">&#9790;</button></li>
+	</ul>
+</nav>
+
+<section class="hero">
+	<Image
+		src={logo}
+		alt="gojira logo: a Go gopher in a green kaiju suit stomps through a city of Jira towers and a To Do, In Progress, Done board. MCP boxes and terminals lie at its feet."
+		class="mascot"
+		width={1600}
+		widths={[480, 800, 1200, 1600]}
+		sizes="(max-width: 46rem) calc(100vw - 2rem), 44rem"
+		format="webp"
+		quality={80}
+		loading="eager"
+		fetchpriority="high"
+	/>
+	<div class="wordmark"><span class="prompt">&gt;</span> gojira<span class="caret">_</span></div>
+	<h1>Jira from the terminal, the shell and your AI agent</h1>
+	<p class="tagline">
+		gojira is a Jira client in Go. A <strong>CLI</strong>, a <strong>terminal interface</strong> and an <strong>MCP server</strong> use one service layer.
+		<strong>CUE</strong> templates give each epic, story, task and comment a schema.
+		Before each write, <code>whac</code> scans for secrets and <code>lexiscope</code> checks the text against ASD-STE100.
+	</p>
+	<div class="hero-cta">
+		<a href={`${base}docs/get-started/`} class="btn btn-primary">Get Started</a>
+		<a href={`${base}docs/guides/tui/`} class="btn btn-secondary">Terminal Interface</a>
+		<a href={repo} class="btn btn-ghost">GitHub &rarr;</a>
+	</div>
+</section>
+
+<section class="install">
+	<code>git clone {repo} &amp;&amp; cd gojira &amp;&amp; make build</code>
+	<span class="note">
+		No release yet: build from source with Go 1.26. The binary is <code>bin/gojira</code>. Apache 2.0. <a href={`${base}docs/get-started/`}>Install guide</a>
+	</span>
+</section>
+
+<section class="demo">
+	<div class="demo-grid">
+		{screens.map((s) => (
+			<div class="terminal">
+				<div class="terminal-bar">
+					<span class="dot"></span><span class="dot"></span><span class="dot"></span>
+					<span class="title">{s.title}</span>
+				</div>
+				<pre class="tui" set:html={s.html}></pre>
+			</div>
+		))}
+	</div>
+	<p class="demo-caption">
+		Four 80x24 screens of <code>gojira tui</code> with sample data. A test renders these screens from the real TUI code, so they stay current.
+	</p>
+</section>
+
+<section class="features">
+	<h2>Why gojira?</h2>
+	<div class="feature-grid">
+		<div class="feature-card">
+			<div class="icon">&#128421;</div>
+			<h3>Terminal Interface</h3>
+			<p>Five tabs: My Work, Sprint, Backlog, Epics and Search. Glamour shows descriptions and comments. Forms create and edit issues. The <code>b</code> key switches the board.</p>
+		</div>
+		<div class="feature-card">
+			<div class="icon">&#129302;</div>
+			<h3>MCP for Agents</h3>
+			<p><code>gojira mcp</code> serves Jira tools, resources and prompts over stdio. Each tool has read-only and destructive hints. <code>--read-only</code> removes every write tool.</p>
+		</div>
+		<div class="feature-card">
+			<div class="icon">&#128203;</div>
+			<h3>CUE Ticket Templates</h3>
+			<p>Epic, story, task and comment templates check the data before Jira sees it. Agents read each template as JSON Schema. Field errors come back as JSON.</p>
+		</div>
+		<div class="feature-card">
+			<div class="icon">&#128272;</div>
+			<h3>Secret and Style Checks</h3>
+			<p>Each ticket and comment write runs <code>whac</code> and <code>lexiscope</code>. A secret blocks the write. The merged report is SARIF 2.1.0.</p>
+		</div>
+		<div class="feature-card">
+			<div class="icon">&#128221;</div>
+			<h3>Markdown In, ADF Out</h3>
+			<p>Write Markdown. gojira converts it to Atlassian Document Format for Jira Cloud and to Wiki Markup for Jira Server, and back again for edits.</p>
+		</div>
+		<div class="feature-card">
+			<div class="icon">&#128737;</div>
+			<h3>Strict Engineering</h3>
+			<p>NASA Power of 10 rules through <code>semscope</code>. ASD-STE100 docs through <code>lexiscope</code>. Golden screen tests and live UAT against a Jira site.</p>
+		</div>
+	</div>
+</section>
+
+<section class="callout">
+	<div class="callout-inner">
+		<h3>One service layer, three front ends</h3>
+		<p>The CLI, the TUI and the MCP server call the same code. A check that protects one front end protects all three.</p>
+		<a href={`${base}docs/get-started/`} class="btn btn-primary">Get Started</a>
+		<a href={`${base}docs/project/architecture/`} class="btn btn-secondary">Architecture</a>
+	</div>
+</section>
+
+<footer class="landing-footer">
+	<p>Built by <a href="https://github.com/infrashift">InfraShift</a> &middot; Sibling of <a href="https://infrashift.github.io/whac-a-leak/">Whac-a-Leak</a></p>
+</footer>
+
+<script>
+const toggle = document.getElementById('theme-toggle');
+const html = document.documentElement;
+
+function setTheme(theme: string) {
+	html.setAttribute('data-theme', theme);
+	try {
+		localStorage.setItem('gojira-theme', theme);
+	} catch {
+		// Storage can be blocked (private windows); the toggle still works for this page view.
+	}
+	if (toggle) toggle.textContent = theme === 'dark' ? '☾' : '☀';
+}
+
+toggle?.addEventListener('click', () => {
+	setTheme(html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+});
+
+let saved: string | null = null;
+try {
+	saved = localStorage.getItem('gojira-theme');
+} catch {
+	saved = null;
+}
+setTheme(saved || 'dark');
+</script>
+
+</body>
+</html>

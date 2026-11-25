@@ -1,7 +1,7 @@
 <!-- BEGIN okfw -->
 ## Project knowledge base (okfw)
 
-`mcp-jira` keeps a local-first Open Knowledge Format (OKF) wiki in `.okfw/`. Each concept uses Markdown with YAML frontmatter and links to related concepts. `okfw` computes search results and the link graph directly from the files. `okfw` updates each directory `index.md` on every change.
+`gojira` keeps a local-first Open Knowledge Format (OKF) wiki in `.okfw/`. Each concept uses Markdown with YAML frontmatter and links to related concepts. `okfw` computes search results and the link graph directly from the files. `okfw` updates each directory `index.md` on every change.
 
 - **Search before work.** Run `okfw search "<query>"` or call `okfw_search`. The wiki records architecture decisions, development rules, runbooks, use cases, and UAT plans.
 - **Browse top-down.** Read a directory `index.md` before opening individual concepts.
@@ -20,6 +20,6 @@
 
 1. Run `make verify` or `zmake verify` before commit.
 2. Follow the rules in `.okfw/development-case/`.
-3. Keep all Go packages under `internal/` except `cmd/mcp-jira`.
+3. Keep all Go packages under `internal/` except `cmd/gojira`.
 4. Keep all documentation and Go comments compliant with ASD-STE100 (`lexiscope`).
 5. Keep all Go source code compliant with NASA Power of 10 (`semscope`).
