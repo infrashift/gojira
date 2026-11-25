@@ -1,0 +1,193 @@
+{
+  "$schema": "https://raw.githubusercontent.com/oasis-tcs/sarif-spec/main/sarif-2.1/schema/sarif-schema-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "addresses": [],
+      "columnKind": "utf16CodeUnits",
+      "graphs": [],
+      "invocations": [],
+      "language": "en-US",
+      "logicalLocations": [],
+      "newlineSequences": [
+        "\r\n",
+        "\n",
+        "\r"
+      ],
+      "policies": [],
+      "redactionTokens": [],
+      "results": [],
+      "runAggregates": [],
+      "taxonomies": [],
+      "threadFlowLocations": [],
+      "tool": {
+        "driver": {
+          "contents": [
+            "localizedData",
+            "nonLocalizedData"
+          ],
+          "informationUri": "https://github.com/infrashift/lexiscope",
+          "isComprehensive": false,
+          "language": "en-US",
+          "locations": [],
+          "name": "lexiscope",
+          "notifications": [],
+          "rules": [
+            {
+              "defaultConfiguration": {
+                "enabled": true,
+                "level": "error",
+                "rank": -1
+              },
+              "helpUri": "https://infrashift.github.io/lexiscope/reference/rules/",
+              "id": "STE-100-01",
+              "relationships": [],
+              "shortDescription": {
+                "text": "Limit the length of a procedural step"
+              }
+            },
+            {
+              "defaultConfiguration": {
+                "enabled": true,
+                "level": "error",
+                "rank": -1
+              },
+              "helpUri": "https://infrashift.github.io/lexiscope/reference/rules/",
+              "id": "STE-100-02",
+              "relationships": [],
+              "shortDescription": {
+                "text": "Limit the length of a descriptive sentence"
+              }
+            },
+            {
+              "defaultConfiguration": {
+                "enabled": true,
+                "level": "warning",
+                "rank": -1
+              },
+              "helpUri": "https://infrashift.github.io/lexiscope/reference/rules/",
+              "id": "STE-100-03",
+              "relationships": [],
+              "shortDescription": {
+                "text": "Use the active voice"
+              }
+            },
+            {
+              "defaultConfiguration": {
+                "enabled": true,
+                "level": "error",
+                "rank": -1
+              },
+              "helpUri": "https://infrashift.github.io/lexiscope/reference/rules/",
+              "id": "STE-100-04",
+              "relationships": [],
+              "shortDescription": {
+                "text": "Do not use the banned words and phrases"
+              }
+            },
+            {
+              "defaultConfiguration": {
+                "enabled": true,
+                "level": "warning",
+                "rank": -1
+              },
+              "helpUri": "https://infrashift.github.io/lexiscope/reference/rules/",
+              "id": "STE-100-05",
+              "relationships": [],
+              "shortDescription": {
+                "text": "Use the approved term for each concept"
+              }
+            },
+            {
+              "defaultConfiguration": {
+                "enabled": true,
+                "level": "warning",
+                "rank": -1
+              },
+              "helpUri": "https://infrashift.github.io/lexiscope/reference/rules/",
+              "id": "STE-100-06",
+              "relationships": [],
+              "shortDescription": {
+                "text": "Use a verb, not a noun form of the verb"
+              }
+            },
+            {
+              "defaultConfiguration": {
+                "enabled": true,
+                "level": "warning",
+                "rank": -1
+              },
+              "helpUri": "https://infrashift.github.io/lexiscope/reference/rules/",
+              "id": "STE-100-07",
+              "relationships": [],
+              "shortDescription": {
+                "text": "Avoid unclear -ing forms"
+              }
+            },
+            {
+              "defaultConfiguration": {
+                "enabled": true,
+                "level": "warning",
+                "rank": -1
+              },
+              "helpUri": "https://infrashift.github.io/lexiscope/reference/rules/",
+              "id": "STE-100-08",
+              "relationships": [],
+              "shortDescription": {
+                "text": "Do not use \"your\""
+              }
+            },
+            {
+              "defaultConfiguration": {
+                "enabled": true,
+                "level": "warning",
+                "rank": -1
+              },
+              "helpUri": "https://infrashift.github.io/lexiscope/reference/rules/",
+              "id": "STE-100-09",
+              "relationships": [],
+              "shortDescription": {
+                "text": "Do not use marketing words"
+              }
+            },
+            {
+              "defaultConfiguration": {
+                "enabled": true,
+                "level": "warning",
+                "rank": -1
+              },
+              "helpUri": "https://infrashift.github.io/lexiscope/reference/rules/",
+              "id": "STE-100-10",
+              "relationships": [],
+              "shortDescription": {
+                "text": "Use the active voice with irregular verbs"
+              }
+            },
+            {
+              "defaultConfiguration": {
+                "enabled": true,
+                "level": "warning",
+                "rank": -1
+              },
+              "helpUri": "https://infrashift.github.io/lexiscope/reference/rules/",
+              "id": "STE-100-11",
+              "relationships": [],
+              "shortDescription": {
+                "text": "Write one instruction in each sentence"
+              }
+            }
+          ],
+          "supportedTaxonomies": [],
+          "taxa": [],
+          "version": "v0.0.0-dev"
+        },
+        "extensions": []
+      },
+      "translations": [],
+      "versionControlProvenance": [],
+      "webRequests": [],
+      "webResponses": []
+    }
+  ],
+  "properties": {}
+}

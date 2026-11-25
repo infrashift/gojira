@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Fake whac for the contentcheck tests.
+exec "$(dirname "$0")/fake-tool.sh" WHAC "$@"
