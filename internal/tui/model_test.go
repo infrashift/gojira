@@ -5,150 +5,443 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
+	"time"
 
+	"charm.land/bubbles/v2/spinner"
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/infrashift/mcp-jira/internal/assert"
 	"github.com/infrashift/mcp-jira/internal/config"
+	"github.com/infrashift/mcp-jira/internal/contentcheck"
 	"github.com/infrashift/mcp-jira/internal/jira"
-	"github.com/infrashift/mcp-jira/internal/markup"
+	"github.com/infrashift/mcp-jira/internal/service"
 	"github.com/infrashift/mcp-jira/internal/templates"
 	"github.com/infrashift/mcp-jira/internal/theme"
 )
 
-type fakeJira struct {
-	transitioned string
-	commented    string
-	loggedTime   string
+type fixedClock struct{}
+
+func (fixedClock) Now() time.Time {
+	assert.That(maxRows > 0, "limits must stay positive")
+	return time.Date(2026, 11, 25, 12, 0, 0, 0, time.UTC)
 }
 
-func (f *fakeJira) GetMyself(context.Context) (jira.User, error) {
-	return jira.User{DisplayName: "Ada Lovelace"}, nil
+type fakeBackend struct {
+	mu      sync.Mutex
+	calls   []string
+	filters []jira.IssueFilter
+	eng     *templates.Engine
 }
-func (f *fakeJira) SearchJQL(context.Context, string, int, int) (jira.SearchResult, error) {
-	adf, _ := markup.EncodeADF(markup.MarkdownToADF("## Acceptance\n\nShip TUI."))
-	return jira.SearchResult{
-		Issues: []jira.Issue{{
-			Key: "ENG-10",
-			Fields: jira.IssueFields{
-				Summary:     "Build Jira TUI",
-				Description: adf,
-				Status:      jira.Status{Name: "In Progress", StatusCategory: jira.StatusCategory{Key: "indeterminate"}},
-				Priority:    &jira.Priority{Name: "High"},
-				StoryPoints: 5,
-			},
-		}},
-	}, nil
+
+func (f *fakeBackend) log(s string) {
+	assert.That(f != nil, "fake backend must be set")
+	f.mu.Lock()
+	f.calls = append(f.calls, s)
+	f.mu.Unlock()
 }
-func (f *fakeJira) GetIssue(ctx context.Context, _ string) (jira.Issue, error) {
-	sr, _ := f.SearchJQL(ctx, "", 0, 1)
-	return sr.Issues[0], nil
+
+func (f *fakeBackend) called(prefix string) bool {
+	assert.That(f != nil, "fake backend must be set")
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	for _, c := range f.calls {
+		if strings.HasPrefix(c, prefix) {
+			return true
+		}
+	}
+	return false
 }
-func (f *fakeJira) ListTransitions(context.Context, string) ([]jira.Transition, error) {
-	return []jira.Transition{{ID: "41", Name: "Done", To: jira.Status{Name: "Done"}}}, nil
+
+func issue(key, typ, status, cat string) jira.Issue {
+	return jira.Issue{Key: key, Fields: jira.IssueFields{
+		Summary: "Summary of " + key, IssueType: jira.IssueType{Name: typ},
+		Status:   jira.Status{Name: status, StatusCategory: jira.StatusCategory{Key: cat}},
+		Priority: &jira.Priority{Name: "High"}, Assignee: &jira.User{DisplayName: "Ada"}, StoryPoints: 3,
+	}}
 }
-func (f *fakeJira) TransitionIssue(_ context.Context, key, id string) error {
-	f.transitioned = key + ":" + id
+
+func (f *fakeBackend) Prepare(context.Context) error {
+	assert.That(f != nil, "fake backend must be set")
 	return nil
 }
-func (f *fakeJira) AddComment(_ context.Context, key, md string) (jira.Comment, error) {
-	f.commented = key + ":" + md
-	return jira.Comment{ID: "c-1"}, nil
+func (f *fakeBackend) Myself(context.Context) (jira.User, error) {
+	assert.That(f != nil, "fake backend must be set")
+	return jira.User{AccountID: "me", DisplayName: "Ada Lovelace"}, nil
 }
-func (f *fakeJira) AddWorklog(_ context.Context, key, ts, _ string) (jira.Worklog, error) {
-	f.loggedTime = key + ":" + ts
-	return jira.Worklog{ID: "w-1"}, nil
+func (f *fakeBackend) Project() string {
+	assert.That(f != nil, "fake backend must be set")
+	return "ENG"
 }
-func (f *fakeJira) ListBoards(context.Context, string, int, int) (jira.BoardList, error) {
-	return jira.BoardList{Values: []jira.Board{{ID: 1, Name: "Core", Type: "scrum"}}}, nil
+func (f *fakeBackend) URL(key string) string {
+	assert.That(f != nil, "fake backend must be set")
+	return "https://jira.test/browse/" + key
 }
-func (f *fakeJira) ListBoardSprints(context.Context, int, string) (jira.SprintList, error) {
-	return jira.SprintList{Values: []jira.Sprint{{ID: 2, Name: "Sprint 2", State: "active", Goal: "Ship v1"}}}, nil
+func (f *fakeBackend) Config() config.Resolved {
+	assert.That(f != nil, "fake backend must be set")
+	return config.Resolved{DefaultProject: "ENG"}
 }
-func (f *fakeJira) ListSprintIssues(ctx context.Context, _ int, _, _ int) (jira.SearchResult, error) {
-	return f.SearchJQL(ctx, "", 0, 10)
+func (f *fakeBackend) Templates() *templates.Engine {
+	assert.That(f != nil, "fake backend must be set")
+	return f.eng
 }
-func (f *fakeJira) ListBoardBacklog(ctx context.Context, _ int, _, _ int) (jira.SearchResult, error) {
-	return f.SearchJQL(ctx, "", 0, 10)
+func (f *fakeBackend) RequirePlain(string) error {
+	assert.That(f != nil, "fake backend must be set")
+	return nil
 }
-func (f *fakeJira) ListBoardEpics(context.Context, int, int, int) (jira.EpicList, error) {
-	return jira.EpicList{Values: []jira.Epic{{ID: 9, Key: "ENG-1", Name: "Platform"}}}, nil
-}
-func (f *fakeJira) ListFilters(context.Context) ([]jira.Filter, error) { return nil, nil }
-
-func TestTUIWorkflowsAndDynamicThemeHotReload(t *testing.T) {
-	dir := t.TempDir()
-	paths := config.PathsIn(dir)
-	if err := os.MkdirAll(paths.Themes, 0o700); err != nil {
-		t.Fatalf("MkdirAll failed: %v", err)
+func (f *fakeBackend) SearchView(_ context.Context, v service.View, fl jira.IssueFilter, _ string, _ int) (service.Page, error) {
+	assert.That(f != nil, "fake backend must be set")
+	f.mu.Lock()
+	f.filters = append(f.filters, fl)
+	f.mu.Unlock()
+	if v == service.ViewEpics {
+		return service.Page{Issues: []jira.Issue{issue("ENG-1", "Epic", "To Do", "new")}, Last: true}, nil
 	}
+	return service.Page{Issues: []jira.Issue{issue("ENG-2", "Story", "In Progress", "indeterminate"), issue("ENG-3", "Task", "Done", "done")}, Last: true}, nil
+}
+func (f *fakeBackend) Search(context.Context, string, string, int) (service.Page, error) {
+	assert.That(f != nil, "fake backend must be set")
+	return service.Page{Issues: []jira.Issue{issue("ENG-9", "Bug", "To Do", "new")}, Last: true}, nil
+}
+func (f *fakeBackend) EpicProgress(context.Context, []string) (map[string]service.Progress, error) {
+	assert.That(f != nil, "fake backend must be set")
+	return map[string]service.Progress{"ENG-1": {Done: 1, Total: 4}}, nil
+}
+func (f *fakeBackend) IssueView(_ context.Context, key string) (service.IssueView, error) {
+	assert.That(f != nil, "fake backend must be set")
+	iss := issue(key, "Story", "In Progress", "indeterminate")
+	iss.Fields.Parent = &jira.IssueRef{Key: "ENG-1"}
+	return service.IssueView{Issue: iss, Description: "## Goal\n\nShip **fast**.", Comments: []service.CommentView{
+		{Comment: jira.Comment{ID: "c1", Author: &jira.User{DisplayName: "Grace"}, Created: "2026-11-25T10:00:00.000+0000"}, Markdown: "First note"},
+		{Comment: jira.Comment{ID: "c2", Author: &jira.User{DisplayName: "Linus"}, Created: "2026-11-25T11:00:00.000+0000"}, Markdown: "> [!WARNING]\n> Blocked"},
+	}, Children: []jira.Issue{issue("ENG-5", "Subtask", "To Do", "new")}}, nil
+}
+func (f *fakeBackend) ActiveSprint(context.Context) (jira.Sprint, error) {
+	assert.That(f != nil, "fake backend must be set")
+	return jira.Sprint{ID: 7, Name: "Sprint 7", Goal: "Ship filters", State: "active"}, nil
+}
+func (f *fakeBackend) Sprints(context.Context) ([]jira.Sprint, error) {
+	assert.That(f != nil, "fake backend must be set")
+	return []jira.Sprint{{ID: 7, Name: "Sprint 7", State: "active"}, {ID: 8, Name: "Sprint 8", State: "future"}}, nil
+}
+func (f *fakeBackend) Users(context.Context, string) ([]jira.User, error) {
+	assert.That(f != nil, "fake backend must be set")
+	return []jira.User{{AccountID: "u1", DisplayName: "Grace"}}, nil
+}
+func (f *fakeBackend) Statuses(context.Context) ([]string, error) {
+	assert.That(f != nil, "fake backend must be set")
+	return []string{"Done", "In Progress", "In Review", "To Do"}, nil
+}
+func (f *fakeBackend) Epics(context.Context) ([]jira.Issue, error) {
+	assert.That(f != nil, "fake backend must be set")
+	return []jira.Issue{issue("ENG-1", "Epic", "To Do", "new")}, nil
+}
+func (f *fakeBackend) Filters(context.Context) ([]jira.Filter, error) {
+	assert.That(f != nil, "fake backend must be set")
+	return []jira.Filter{{ID: "1", Name: "Mine", JQL: "assignee = currentUser()"}}, nil
+}
+func (f *fakeBackend) Presets() []service.Preset {
+	assert.That(f != nil, "fake backend must be set")
+	return []service.Preset{{Name: "review", JQL: "status = \"In Review\""}}
+}
+func (f *fakeBackend) Transitions(context.Context, string) ([]jira.Transition, error) {
+	assert.That(f != nil, "fake backend must be set")
+	return []jira.Transition{{ID: "31", Name: "Start", To: jira.Status{Name: "In Progress"}}}, nil
+}
+func (f *fakeBackend) Transition(_ context.Context, key, id string, _ jira.TransitionOptions) (service.WriteResult, error) {
+	assert.That(f != nil, "fake backend must be set")
+	f.log("transition " + key + " " + id)
+	return service.WriteResult{}, nil
+}
+func (f *fakeBackend) Assign(_ context.Context, key, who string) error {
+	assert.That(f != nil, "fake backend must be set")
+	f.log("assign " + key + " " + who)
+	return nil
+}
+func (f *fakeBackend) MoveToSprint(_ context.Context, keys []string, target string) error {
+	assert.That(f != nil, "fake backend must be set")
+	f.log("move " + strings.Join(keys, ",") + " " + target)
+	return nil
+}
+func (f *fakeBackend) EditIssue(_ context.Context, key string, in jira.UpdateIssueInput, _ string) (service.WriteResult, error) {
+	assert.That(f != nil, "fake backend must be set")
+	f.log("edit " + key)
+	return service.WriteResult{}, nil
+}
+func (f *fakeBackend) AddComment(_ context.Context, key, md string, dry bool) (service.WriteResult, error) {
+	assert.That(f != nil, "fake backend must be set")
+	f.log("comment " + key + " " + md)
+	return service.WriteResult{DryRun: dry}, nil
+}
+func (f *fakeBackend) UpdateComment(_ context.Context, key, id, md string, _ bool) (service.WriteResult, error) {
+	assert.That(f != nil, "fake backend must be set")
+	f.log("update-comment " + key + " " + id + " " + md)
+	return service.WriteResult{}, nil
+}
+func (f *fakeBackend) DeleteComment(_ context.Context, key, id string) error {
+	assert.That(f != nil, "fake backend must be set")
+	f.log("delete-comment " + key + " " + id)
+	return nil
+}
+func (f *fakeBackend) AddWorklog(_ context.Context, key, spent, _ string) (service.WriteResult, error) {
+	assert.That(f != nil, "fake backend must be set")
+	f.log("worklog " + key + " " + spent)
+	return service.WriteResult{}, nil
+}
+func (f *fakeBackend) CreateIssue(_ context.Context, in jira.CreateIssueInput, _ service.Extras, _ bool) (service.WriteResult, error) {
+	assert.That(f != nil, "fake backend must be set")
+	f.log("create " + in.IssueType + " " + in.Summary)
+	return service.WriteResult{Issue: jira.Issue{Key: "ENG-99"}}, nil
+}
+func (f *fakeBackend) ApplyTemplate(_ context.Context, req service.TemplateRequest) (service.TemplateResult, error) {
+	assert.That(f != nil, "fake backend must be set")
+	f.log("template " + req.Name + " " + req.IssueKey)
+	return service.TemplateResult{WriteResult: service.WriteResult{Issue: jira.Issue{Key: "ENG-98"}}}, nil
+}
+func (f *fakeBackend) CheckTemplate(_ context.Context, req service.TemplateRequest) (service.TemplateResult, error) {
+	assert.That(f != nil, "fake backend must be set")
+	f.log("check-template " + req.Name)
+	return service.TemplateResult{Rendered: templates.Rendered{Markdown: "## Preview"}}, nil
+}
+func (f *fakeBackend) Check(context.Context, service.CheckInput) (contentcheck.Report, error) {
+	assert.That(f != nil, "fake backend must be set")
+	return contentcheck.Report{Decision: contentcheck.DecisionClean}, nil
+}
+func (f *fakeBackend) DeleteIssue(_ context.Context, key string) error {
+	assert.That(f != nil, "fake backend must be set")
+	f.log("delete " + key)
+	return nil
+}
+
+// drain runs cmd and feeds every result message back into the model. It
+// drops commands that do not finish fast, such as ticks.
+func drain(t *testing.T, m Model, cmd tea.Cmd) Model {
+	t.Helper()
+	queue := []tea.Cmd{cmd}
+	for i := 0; i < 300 && len(queue) > 0; i++ {
+		c := queue[0]
+		queue = queue[1:]
+		if c == nil {
+			continue
+		}
+		done := make(chan tea.Msg, 1)
+		go func() { done <- c() }()
+		var msg tea.Msg
+		select {
+		case msg = <-done:
+		case <-time.After(150 * time.Millisecond):
+			continue
+		}
+		switch v := msg.(type) {
+		case tea.BatchMsg:
+			queue = append(queue, v...)
+			continue
+		case spinner.TickMsg, nil:
+			continue
+		}
+		next, c2 := m.Update(msg)
+		m = next.(Model)
+		queue = append(queue, c2)
+	}
+	return m
+}
+
+func press(t *testing.T, m Model, keys ...tea.KeyPressMsg) Model {
+	t.Helper()
+	for _, k := range keys {
+		next, cmd := m.Update(k)
+		m = drain(t, next.(Model), cmd)
+	}
+	return m
+}
+
+func ch(r rune) tea.KeyPressMsg { return tea.KeyPressMsg{Code: r, Text: string(r)} }
+
+var (
+	enter = tea.KeyPressMsg{Code: tea.KeyEnter}
+	esc   = tea.KeyPressMsg{Code: tea.KeyEscape}
+	down  = tea.KeyPressMsg{Code: tea.KeyDown}
+)
+
+func typed(s string) []tea.KeyPressMsg {
+	out := make([]tea.KeyPressMsg, 0, len(s))
+	for _, r := range s {
+		out = append(out, ch(r))
+	}
+	return out
+}
+
+func newModel(t *testing.T, readOnly bool) (Model, *fakeBackend) {
+	t.Helper()
 	eng, err := templates.New("")
 	if err != nil {
-		t.Fatalf("templates.New failed: %v", err)
+		t.Fatal(err)
 	}
-	svc := &fakeJira{}
-	m, err := New(context.Background(), Options{
-		Service:   svc,
-		Templates: eng,
-		Paths:     paths,
-		Choice:    theme.Choice{Dark: true},
-	})
+	be := &fakeBackend{eng: eng}
+	paths := config.PathsIn(t.TempDir())
+	m, err := New(context.Background(), Options{Backend: be, Paths: paths, Choice: theme.Choice{Dark: true}, ReadOnly: readOnly, Clock: fixedClock{}})
 	if err != nil {
-		t.Fatalf("tui.New failed: %v", err)
+		t.Fatal(err)
 	}
+	next, _ := m.Update(tea.WindowSizeMsg{Width: 130, Height: 36})
+	m = next.(Model)
+	return drain(t, m, m.cmdPrepare()), be
+}
 
-	// Load initial My Work data.
-	updated, _ := m.Update(m.cmdMyWork()())
-	m = updated.(Model)
-	if len(m.myIssues) != 1 {
-		t.Fatalf("myIssues = %d, want 1", len(m.myIssues))
-	}
+func content(m Model) string { return m.View().Content }
 
-	// Switch tabs and render narrow resize without panic.
-	updated, _ = m.Update(tea.WindowSizeMsg{Width: 60, Height: 20})
-	m = updated.(Model)
-	updated, _ = m.Update(tea.KeyPressMsg{Code: '2', Text: "2"})
-	m = updated.(Model)
-	if m.tab != tabSprint {
-		t.Fatalf("tab = %d, want tabSprint", m.tab)
+func TestLoadAndRenderTabs(t *testing.T) {
+	m, _ := newModel(t, false)
+	out := content(m)
+	for _, want := range []string{"Ada Lovelace", "ENG", "Sprint 7", "1 My Work (2)", "ENG-2", "In Progress"} {
+		if !strings.Contains(out, want) {
+			t.Fatalf("view lacks %q:\n%s", want, out)
+		}
 	}
-	view := m.View()
-	if view.Content == "" {
-		t.Fatal("rendered view is empty")
+	m = press(t, m, ch('2'))
+	if !strings.Contains(content(m), "Sprint 7") || !strings.Contains(content(m), "goal: Ship filters") {
+		t.Fatalf("sprint tab:\n%s", content(m))
 	}
+	m = press(t, m, ch('4'))
+	if !strings.Contains(content(m), "1/4") {
+		t.Fatalf("epics tab lacks progress:\n%s", content(m))
+	}
+	next, _ := m.Update(tea.WindowSizeMsg{Width: 50, Height: 10})
+	if !strings.Contains(content(next.(Model)), "needs a terminal") {
+		t.Fatal("small terminal must show a size message")
+	}
+}
 
-	// Drop a brand-new TOML theme on disk while the TUI runs, then press T.
+func TestDetailCommentsAndGoto(t *testing.T) {
+	m, _ := newModel(t, false)
+	m = press(t, m, enter)
+	if len(m.stack) != 1 || !strings.Contains(content(m), "Description") || !strings.Contains(content(m), "◂ ENG-2") {
+		t.Fatalf("detail did not open:\n%s", content(m))
+	}
+	m = press(t, m, ch(']'), ch(']'))
+	if c, ok := m.selectedComment(); !ok || c.ID != "c2" {
+		t.Fatalf("selected comment = %+v %v", c, ok)
+	}
+	if !strings.Contains(m.top().vp.GetContent(), "Warning") {
+		t.Fatal("callout must render as a warning label")
+	}
+	m = press(t, m, enter)
+	if m.overlay != overlayChooser || len(m.chooser.items) != 2 {
+		t.Fatalf("goto chooser = %d items", len(m.chooser.items))
+	}
+	m = press(t, m, down, enter)
+	if len(m.stack) != 2 || m.top().key != "ENG-5" {
+		t.Fatalf("goto child: stack %d", len(m.stack))
+	}
+	m = press(t, m, esc, esc)
+	if len(m.stack) != 0 {
+		t.Fatal("esc must close the detail screens")
+	}
+}
+
+func TestFilterAssignTransitionAndMove(t *testing.T) {
+	m, be := newModel(t, false)
+	m = press(t, m, ch('f'), down, enter)
+	if m.overlay != overlayChooser || m.chooser.purpose != chooseFilterStatus {
+		t.Fatalf("status chooser not open: overlay %d purpose %d", m.overlay, m.chooser.purpose)
+	}
+	m = press(t, m, typed("review")...)
+	m = press(t, m, enter, esc)
+	if got := m.lists[m.tab].filter.Statuses; len(got) != 1 || got[0] != "In Review" {
+		t.Fatalf("status filter = %v", got)
+	}
+	if !strings.Contains(content(m), "status:In Review") {
+		t.Fatalf("filter chip missing:\n%s", content(m))
+	}
+	m = press(t, m, ch('m'))
+	m = press(t, m, ch('s'), enter)
+	m = press(t, m, ch('p'), down, enter)
+	for _, want := range []string{"assign ENG-2 me", "transition ENG-2 31", "move ENG-2 7"} {
+		if !be.called(want) {
+			t.Fatalf("backend lacks %q: %v", want, be.calls)
+		}
+	}
+	m = press(t, m, ch('F'))
+	if m.lists[m.tab].filter.Active() {
+		t.Fatal("F must clear the filter")
+	}
+}
+
+func TestDeleteNeedsTypedKeyAndReadOnly(t *testing.T) {
+	m, be := newModel(t, false)
+	m = press(t, m, ch('D'))
+	m = press(t, m, typed("nope")...)
+	m = press(t, m, enter)
+	if be.called("delete ") || m.overlay != overlayConfirm {
+		t.Fatal("a wrong phrase must not delete")
+	}
+	m = press(t, m, esc, ch('D'))
+	m = press(t, m, typed("ENG-2")...)
+	m = press(t, m, enter)
+	if !be.called("delete ENG-2") {
+		t.Fatalf("delete missing: %v", be.calls)
+	}
+	ro, rbe := newModel(t, true)
+	ro = press(t, ro, ch('m'), ch('D'))
+	if rbe.called("assign") || ro.overlay != overlayNone || !strings.Contains(content(ro), "READ-ONLY") {
+		t.Fatal("read-only mode must ignore write keys")
+	}
+}
+
+func TestBlockedWriteShowsFindingsAndSearch(t *testing.T) {
+	m, _ := newModel(t, false)
+	blocked := &contentcheck.BlockedError{Reason: "whac found 1 possible secret(s)", Report: contentcheck.Report{
+		Blocked: true, Secrets: []contentcheck.Finding{{Tool: "whac", RuleID: "aws-key", Line: 3, Message: "AKIA****"}}}}
+	next, _ := m.Update(doneMsg{err: blocked})
+	m = next.(Model)
+	if m.overlay != overlayConfirm || !strings.Contains(content(m), "aws-key") {
+		t.Fatalf("findings box missing:\n%s", content(m))
+	}
+	m = press(t, m, enter, ch(':'))
+	m = press(t, m, typed("project = ENG")...)
+	m = press(t, m, enter)
+	if m.tab != int(service.ViewSearch) || !strings.Contains(content(m), "ENG-9") {
+		t.Fatalf("JQL search:\n%s", content(m))
+	}
+	m = press(t, m, ch('S'), enter)
+	if m.searchJQL != "status = \"In Review\"" {
+		t.Fatalf("saved query = %q", m.searchJQL)
+	}
+}
+
+func TestThemePickerAndCycle(t *testing.T) {
+	m, _ := newModel(t, false)
 	customTOML := "name = \"cobalt-live\"\ndark = true\naccent = \"#3b82f6\"\n"
-	if err := os.WriteFile(filepath.Join(paths.Themes, "cobalt-live.toml"), []byte(customTOML), 0o600); err != nil {
-		t.Fatalf("WriteFile theme failed: %v", err)
+	if err := os.MkdirAll(m.opts.Paths.Themes, 0o700); err != nil {
+		t.Fatal(err)
 	}
-	updated, cmd := m.Update(tea.KeyPressMsg{Code: 'T', Text: "T"})
-	m = updated.(Model)
-	if cmd == nil {
-		t.Fatal("opening theme picker must trigger LoadDir cmd")
+	if err := os.WriteFile(filepath.Join(m.opts.Paths.Themes, "cobalt-live.toml"), []byte(customTOML), 0o600); err != nil {
+		t.Fatal(err)
 	}
-	updated, _ = m.Update(cmd())
-	m = updated.(Model)
-	if _, ok := m.set.Get("cobalt-live"); !ok {
-		t.Fatal("hot-reloaded theme cobalt-live missing from theme set")
+	m = press(t, m, ch('T'))
+	if _, ok := m.set.Get("cobalt-live"); !ok || m.overlay != overlayTheme {
+		t.Fatal("picker must load the new theme file")
 	}
+	m = press(t, m, esc, ch('t'))
+	saved, err := config.Load(m.opts.Paths.File)
+	if err != nil || saved.Theme != m.ActiveTheme() {
+		t.Fatalf("saved theme = %q, %v; want %q", saved.Theme, err, m.ActiveTheme())
+	}
+}
 
-	// Cycle theme and verify atomic config save.
-	updated, _ = m.Update(tea.KeyPressMsg{Code: tea.KeyEsc})
-	m = updated.(Model)
-	updated, saveCmd := m.Update(tea.KeyPressMsg{Code: 't', Text: "t"})
-	m = updated.(Model)
-	if saveCmd == nil {
-		t.Fatal("cycleTheme must return save cmd")
-	}
-	updated, _ = m.Update(saveCmd())
-	m = updated.(Model)
-	savedCfg, err := config.Load(paths.File)
-	if err != nil || savedCfg.Theme != m.ActiveTheme() {
-		t.Fatalf("saved theme = %q (err=%v), want %q", savedCfg.Theme, err, m.ActiveTheme())
-	}
-
-	if slug := BranchSlug("ENG-10", "Build Jira TUI"); !strings.HasPrefix(slug, "feature/ENG-10-") {
+func TestFormatHelpers(t *testing.T) {
+	if slug := BranchSlug("ENG-10", "Build Jira TUI"); slug != "feature/ENG-10-build-jira-tui" {
 		t.Fatalf("BranchSlug = %q", slug)
+	}
+	if progressBar(1, 4, 8) != "██░░░░░░" || short("abcdef", 4) != "abc…" {
+		t.Fatal("progressBar or short is wrong")
+	}
+	now := fixedClock{}.Now()
+	if ago(now, now.Add(-90*time.Minute)) != "1h ago" || ago(now, time.Time{}) != "never" {
+		t.Fatal("ago is wrong")
+	}
+	if fit("a\nb\nc", 10, 2) != "a\nb" {
+		t.Fatal("fit must cut lines")
 	}
 }

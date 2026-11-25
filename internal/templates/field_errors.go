@@ -81,6 +81,7 @@ func FieldErrors(err error) []FieldError {
 		out = append(out, derived[0])
 	}
 	assert.That(len(out) <= maxFieldErrors, "field errors must stay bounded")
+	assert.That(len(derived) <= maxFieldErrors, "derived errors must stay bounded")
 	return out
 }
 

@@ -167,6 +167,7 @@ func (e *Engine) exampleValues(s Schema) ([]exampleField, error) {
 		}
 	}
 	assert.That(len(out) <= len(s.Fields), "example must hold only known fields")
+	assert.That(len(s.Fields) <= maxSchemaFields, "schema fields must stay bounded")
 	return out, nil
 }
 

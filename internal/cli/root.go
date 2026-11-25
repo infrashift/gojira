@@ -45,9 +45,19 @@ const (
 	maxPathBytes  = 4096
 )
 
+// TUIRequest holds what the TUI needs to start.
+type TUIRequest struct {
+	Client    *jira.Client
+	Templates *templates.Engine
+	Resolved  config.Resolved
+	Paths     config.Paths
+	ThemeFlag string
+	ReadOnly  bool
+}
+
 // TUIRunner starts the interactive Bubble Tea v2 terminal interface.
 type TUIRunner interface {
-	Run(ctx context.Context, client *jira.Client, eng *templates.Engine, resolved config.Resolved, paths config.Paths) error
+	Run(ctx context.Context, req TUIRequest) error
 }
 
 // MCPRunner starts the MCP v2 stdio server.
@@ -159,9 +169,6 @@ func (a *App) resolveConfig() (config.Resolved, config.Paths, error) {
 	}
 	if strings.TrimSpace(a.APIVersion) != "" {
 		res.APIVersion = strings.TrimSpace(a.APIVersion)
-	}
-	if strings.TrimSpace(a.Theme) != "" {
-		res.Theme = strings.TrimSpace(a.Theme)
 	}
 	if a.NoColor {
 		res.NoColor = true

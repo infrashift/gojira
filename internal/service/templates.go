@@ -264,6 +264,7 @@ func (s *Service) RequirePlain(kind string) error {
 // CheckTemplate renders a template and runs the content checks without a write.
 func (s *Service) CheckTemplate(ctx context.Context, req TemplateRequest) (TemplateResult, error) {
 	assert.That(s != nil && ctx != nil, "service and context must not be nil")
+	assert.That(s.eng != nil || s.client != nil, "service must hold a client")
 	sch, r, err := s.RenderTemplate(req)
 	res := TemplateResult{Kind: sch.Kind, Rendered: r}
 	if err != nil {

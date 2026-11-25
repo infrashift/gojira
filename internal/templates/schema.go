@@ -391,6 +391,7 @@ func reversed(vals []cue.Value) []cue.Value {
 		out[len(vals)-1-i] = vals[i]
 	}
 	assert.That(len(out) == len(vals), "reversed copy must keep the length")
+	assert.That(cap(out) >= len(vals), "copy must hold every value")
 	return out
 }
 

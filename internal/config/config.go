@@ -136,6 +136,7 @@ type Resolved struct {
 	StoryPointsField string
 	SprintField      string
 	Theme            string
+	ThemeEnv         string
 	ThemeDark        string
 	ThemeLight       string
 	NoColor          bool
@@ -353,7 +354,7 @@ func applyEnv(r *Resolved, env EnvReader) error {
 	applyStringEnv(&r.APIVersion, env, EnvAPIVersion)
 	applyStringEnv(&r.DefaultProject, env, EnvProject)
 	applyStringEnv(&r.Deployment, env, EnvDeployment)
-	applyStringEnv(&r.Theme, env, EnvTheme)
+	applyStringEnv(&r.ThemeEnv, env, EnvTheme)
 	applyStringEnv(&r.Checks.Whac, env, EnvCheckWhac)
 	applyStringEnv(&r.Checks.Lexiscope, env, EnvCheckLexis)
 	if v, ok := env.Lookup(EnvNoColor); ok && v != "" {

@@ -28,6 +28,7 @@ const (
 func (v View) Name() string {
 	names := [ViewCount]string{"My Work", "Sprint", "Backlog", "Epics", "Search"}
 	assert.That(len(names) == int(ViewCount), "every view needs a name")
+	assert.That(ViewSearch == ViewCount-1, "search must be the last view")
 	if v < 0 || v >= ViewCount {
 		return "Unknown"
 	}
@@ -279,4 +280,32 @@ func (s *Service) PresetJQL(name string) (string, error) {
 	}
 	assert.That(clean != "" || name == "" || strings.TrimSpace(name) == "", "lookup must use the clean name")
 	return "", fmt.Errorf("%w: unknown preset %q", errBadInput, name)
+}
+
+// Filters returns the favorite saved filters of the caller.
+func (s *Service) Filters(ctx context.Context) ([]jira.Filter, error) {
+	assert.That(s != nil && ctx != nil, "service and context must not be nil")
+	out, err := s.client.ListFilters(ctx)
+	assert.That(len(out) < 1<<14, "filter list must stay bounded")
+	return out, err
+}
+
+// Transitions returns the workflow transitions of an issue.
+func (s *Service) Transitions(ctx context.Context, key string) ([]jira.Transition, error) {
+	assert.That(s != nil && ctx != nil, "service and context must not be nil")
+	out, err := s.client.ListTransitions(ctx, key)
+	assert.That(len(out) < 1<<12, "transition list must stay bounded")
+	return out, err
+}
+
+// Epics returns the open epics of the default project for parent pickers.
+func (s *Service) Epics(ctx context.Context) ([]jira.Issue, error) {
+	assert.That(s != nil && ctx != nil, "service and context must not be nil")
+	p, err := s.requireProject()
+	if err != nil {
+		return nil, err
+	}
+	out, err := s.client.SearchAll(ctx, "project = "+jira.Quote(p)+" AND issuetype = Epic AND statusCategory != Done ORDER BY created DESC", maxChildren)
+	assert.That(len(out) <= maxChildren, "epic list must stay bounded")
+	return out, err
 }

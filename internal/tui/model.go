@@ -3,201 +3,198 @@ package tui
 import (
 	"context"
 	"fmt"
-	"strings"
+	"time"
 
-	"charm.land/bubbles/v2/textinput"
+	"charm.land/bubbles/v2/help"
+	"charm.land/bubbles/v2/spinner"
+	"charm.land/bubbles/v2/table"
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/infrashift/mcp-jira/internal/assert"
 	"github.com/infrashift/mcp-jira/internal/config"
 	"github.com/infrashift/mcp-jira/internal/jira"
-	"github.com/infrashift/mcp-jira/internal/sanitize"
+	"github.com/infrashift/mcp-jira/internal/service"
 	"github.com/infrashift/mcp-jira/internal/styles"
-	"github.com/infrashift/mcp-jira/internal/templates"
 	"github.com/infrashift/mcp-jira/internal/theme"
 )
 
+// Bounds of the screen, the lists, and the detail stack.
 const (
-	tabMyWork = iota
-	tabSprint
-	tabBacklog
-	tabSearch
-	tabCount
+	minWidth    = 60
+	minHeight   = 12
+	maxSide     = 1000
+	maxRows     = 500
+	pageSize    = 50
+	maxStack    = 8
+	statusAfter = 6 * time.Second
+	tabCount    = int(service.ViewCount)
 )
 
+// Overlays that take every key while they show.
 const (
 	overlayNone = iota
-	overlayTheme
-	overlayDetail
-	overlayTransition
-	overlayWorklog
-	overlayComment
-	overlaySearch
 	overlayHelp
+	overlayTheme
+	overlayChooser
+	overlayConfirm
+	overlayPrompt
+	overlayForm
 )
-
-const maxListRows = 200
 
 // Options configures a TUI Model.
 type Options struct {
-	Service   JiraService
-	Templates *templates.Engine
-	Resolved  config.Resolved
+	Backend   Backend
 	Paths     config.Paths
 	Themes    []theme.Theme
 	ThemeErrs []error
 	Choice    theme.Choice
+	ReadOnly  bool
+	// Clock returns the time. Tests set it. Nil uses time.Now.
+	Clock Clock
+}
+
+// Clock returns the current time.
+type Clock interface {
+	Now() time.Time
+}
+
+type wallClock struct{}
+
+// Now returns the wall clock time.
+func (wallClock) Now() time.Time {
+	t := time.Now()
+	assert.That(!t.IsZero(), "wall clock must not be zero")
+	assert.That(t.Year() > 2000, "wall clock must be recent")
+	return t
+}
+
+// listState holds one list tab.
+type listState struct {
+	table    table.Model
+	issues   []jira.Issue
+	shown    []int
+	next     string
+	last     bool
+	loading  bool
+	seq      int
+	at       time.Time
+	filter   jira.IssueFilter
+	quick    string
+	progress map[string]service.Progress
+}
+
+type statusState struct {
+	text string
+	err  bool
+	seq  int
 }
 
 // Model holds the state of the Bubble Tea v2 Jira console.
 type Model struct {
 	ctx     context.Context
-	svc     JiraService
-	eng     *templates.Engine
+	be      Backend
 	opts    Options
+	clock   Clock
 	set     theme.Set
 	st      styles.Styles
+	md      *mdRenderer
+	keys    KeyMap
+	help    help.Model
+	spin    spinner.Model
 	pinned  bool
 	w, h    int
 	tab     int
 	overlay int
+	busy    int
 
-	me          jira.User
-	myIssues    []jira.Issue
-	sprintName  string
-	sprintGoal  string
-	sprintItems []jira.Issue
-	backlog     []jira.Issue
-	epics       []jira.Epic
-	filters     []jira.Filter
-	searchItems []jira.Issue
-	cursors     [tabCount]int
+	me        jira.User
+	sprint    jira.Sprint
+	searchJQL string
+	lists     [tabCount]listState
+	stack     []detailState
+	status    statusState
 
-	detail      jira.Issue
-	transitions []jira.Transition
-	transCursor int
-	picker      pickerState
-	input       textinput.Model
-	statusText  string
-	statusErr   bool
+	picker  pickerState
+	chooser chooserState
+	confirm confirmState
+	prompt  promptState
 }
 
-type (
-	myselfMsg struct {
-		user jira.User
-		err  error
-	}
-	myWorkMsg struct {
-		issues []jira.Issue
-		err    error
-	}
-	sprintDataMsg struct {
-		name, goal string
-		issues     []jira.Issue
-		err        error
-	}
-	backlogDataMsg struct {
-		backlog []jira.Issue
-		epics   []jira.Epic
-		err     error
-	}
-	searchDataMsg struct {
-		issues  []jira.Issue
-		filters []jira.Filter
-		err     error
-	}
-	detailMsg struct {
-		issue jira.Issue
-		err   error
-	}
-	transitionsMsg struct {
-		items []jira.Transition
-		err   error
-	}
-	actionDoneMsg struct {
-		text string
-		err  error
-	}
-	themesMsg struct {
-		themes []theme.Theme
-		errs   []error
-	}
-	themeSavedMsg struct {
-		name string
-		err  error
-	}
-)
-
-// New constructs a Model with resolved dynamic themes and initial input widgets.
+// New constructs a Model with resolved themes and empty lists.
 func New(ctx context.Context, opts Options) (Model, error) {
-	assert.That(tabCount == 4, "TUI must expose 4 tabs")
-	if ctx == nil || opts.Service == nil {
-		return Model{}, errNoService
+	assert.That(tabCount == 5, "TUI must expose 5 tabs")
+	if ctx == nil || opts.Backend == nil {
+		return Model{}, errNoBackend
 	}
 	set := theme.NewSet(opts.Themes)
 	th, warn, err := set.Resolve(opts.Choice)
 	if err != nil {
 		return Model{}, err
 	}
-	ti := textinput.New()
-	ti.Prompt = "> "
-	ti.CharLimit = 256
 	m := Model{
-		ctx:    ctx,
-		svc:    opts.Service,
-		eng:    opts.Templates,
-		opts:   opts,
-		set:    set,
-		st:     styles.New(th),
+		ctx: ctx, be: opts.Backend, opts: opts, clock: opts.Clock, set: set,
+		keys: newKeyMap(opts.ReadOnly), help: help.New(),
+		spin:   spinner.New(spinner.WithSpinner(spinner.MiniDot)),
 		pinned: opts.Choice.NoColor || opts.Choice.Flag != "" || opts.Choice.Env != "",
-		w:      100,
-		h:      32,
-		input:  ti,
+		w:      100, h: 32, md: newMDRenderer(),
 	}
+	if m.clock == nil {
+		m.clock = wallClock{}
+	}
+	for i := range m.lists {
+		m.lists[i].table = newIssueTable()
+	}
+	m.applyTheme(th)
+	m.resize(m.w, m.h)
 	if warn != "" {
-		m.statusText = warn
-		m.statusErr = true
+		m.status = statusState{text: warn, err: true}
 	} else if len(opts.ThemeErrs) > 0 {
-		m.statusText = fmt.Sprintf("%d bad theme file(s)", len(opts.ThemeErrs))
-		m.statusErr = true
+		m.status = statusState{text: fmt.Sprintf("%d bad theme file(s)", len(opts.ThemeErrs)), err: true}
 	}
 	assert.That(theme.ValidName(m.st.Theme.Name), "initial model theme must be valid")
 	return m, nil
 }
 
-// Init schedules initial Jira fetches and queries the terminal background color.
+// Init schedules the first Jira reads and queries the terminal background color.
 func (m Model) Init() tea.Cmd {
-	assert.That(m.svc != nil, "TUI service must not be nil")
+	assert.That(m.be != nil, "TUI backend must not be nil")
 	assert.That(m.ctx != nil, "TUI context must not be nil")
-	return tea.Batch(
-		tea.RequestBackgroundColor,
-		m.cmdMyself(),
-		m.cmdMyWork(),
-		m.cmdSprint(),
-		m.cmdBacklog(),
-		m.cmdFilters(),
-	)
+	cmds := []tea.Cmd{tea.RequestBackgroundColor, m.cmdPrepare(), m.spin.Tick}
+	if sec := m.be.Config().TUI.RefreshSeconds; sec > 0 {
+		cmds = append(cmds, refreshTick(sec))
+	}
+	return tea.Batch(cmds...)
 }
 
-// Update processes Bubble Tea messages and Jira async results.
+// Update processes Bubble Tea messages and Jira results.
 func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
-	assert.That(m.svc != nil, "TUI service must stay valid")
+	assert.That(m.be != nil, "TUI backend must stay valid")
 	assert.That(m.tab >= 0 && m.tab < tabCount, "active tab must stay in bounds")
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
-		m.w = max(40, msg.Width)
-		m.h = max(12, msg.Height)
+		m.resize(msg.Width, msg.Height)
 		return m, nil
 	case tea.BackgroundColorMsg:
 		return m.onBackground(msg)
 	case tea.KeyPressMsg:
 		return m.onKey(msg)
+	case tea.MouseWheelMsg:
+		return m.onWheel(msg)
+	case spinner.TickMsg:
+		var cmd tea.Cmd
+		m.spin, cmd = m.spin.Update(msg)
+		return m, cmd
+	case clearStatusMsg:
+		if msg.seq == m.status.seq {
+			m.status = statusState{seq: m.status.seq}
+		}
+		return m, nil
 	case themesMsg:
 		return m.onThemes(msg)
 	case themeSavedMsg:
 		return m.onThemeSaved(msg)
 	default:
-		return m.onDataMsg(msg)
+		return m.onResult(msg)
 	}
 }
 
@@ -215,216 +212,28 @@ func (m Model) onBackground(msg tea.BackgroundColorMsg) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
-func (m Model) onDataMsg(msg tea.Msg) (tea.Model, tea.Cmd) {
-	assert.That(m.tab >= 0 && m.tab < tabCount, "tab index must stay in bounds")
-	switch msg := msg.(type) {
-	case myselfMsg:
-		if msg.err != nil {
-			return m.setErr("auth check", msg.err), nil
-		}
-		m.me = msg.user
-	case myWorkMsg:
-		if msg.err != nil {
-			return m.setErr("my work", msg.err), nil
-		}
-		m.myIssues = boundIssues(msg.issues)
-		m.clampCursor(tabMyWork)
-	case sprintDataMsg:
-		if msg.err != nil {
-			return m.setErr("sprint", msg.err), nil
-		}
-		m.sprintName = sanitize.SingleLine(msg.name)
-		m.sprintGoal = sanitize.SingleLine(msg.goal)
-		m.sprintItems = boundIssues(msg.issues)
-		m.clampCursor(tabSprint)
-	case backlogDataMsg:
-		if msg.err != nil {
-			return m.setErr("backlog", msg.err), nil
-		}
-		m.backlog = boundIssues(msg.backlog)
-		m.epics = msg.epics
-		m.clampCursor(tabBacklog)
-	case searchDataMsg:
-		if msg.err != nil {
-			return m.setErr("search", msg.err), nil
-		}
-		if msg.issues != nil {
-			m.searchItems = boundIssues(msg.issues)
-			m.clampCursor(tabSearch)
-		}
-		if msg.filters != nil {
-			m.filters = msg.filters
-		}
-	default:
-		return m.onActionMsg(msg)
-	}
-	assert.That(len(m.myIssues) <= maxListRows, "myIssues must respect maxListRows")
-	return m, nil
-}
-
-func (m Model) onActionMsg(msg tea.Msg) (tea.Model, tea.Cmd) {
-	assert.That(m.svc != nil, "service must not be nil")
-	switch msg := msg.(type) {
-	case detailMsg:
-		if msg.err != nil {
-			return m.setErr("issue detail", msg.err), nil
-		}
-		m.detail = msg.issue
-		m.overlay = overlayDetail
-	case transitionsMsg:
-		if msg.err != nil {
-			return m.setErr("transitions", msg.err), nil
-		}
-		m.transitions = msg.items
-		m.transCursor = 0
-		m.overlay = overlayTransition
-	case actionDoneMsg:
-		if msg.err != nil {
-			return m.setErr("action", msg.err), nil
-		}
-		m.statusText = sanitize.SingleLine(msg.text)
-		m.statusErr = false
-		return m, tea.Batch(m.cmdMyWork(), m.cmdSprint(), m.cmdBacklog())
-	}
-	assert.That(m.overlay >= overlayNone && m.overlay <= overlayHelp, "overlay must stay valid")
-	return m, nil
-}
-
-func (m *Model) applyTheme(t theme.Theme) {
-	assert.That(m != nil, "model pointer must not be nil")
-	assert.That(theme.ValidName(t.Name), "applied theme name must be valid")
-	m.st = styles.New(t)
-}
-
-func (m Model) setErr(op string, err error) Model {
-	assert.That(op != "", "operation label must not be empty")
-	assert.That(err != nil, "error must not be nil")
-	m.statusText = op + ": " + sanitize.SingleLine(err.Error())
-	m.statusErr = true
-	return m
-}
-
-func (m *Model) clampCursor(tab int) {
-	assert.That(m != nil && tab >= 0 && tab < tabCount, "tab index must stay in bounds")
-	n := len(m.issuesForTab(tab))
-	if n == 0 {
-		m.cursors[tab] = 0
-		return
-	}
-	if m.cursors[tab] >= n {
-		m.cursors[tab] = n - 1
-	}
-	assert.That(m.cursors[tab] >= 0 && m.cursors[tab] < n, "clamped cursor must stay in bounds")
-}
-
-func (m Model) issuesForTab(tab int) []jira.Issue {
-	assert.That(tab >= 0 && tab < tabCount, "tab must stay in bounds")
-	switch tab {
-	case tabMyWork:
-		return m.myIssues
-	case tabSprint:
-		return m.sprintItems
-	case tabBacklog:
-		return m.backlog
-	default:
-		assert.That(tab == tabSearch, "default tab must equal tabSearch")
-		return m.searchItems
-	}
-}
-
-func (m Model) selectedIssue() (jira.Issue, bool) {
+func (m Model) onWheel(msg tea.MouseWheelMsg) (tea.Model, tea.Cmd) {
 	assert.That(m.tab >= 0 && m.tab < tabCount, "tab must stay in bounds")
-	items := m.issuesForTab(m.tab)
-	idx := m.cursors[m.tab]
-	if idx < 0 || idx >= len(items) {
-		return jira.Issue{}, false
+	if m.overlay != overlayNone {
+		return m, nil
 	}
-	assert.That(items[idx].Key != "", "selected issue must have non-empty key")
-	return items[idx], true
-}
-
-func boundIssues(in []jira.Issue) []jira.Issue {
-	assert.That(maxListRows > 0, "maxListRows must stay positive")
-	if len(in) > maxListRows {
-		in = in[:maxListRows]
-	}
-	assert.That(len(in) <= maxListRows, "bounded issues must respect maxListRows")
-	return in
-}
-
-func (m Model) cmdMyself() tea.Cmd {
-	assert.That(m.svc != nil && m.ctx != nil, "service and context must stay valid")
-	ctx, svc := m.ctx, m.svc
-	return func() tea.Msg {
-		u, err := svc.GetMyself(ctx)
-		return myselfMsg{user: u, err: err}
-	}
-}
-
-func (m Model) cmdMyWork() tea.Cmd {
-	assert.That(m.svc != nil && m.ctx != nil, "service and context must stay valid")
-	ctx, svc := m.ctx, m.svc
-	return func() tea.Msg {
-		res, err := svc.SearchJQL(ctx, "assignee = currentUser() AND statusCategory != Done ORDER BY priority DESC, updated DESC", 0, 50)
-		return myWorkMsg{issues: res.Issues, err: err}
-	}
-}
-
-func (m Model) cmdSprint() tea.Cmd {
-	assert.That(m.svc != nil && m.ctx != nil, "service and context must stay valid")
-	ctx, svc, cfg := m.ctx, m.svc, m.opts.Resolved
-	return func() tea.Msg {
-		boardID, err := resolveBoardID(ctx, svc, cfg)
-		if err != nil || boardID == 0 {
-			return sprintDataMsg{name: "No active board", err: err}
+	down := msg.Button == tea.MouseWheelDown
+	if d := m.top(); d != nil {
+		if down {
+			d.vp.ScrollDown(3)
+		} else {
+			d.vp.ScrollUp(3)
 		}
-		sprints, err := svc.ListBoardSprints(ctx, boardID, "active")
-		if err != nil || len(sprints.Values) == 0 {
-			return sprintDataMsg{name: "No active sprint", err: err}
-		}
-		sp := sprints.Values[0]
-		res, err := svc.ListSprintIssues(ctx, sp.ID, 0, 50)
-		return sprintDataMsg{name: sp.Name, goal: sp.Goal, issues: res.Issues, err: err}
+		return m, nil
 	}
-}
-
-func (m Model) cmdBacklog() tea.Cmd {
-	assert.That(m.svc != nil && m.ctx != nil, "service and context must stay valid")
-	ctx, svc, cfg := m.ctx, m.svc, m.opts.Resolved
-	return func() tea.Msg {
-		boardID, err := resolveBoardID(ctx, svc, cfg)
-		if err != nil || boardID == 0 {
-			return backlogDataMsg{err: err}
-		}
-		bl, err := svc.ListBoardBacklog(ctx, boardID, 0, 50)
-		if err != nil {
-			return backlogDataMsg{err: err}
-		}
-		ep, err := svc.ListBoardEpics(ctx, boardID, 0, 25)
-		return backlogDataMsg{backlog: bl.Issues, epics: ep.Values, err: err}
+	l := &m.lists[m.tab]
+	if down {
+		l.table.MoveDown(1)
+	} else {
+		l.table.MoveUp(1)
 	}
-}
-
-func (m Model) cmdFilters() tea.Cmd {
-	assert.That(m.svc != nil && m.ctx != nil, "service and context must stay valid")
-	ctx, svc := m.ctx, m.svc
-	return func() tea.Msg {
-		fs, err := svc.ListFilters(ctx)
-		return searchDataMsg{filters: fs, err: err}
-	}
-}
-
-func resolveBoardID(ctx context.Context, svc JiraService, cfg config.Resolved) (int, error) {
-	assert.That(ctx != nil && svc != nil, "context and service must not be nil")
-	if cfg.DefaultBoardID > 0 {
-		assert.That(cfg.DefaultBoardID > 0, "default board ID must stay positive")
-		return cfg.DefaultBoardID, nil
-	}
-	boards, err := svc.ListBoards(ctx, cfg.DefaultProject, 0, 10)
-	if err != nil || len(boards.Values) == 0 {
-		return 0, err
-	}
-	return boards.Values[0].ID, nil
+	assert.That(l.table.Cursor() >= 0, "cursor must not be negative")
+	return m, m.maybeMore()
 }
 
 // ActiveTheme returns the active theme name for unit tests and status display.
@@ -434,28 +243,29 @@ func (m Model) ActiveTheme() string {
 	return m.st.Theme.Name
 }
 
-// BranchSlug returns a git-safe branch name derived from an issue key and summary.
-func BranchSlug(key, summary string) string {
-	assert.That(key != "", "branch slug key must not be empty")
-	clean := strings.ToLower(sanitize.SingleLine(summary))
-	var b strings.Builder
-	b.WriteString("feature/")
-	b.WriteString(strings.ToUpper(strings.TrimSpace(key)))
-	b.WriteByte('-')
-	wrote := 0
-	for _, r := range clean {
-		if wrote >= 36 {
-			break
-		}
-		if (r >= 'a' && r <= 'z') || (r >= '0' && r <= '9') {
-			b.WriteRune(r)
-			wrote++
-		} else if r == ' ' || r == '-' || r == '_' {
-			b.WriteByte('-')
-			wrote++
-		}
-	}
-	out := strings.TrimRight(b.String(), "-")
-	assert.That(strings.HasPrefix(out, "feature/"), "branch slug must start with feature/")
-	return out
+// setStatus shows a message that clears itself after a few seconds.
+func (m *Model) setStatus(text string, isErr bool) tea.Cmd {
+	assert.That(m != nil, "model must not be nil")
+	m.status = statusState{text: san(text), err: isErr, seq: m.status.seq + 1}
+	seq := m.status.seq
+	assert.That(seq > 0, "status sequence must grow")
+	return tea.Tick(statusAfter, func(time.Time) tea.Msg { return clearStatusMsg{seq: seq} })
+}
+
+// setErr shows an error that stays until the next message.
+func (m *Model) setErr(op string, err error) {
+	assert.That(m != nil && op != "", "model and operation must be set")
+	assert.That(err != nil, "error must not be nil")
+	m.status = statusState{text: san(op + ": " + err.Error()), err: true, seq: m.status.seq + 1}
+}
+
+type clearStatusMsg struct{ seq int }
+
+type refreshMsg struct{}
+
+func refreshTick(sec int) tea.Cmd {
+	assert.That(sec > 0, "refresh interval must be positive")
+	d := time.Duration(min(sec, 3600)) * time.Second
+	assert.That(d > 0, "refresh duration must be positive")
+	return tea.Tick(d, func(time.Time) tea.Msg { return refreshMsg{} })
 }
