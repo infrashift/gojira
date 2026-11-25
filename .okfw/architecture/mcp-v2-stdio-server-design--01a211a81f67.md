@@ -27,7 +27,7 @@ status: "stable"
 ## Capabilities
 
 - **Tools:** Search JQL, read issues, read boards, sprints, and epics, render CUE templates, and mutate Jira when write tools stay active.
-- **Resources:** Expose `jira://issue/{key}`, `jira://project/{key}`, `jira://sprint/{id}`, and `jira://templates/{name}` as Markdown or CUE text.
+- **Resources:** Expose `jira://issue/{key}`, `jira://project/{key}`, `jira://sprint/{id}`, and `jira://templates/{name}` as Markdown, JSON (projects), or CUE text. See [MCP tools, resources, and prompts](/guides/mcp-tools-resources-and-prompts--01a21241708c.md).
 - **Prompts:** Guide authors to draft Epics, User Stories, Tasks, sprint standup summaries, and backlog triage.
 
 ## Read-only guard

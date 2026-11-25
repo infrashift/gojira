@@ -32,11 +32,23 @@ This checklist verifies CLI ergonomics, REST API v3 and v2 support, Agile v1.0 e
 11. Run `mcp-jira issue transition <KEY> "<STATUS>"`.
 12. Verify Jira records the transition.
 
+## Write scenarios
+
+1. Run `mcp-jira issue create -t Task -s "<SUMMARY>" --label mcp-jira-uat --points 2 --no-template`.
+2. Run `mcp-jira issue update <KEY> --points 5 --due 2026-12-31`. Then run `mcp-jira issue update <KEY> --clear due --clear points`.
+3. Verify that Jira shows the values and then shows no values.
+4. Run `mcp-jira comment add <KEY> --body "<TEXT>"`. Run `mcp-jira comment edit <KEY> <ID> --body "<NEW TEXT>"`.
+5. Run `mcp-jira search --assignee me --sprint active --status "In Progress"`.
+6. Run `mcp-jira search --label mcp-jira-uat --limit 1 -o json`. Give `next_page_token` to `--cursor`. Verify the second page.
+7. Run `mcp-jira search --preset nope`. Verify an error.
+8. Follow [Agent workflow: create tickets from templates](/guides/agent-workflow-create-tickets-from-templates--01a2124170b1.md). Verify exit code 2 for bad template data and exit code 3 for a secret.
+
 ## Automated live UAT runner
 
-1. Run `make uat` or `zmake uat` to execute live UAT against the `infrashift` (`SCRUM`) space and clean up automatically.
-2. Run `UAT_KEEP=1 make uat` or `scripts/uat.sh run --keep` to keep the created Jira objects for manual review.
-3. Run `make uat-clean` or `zmake uat-clean` to delete all kept `mcp-jira-uat` Jira objects after review.
+1. Run `make uat` or `zmake uat` to run the live UAT against the `infrashift` (`SCRUM`) space. The runner removes its issues at the end.
+2. Run `scripts/uat.sh tui` to drive the TUI in `tmux`.
+3. Run `UAT_KEEP=1 make uat` or `scripts/uat.sh run --keep` to keep the created Jira objects for manual review.
+4. Run `make uat-clean` or `zmake uat-clean` to delete all kept `mcp-jira-uat` Jira objects after review.
 
 ## Exit criteria
 
