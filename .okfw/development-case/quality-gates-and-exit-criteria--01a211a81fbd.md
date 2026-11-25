@@ -37,7 +37,7 @@ status: "stable"
 
 ## The verify target
 
-`make verify` runs these gates in this order: `tools`, `parity`, `shellcheck`, `fmt`, `vet`, `staticcheck`, `lint-go`, `lint-code`, `lint-docs`, `changelog`, `wiki`, `cue-vet`, `secrets`, `test`, `build`, and `docs-check`. The CI workflow `.github/workflows/ci.yml` runs `make verify` on each pull request and each push to `main`. On a pull request, CI also requires a new entry in `CHANGELOG.md`, unless the pull request has the `no-changelog` label.
+`make verify` runs these gates in this order: `tools`, `parity`, `shellcheck`, `fmt`, `vet`, `staticcheck`, `lint-go`, `lint-code`, `lint-docs`, `changelog`, `wiki`, `cue-vet`, `secrets`, `test`, `build`, and `docs-check`. The `ci` target runs `verify` and then `docs-build`. The CI workflow `.github/workflows/ci.yml` runs `scripts/run.sh tools-install` and `scripts/run.sh ci` on each pull request and each push to `main`. On a pull request, it also runs `scripts/run.sh changelog-entry` with `BASE` set to the target branch. The `no-changelog` label sets `SKIP_CHANGELOG=1`. See [ADR-0014](/decisions/adr-0014-zmake-targets-are-the-ci-contract--01a213eb3fd4.md).
 
 ## SARIF reports
 

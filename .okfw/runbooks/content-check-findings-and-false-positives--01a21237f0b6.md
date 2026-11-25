@@ -40,7 +40,7 @@ Every ticket and comment write runs whac and lexiscope first. See [ADR-0012](/de
 
 ## whac is not on the PATH
 
-In block mode the write stops. The write also stops when whac fails or times out. Install the version in `tools.lock` with `make tools-install`, or set `checks.whac_bin`.
+In block mode the write stops. The write also stops when whac fails or times out. `make tools-install` puts the version in `tools.lock` in `.tools/bin/`. Put that folder on the `PATH`, or set `checks.whac_bin`.
 
 ## lexiscope warns
 

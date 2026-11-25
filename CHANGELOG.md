@@ -31,7 +31,9 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 
 - The project name is now gojira. The Go module is `github.com/infrashift/gojira` and the binary is `gojira`.
 - The environment variables are now `GOJIRA_THEME`, `GOJIRA_CHECK_WHAC`, and `GOJIRA_CHECK_LEXISCOPE`. The config folder is now `~/.config/gojira`.
-- `tools.lock` pins a release of each gate tool, with the SHA-256 of each Linux amd64 file.
+- `tools.lock` pins a release of each gate tool, Go and bun included, with the SHA-256 of each Linux amd64 file. `make tools-install` puts them in `.tools/`, and the task files use them from there.
+- CI calls Make targets through `scripts/run.sh`, which runs zmake and falls back to GNU Make. The golden workflow is the `ci` target, so CI and a developer box run the same steps. One workflow replaces the separate docs workflow.
+- The CUE gate always runs `cue vet`, through `go tool cue` from `go.mod`.
 - The UAT script reads the site URL and the account from a local `.uat.env` file.
 
 ### Removed

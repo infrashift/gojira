@@ -1,9 +1,17 @@
 name: CI
 
-# Runs every local quality gate (make verify) on each push to main and on each
-# pull request. scripts/install-tools.sh installs the tool versions from
-# tools.lock and checks each download against its SHA-256, so CI and a local
-# run use the same binaries.
+# A thin adapter. The golden workflow lives in the ZMakefile: this file only
+# checks out the code, passes inputs to Make targets through scripts/run.sh,
+# and publishes what the targets write. It names no build tool, so another
+# forge needs only its own copy of these few steps.
+#
+#   scripts/run.sh tools-install       install the toolchain from tools.lock into .tools/
+#   scripts/run.sh ci                  every quality gate, then the docs site build
+#   scripts/run.sh changelog-entry     inputs: BASE, SKIP_CHANGELOG
+#
+# Outputs: bin/reports/ (SARIF) and docs/dist/ (the docs site).
+# The Pages deploy runs only on main and only when the repository variable
+# DOCS_DEPLOY is "true" (GitHub Pages needs a public repository on this plan).
 on:
   push:
     branches: [main]
@@ -18,7 +26,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  verify:
+  ci:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -29,25 +37,25 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Set up Go
-        uses: actions/setup-go@v7
+      - name: Cache the toolchain
+        uses: actions/cache@v6
         with:
-          go-version-file: go.mod
-          cache: true
+          path: .tools
+          key: tools-${{ runner.os }}-${{ hashFiles('tools.lock', 'go.sum', 'docs/bun.lock') }}
+          restore-keys: tools-${{ runner.os }}-
 
-      - name: Install quality-gate tools
-        run: |
-          scripts/install-tools.sh "$HOME/.local/bin"
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Install the toolchain
+        run: scripts/run.sh tools-install
 
-      - name: Run every quality gate
-        run: make verify GO="$(command -v go)"
+      - name: Run the CI workflow
+        run: scripts/run.sh ci
 
-      # A pull request that changes more than the wiki must add a CHANGELOG.md
-      # entry under [Unreleased]. The label "no-changelog" skips this check.
       - name: Require a changelog entry
-        if: github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'no-changelog')
-        run: scripts/check-changelog.sh --require-entry "origin/${GITHUB_BASE_REF}"
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: origin/${{ github.base_ref }}
+          SKIP: ${{ contains(github.event.pull_request.labels.*.name, 'no-changelog') && '1' || '0' }}
+        run: scripts/run.sh changelog-entry BASE="$BASE" SKIP_CHANGELOG="$SKIP"
 
       - name: Upload SARIF reports
         if: always()
@@ -56,3 +64,24 @@ jobs:
           name: sarif-reports
           path: bin/reports/
           if-no-files-found: ignore
+
+      - name: Upload the docs site
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: docs/dist
+
+  deploy:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.DOCS_DEPLOY == 'true'
+    needs: ci
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5

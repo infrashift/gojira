@@ -17,4 +17,5 @@
 * [ADR-0011: CUE templates drive TUI forms and agent schemas](adr-0011-cue-templates-drive-tui-forms-and-agent-schemas--01a2122c89b3.md) - The TUI builds forms and agents get JSON Schema from each CUE template.
 * [ADR-0012: Content checks with whac and lexiscope](adr-0012-content-checks-with-whac-and-lexiscope--01a2122c8976.md) - Each write runs whac and lexiscope, merges SARIF 2.1.0 reports, and blocks secrets.
 * [ADR-0013: Shared service layer for the CLI, MCP, and TUI](adr-0013-shared-service-layer-for-the-cli-mcp-and-tui--01a2122be786.md) - One service package holds the Jira use cases for every front end.
+* [ADR-0014: zmake targets are the CI contract](adr-0014-zmake-targets-are-the-ci-contract--01a213eb3fd4.md) - CI calls ZMakefile targets through scripts/run.sh. The forge only orchestrates, and a developer box runs the same workflow.
 

@@ -38,3 +38,7 @@ Developers run local gates with GNU Make and with `zmake`. Two separate build fi
 ## Update (2026-11-25)
 
 Not all recipes are single commands that call `scripts/`. Some targets run a tool directly (for example `vet` and `lint-code`), and some run more than one command (for example `wiki` and `secrets`). `scripts/check-make-parity.sh` still compares the dry-run output of each target in the two files.
+
+## Update (2026-11-25): CI
+
+CI now calls the targets through `scripts/run.sh`, which runs zmake and falls back to GNU Make. The parity gate keeps both runners equal. See [ADR-0014](/decisions/adr-0014-zmake-targets-are-the-ci-contract--01a213eb3fd4.md).

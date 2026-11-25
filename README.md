@@ -15,10 +15,10 @@
 
 ## Quick start
 
-1. Build the binary with `make build` or `zmake build`.
+1. Install the pinned toolchain in `.tools/` with `make tools-install` (Linux amd64). Then build the binary with `make build` or `zmake build`.
 2. Set `JIRA_BASE_URL`, `JIRA_EMAIL`, `JIRA_API_TOKEN`, and `JIRA_PROJECT`.
 3. Run `bin/gojira tui` for the terminal interface, or `bin/gojira mcp` for the MCP server.
-4. Run every quality gate with `make verify` or `zmake verify`. The gates write SARIF reports to `bin/reports/`.
+4. Run every quality gate with `make verify` or `zmake verify`. The gates write SARIF reports to `bin/reports/`. `scripts/run.sh ci` runs the same workflow as CI.
 5. Open the project wiki in `.okfw/` with `okfw search`.
 
 ## Documentation

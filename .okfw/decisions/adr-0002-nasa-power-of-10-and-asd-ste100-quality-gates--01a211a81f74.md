@@ -35,3 +35,7 @@ status: "stable"
 - Functions stay at 60 lines or fewer, loops keep explicit bounds, and `internal/assert` enforces runtime invariants.
 - Documentation stays concise, active, and consistent across `README.md`, `.okfw/`, and Go doc comments.
 - See [Quality gates and exit criteria](/development-case/quality-gates-and-exit-criteria--01a211a81fbd.md).
+
+## Update (2026-11-25)
+
+The gate tools now live in `.tools/bin/`, not `~/.local/bin/`. `make tools-install` puts the pinned releases there. See [ADR-0014](/decisions/adr-0014-zmake-targets-are-the-ci-contract--01a213eb3fd4.md).

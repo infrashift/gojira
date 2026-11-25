@@ -6,6 +6,7 @@
 #   scripts/check-changelog.sh --require-entry BASE   also require a change to
 #                                                     CHANGELOG.md when the
 #                                                     branch changes other files
+# SKIP_CHANGELOG=1 skips the entry check, for a change with no visible effect.
 #
 # Format rules (https://keepachangelog.com/en/1.1.0/):
 #   - The title is "# Changelog".
@@ -96,8 +97,11 @@ fi
 
 # --require-entry BASE: a branch that changes files other than the wiki must
 # also change CHANGELOG.md.
-if [[ "${1:-}" == "--require-entry" ]]; then
-  base="${2:?usage: check-changelog.sh --require-entry BASE}"
+if [[ "${1:-}" == "--require-entry" && "${SKIP_CHANGELOG:-0}" == "1" ]]; then
+  echo "SKIP  the changelog entry check (SKIP_CHANGELOG=1)"
+elif [[ "${1:-}" == "--require-entry" ]]; then
+  base="${2:-}"
+  [[ -n "$base" ]] || { echo "FAIL  set BASE to the branch that the change goes into, such as origin/main" >&2; exit 2; }
   changed="$(git -C "$repo" diff --name-only "$base...HEAD")"
   others="$(grep -v -e '^\.okfw/' -e '^CHANGELOG\.md$' <<<"$changed" || true)"
   if [[ -n "$others" ]] && ! grep -qxF CHANGELOG.md <<<"$changed"; then
