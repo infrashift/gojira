@@ -2,7 +2,7 @@
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 
-// Built by .github/workflows/docs-release.yml. The deploy to GitHub Pages runs
+// Built by make docs-build (the ci target in .github/workflows/ci.yml). The deploy to GitHub Pages runs
 // only when the repository variable DOCS_DEPLOY is "true" (a public repository).
 // https://astro.build/config
 export default defineConfig({

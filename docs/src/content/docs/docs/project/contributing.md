@@ -9,18 +9,22 @@ gojira needs Go `1.26.11`. The task files set `GOTOOLCHAIN=local`, so Go
 does not download a different compiler.
 
 ```sh
-make build      # or: zmake build
+make tools-install   # once: the pinned toolchain in .tools/ (Linux amd64)
+make build           # or: zmake build
 bin/gojira --help
 ```
 
-`tools.lock` pins a release of each check tool and the SHA-256 of its Linux
-amd64 file. `make tools-install` downloads the releases, checks each SHA-256
-and installs the tools in `~/.local/bin`. `make tools` compares the installed
-tools with `tools.lock`.
+`tools.lock` pins a release of each tool, Go and bun included, and the SHA-256
+of its Linux amd64 file. `make tools-install` downloads the releases, checks
+each SHA-256 and puts the tools in `.tools/`. The task files point every tool
+path at `.tools/`. `make tools` compares the installed tools with `tools.lock`.
 
-The CI workflow (`.github/workflows/ci.yml`) installs the tools the same way and
-runs `make verify` on each pull request and each push to `main`. CI keeps the
-SARIF reports of `bin/reports/` as a build artifact.
+CI runs the same targets as a developer. `.github/workflows/ci.yml` calls
+`scripts/run.sh tools-install` and `scripts/run.sh ci` on each pull request and
+each push to `main`. `scripts/run.sh` runs zmake, and GNU Make when zmake cannot
+run. The `ci` target runs `verify` and then `docs-build`. CI keeps the SARIF
+reports of `bin/reports/` as a build artifact. Run `scripts/run.sh ci` on a
+developer box for the same result.
 
 | Tool | Use |
 |---|---|

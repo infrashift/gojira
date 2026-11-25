@@ -2,16 +2,28 @@
 # zmake syntax; zmake reads it before this file.
 # scripts/check-make-parity.sh (make parity) proves that the two files agree.
 
-GO ?= $(HOME)/.quvr/go/1.26.11/bin/go
-GOLANGCI_LINT ?= $(HOME)/.local/bin/golangci-lint
-OKFW ?= $(HOME)/.local/bin/okfw
-LEXISCOPE ?= $(HOME)/.local/bin/lexiscope
-SEMSCOPE ?= $(HOME)/.local/bin/semscope
-ZMAKE ?= $(HOME)/.local/bin/zmake
-WHAC ?= $(HOME)/.local/bin/whac
-SHELLCHECK ?= $(HOME)/.local/bin/shellcheck
-BUN ?= $(HOME)/.bun/bin/bun
+# make tools-install puts the pinned toolchain from tools.lock in .tools/.
+# Every tool path below points there, so a developer box and a CI runner use
+# the same binaries. Set a variable on the command line to use another binary.
+TOOLS ?= $(shell pwd)/.tools
+GO ?= $(TOOLS)/go/bin/go
+GOLANGCI_LINT ?= $(TOOLS)/bin/golangci-lint
+OKFW ?= $(TOOLS)/bin/okfw
+LEXISCOPE ?= $(TOOLS)/bin/lexiscope
+SEMSCOPE ?= $(TOOLS)/bin/semscope
+ZMAKE ?= $(TOOLS)/bin/zmake
+WHAC ?= $(TOOLS)/bin/whac
+SHELLCHECK ?= $(TOOLS)/bin/shellcheck
+BUN ?= $(TOOLS)/bin/bun
+# The Go caches go in .tools/ too, unless the environment sets them, so a CI
+# runner caches one folder.
+GOMODCACHE ?= $(TOOLS)/cache/mod
+GOCACHE ?= $(TOOLS)/cache/build
+export GOMODCACHE GOCACHE
+export PATH := $(TOOLS)/go/bin:$(TOOLS)/bin:$(PATH)
 UAT_KEEP ?= 0
+BASE ?=
+SKIP_CHANGELOG ?= 0
 HELP_FILE := Makefile
 export GOTOOLCHAIN := local
 
@@ -19,7 +31,7 @@ export GOTOOLCHAIN := local
 
 .PHONY: help tools tools-install parity shellcheck fmt vet staticcheck lint-go lint-code lint-docs
 .PHONY: wiki cue-vet secrets build test clean verify uat uat-clean uat-fixtures
-.PHONY: docs-check docs-demo docs-dev docs-build changelog
+.PHONY: docs-check docs-demo docs-dev docs-build changelog changelog-entry ci
 
 ## help: list the targets
 help:
@@ -29,7 +41,7 @@ help:
 tools:
 	GO="$(GO)" GOLANGCI_LINT="$(GOLANGCI_LINT)" OKFW="$(OKFW)" LEXISCOPE="$(LEXISCOPE)" SEMSCOPE="$(SEMSCOPE)" ZMAKE="$(ZMAKE)" WHAC="$(WHAC)" SHELLCHECK="$(SHELLCHECK)" scripts/check-tools.sh
 
-## tools-install: install the tool versions from tools.lock into ~/.local/bin (Linux amd64)
+## tools-install: install the pinned toolchain from tools.lock into .tools/ (Linux amd64)
 tools-install:
 	scripts/install-tools.sh
 
@@ -69,6 +81,10 @@ lint-docs:
 changelog:
 	scripts/check-changelog.sh
 
+## changelog-entry: require a CHANGELOG.md change against BASE (inputs: BASE, SKIP_CHANGELOG=1)
+changelog-entry:
+	SKIP_CHANGELOG="$(SKIP_CHANGELOG)" scripts/check-changelog.sh --require-entry "$(BASE)"
+
 ## wiki: check the OKF wiki schema and links
 wiki:
 	$(OKFW) validate --all
@@ -99,6 +115,9 @@ clean:
 
 ## verify: run every local quality gate
 verify: tools parity shellcheck fmt vet staticcheck lint-go lint-code lint-docs changelog wiki cue-vet secrets test build docs-check
+
+## ci: the CI workflow: every quality gate, then the docs site build (run tools-install first)
+ci: verify docs-build
 
 ## docs-check: prove that the CLI reference page of the docs site agrees with the binary
 docs-check: build

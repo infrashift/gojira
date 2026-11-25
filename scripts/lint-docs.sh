@@ -3,7 +3,9 @@
 # The script writes a SARIF 2.1.0 report to bin/reports/lexiscope.sarif.
 set -euo pipefail
 
-lex_cmd="${LEXISCOPE:-$HOME/.local/bin/lexiscope}"
+tools="${TOOLS:-$(cd "$(dirname "$0")/.." && pwd)/.tools}"
+
+lex_cmd="${LEXISCOPE:-$tools/bin/lexiscope}"
 
 report_dir="${LEXISCOPE_REPORT_DIR:-bin/reports}"
 mkdir -p "$report_dir"
@@ -13,6 +15,7 @@ args=(
   --exclude ".git/*"
   --exclude "bin/*"
   --exclude ".okfw/.ephemeral/*"
+  --exclude ".tools/*"
   --exclude "docs/node_modules/*"
   --exclude "docs/dist/*"
   --exclude "docs/.astro/*"

@@ -13,3 +13,6 @@ docs/.astro/
 
 # Site settings for scripts/uat.sh on this machine
 .uat.env
+
+# Pinned toolchain from make tools-install
+.tools/

@@ -18,7 +18,7 @@
 
 ## Engineering gates
 
-1. Run `make verify` or `zmake verify` before commit.
+1. Run `make verify` or `zmake verify` before commit. Run `make tools-install` once to put the pinned toolchain in `.tools/`.
 2. Follow the rules in `.okfw/development-case/`.
 3. Keep all Go packages under `internal/` except `cmd/gojira`.
 4. Keep all documentation and Go comments compliant with ASD-STE100 (`lexiscope`).
