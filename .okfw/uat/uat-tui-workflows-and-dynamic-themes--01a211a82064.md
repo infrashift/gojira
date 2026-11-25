@@ -7,7 +7,7 @@ tags:
   - "tui"
   - "themes"
 x-okfw-created: "2026-11-25T01:42:40-06:00"
-x-okfw-timestamp: "2026-11-25T04:19:13-06:00"
+x-okfw-timestamp: "2026-11-25T06:11:23-06:00"
 description: "Acceptance test scenarios for developer views, team lead views, and runtime theme files."
 status: "stable"
 ---
@@ -53,16 +53,32 @@ This checklist verifies the TUI of [ISSUE-005](/issues/issue-005-tui-rework-with
 13. Press `w` and log 15m.
 14. Press `x` on a comment and `D` on the issue. Verify that each delete needs the typed key.
 
+## Board and transition scenarios
+
+1. Press `b`. The chooser must show each board with its project key and its board type.
+2. Select a board of a different project. Verify that the header shows the new project and the board name, and that the filters are clear.
+3. Verify that the Sprint tab shows the active sprint of the new board.
+4. Press `s` on an issue whose workflow has a resolution screen. Verify the hint "asks for a resolution".
+5. Select that transition. Press `ctrl+s` with no resolution. Verify the field error.
+6. Select a resolution. Type a comment. Press `ctrl+s`. Verify the status, the resolution, and the comment in Jira.
+7. A team-managed project often has no transition screens. Then the chooser shows no resolution hint, and the unit tests cover the form.
+
 ## Theme and access scenarios
 
 1. Put a new `.toml` file in `$XDG_CONFIG_HOME/mcp-jira/themes/`. Press `T`. Verify the live preview. Press `enter` to save.
 2. Press `t`. Verify that the next theme shows and saves.
 3. Run `NO_COLOR=1 mcp-jira tui`. Verify that the selection and the errors stay easy to see.
-4. Run `mcp-jira tui --read-only`. Verify that the write keys do nothing and do not show in the help.
+4. Run `mcp-jira tui --read-only`. Verify that the write keys do nothing and do not show in the help. Verify that `b` still switches the board.
 5. Make the terminal smaller than 60x12. Verify the size message.
+6. Make the terminal 80x24. Verify that the header stays on the first row.
+
+## Automated stages
+
+`scripts/uat.sh tui` runs the TUI in tmux. It creates a story from a template, posts a comment, and opens the filter menu. Then it switches the board, opens the transition chooser, and checks the 80x24 screen. [TUI golden screen tests](/development-case/tui-golden-screen-tests--01a2129dbf23.md) cover each screen without a Jira site.
 
 ## Exit criteria
 
 - No broken terminal escapes and no panics.
 - No write reaches Jira when whac finds a secret.
 - Config saves are atomic with mode `0600`.
+- No screen has more rows than the terminal.

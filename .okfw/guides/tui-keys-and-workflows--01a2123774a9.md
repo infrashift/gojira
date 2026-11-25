@@ -7,24 +7,23 @@ tags:
   - "tui"
   - "keys"
 x-okfw-created: "2026-11-25T04:19:13-06:00"
-x-okfw-timestamp: "2026-11-25T04:19:13-06:00"
+x-okfw-timestamp: "2026-11-25T06:10:49-06:00"
 description: "The keys of the TUI and the steps to read, filter, create, and edit Jira issues."
 generated:
   by: "claude-code/opus-5-5"
-  at: "2026-11-25T04:19:13-06:00"
+  at: "2026-11-25T06:10:49-06:00"
 ---
 
 # TUI keys and workflows
 
-# TUI keys and workflows
-
-Run `mcp-jira tui`. Add `--read-only` to turn off every write key. The TUI uses the default project and board of the profile. See [Configuration reference](/guides/configuration-reference--01a21237f081.md).
+Run `mcp-jira tui`. Add `--read-only` to turn off every write key. The TUI starts with the default project and board of the profile. See [Configuration reference](/guides/configuration-reference--01a21237f081.md).
 
 ## Global keys
 
 | Key | Action |
 |---|---|
 | `1` to `5`, `tab`, `shift+tab` | Show My Work, Sprint, Backlog, Epics, or Search |
+| `b` | Switch to a different board and its project for this session |
 | `?` | Show all keys |
 | `T` | Open the theme picker |
 | `t` | Show and save the next theme |
@@ -65,7 +64,7 @@ These keys work on the selected row and on the issue screen.
 | `c` | Add a comment from plain Markdown or a comment template |
 | `E` | Edit the selected comment |
 | `x` | Delete the selected comment |
-| `s` | Change the status |
+| `s` | Change the status. A transition with a resolution field opens a form. |
 | `a`, `m` | Assign to a user, or to me |
 | `p` | Move to a sprint or to the backlog |
 | `P` | Set the parent epic |
@@ -73,6 +72,25 @@ These keys work on the selected row and on the issue screen.
 | `D` | Delete the issue after you type its key |
 | `y` | Copy the key, the URL, a branch name, a link, or the issue as Markdown |
 | `o` | Open the issue in the browser |
+
+## Board switch
+
+1. Press `b`. The chooser lists the boards that you can see, with the project key and the board type.
+2. Type to filter the list. Press `enter` on a board.
+3. The TUI uses the board and its project until you quit. The config file does not change.
+4. The TUI clears the filters, because a filter can name epics and statuses of the old project.
+5. The header shows the new project and the board name.
+
+The `b` key also works in read-only mode, because a board switch does not write to Jira.
+
+## Transitions with a resolution
+
+1. Press `s`. The chooser shows the target status of each transition.
+2. The hint "asks for a resolution" marks a transition that requires a resolution. The hint "resolution" marks a transition with an optional resolution field.
+3. Pick a transition without a resolution field. The TUI moves the issue at once.
+4. Pick a transition with a resolution field. A form opens with the resolution values from Jira and an optional comment.
+5. Press `ctrl+s`. A required resolution must have a value before the save.
+6. The service runs the content checks on the comment. A secret finding blocks the transition.
 
 ## Form keys
 
@@ -91,3 +109,7 @@ These keys work on the selected row and on the issue screen.
 3. Press `enter` to write to Jira, `e` to go back to the form, or `esc` to stop.
 4. A secret finding blocks the write. Remove the secret.
 5. Save again.
+
+## Screen tests
+
+Golden screen files in `internal/tui/testdata/golden` keep the text of each screen at 80x24 and 120x40. See [TUI golden screen tests](/development-case/tui-golden-screen-tests--01a2129dbf23.md).

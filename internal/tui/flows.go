@@ -292,6 +292,8 @@ func (m Model) onSubmit(msg form.SubmitMsg) (tea.Model, tea.Cmd) {
 	case flowWorklog:
 		m.overlay = overlayNone
 		return m, m.cmdWorklog(msg.Values)
+	case flowTransition:
+		return m.onTransitionSubmit(msg.Values)
 	case flowExtras, flowBlank:
 		m.flow.extras = extrasFrom(msg.Values)
 	}

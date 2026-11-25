@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -313,5 +314,34 @@ func TestHelpers(t *testing.T) {
 	}
 	if matchTransitionID([]Transition{{ID: "1", Name: "Start", To: Status{Name: "Done"}}, {ID: "2", Name: "Done"}}, "Done") != "2" {
 		t.Fatal("transition name must win over target status")
+	}
+}
+
+func TestListAllBoardsFollowsPages(t *testing.T) {
+	var starts []string
+	var mu sync.Mutex
+	c := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		starts = append(starts, r.URL.Query().Get("startAt"))
+		mu.Unlock()
+		if r.URL.Query().Get("startAt") == "" {
+			vals := make([]string, 0, maxAgileBatch)
+			for i := 1; i <= maxAgileBatch; i++ {
+				vals = append(vals, fmt.Sprintf(`{"id":%d,"name":"B%d"}`, i, i))
+			}
+			_, _ = w.Write([]byte(`{"isLast":false,"values":[` + strings.Join(vals, ",") + `]}`))
+			return
+		}
+		_, _ = w.Write([]byte(`{"isLast":true,"values":[{"id":99,"name":"Last","location":{"projectKey":"OPS"}}]}`))
+	}, nil)
+	boards, err := c.ListAllBoards(context.Background(), "")
+	if err != nil || len(boards) != maxAgileBatch+1 {
+		t.Fatalf("ListAllBoards = %d boards, %v", len(boards), err)
+	}
+	if boards[len(boards)-1].ProjectKey() != "OPS" || boards[0].ProjectKey() != "" {
+		t.Fatal("ProjectKey must read the board location")
+	}
+	if len(starts) != 2 || starts[1] != "50" {
+		t.Fatalf("startAt values = %v", starts)
 	}
 }

@@ -62,6 +62,8 @@ func (m Model) globalKey(k tea.KeyPressMsg) (tea.Model, tea.Cmd, bool) {
 	case key.Matches(k, m.keys.CycleTheme):
 		next, cmd := m.cycleTheme()
 		return next, cmd, true
+	case key.Matches(k, m.keys.Board):
+		return m, m.cmdBoards(), true
 	case key.Matches(k, m.keys.Tabs):
 		m.stack = m.stack[:0]
 		m.tab = int(k.String()[0] - '1')

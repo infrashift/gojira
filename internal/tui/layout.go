@@ -6,6 +6,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
+	"github.com/charmbracelet/x/ansi"
 
 	"github.com/infrashift/mcp-jira/internal/assert"
 	"github.com/infrashift/mcp-jira/internal/service"
@@ -33,11 +34,25 @@ func (m Model) View() tea.View {
 func (m Model) render() string {
 	assert.That(m.tab >= 0 && m.tab < tabCount, "tab must stay in bounds")
 	if m.w < minWidth || m.h < minHeight {
-		return fmt.Sprintf("mcp-jira needs a terminal of at least %dx%d (now %dx%d).", minWidth, minHeight, m.w, m.h)
+		msg := fmt.Sprintf("mcp-jira needs a terminal of at least %dx%d (now %dx%d).", minWidth, minHeight, m.w, m.h)
+		return lipgloss.NewStyle().Width(max(1, m.w)).Render(msg)
 	}
-	parts := []string{m.headerLine(), m.tabLine(), m.body(), m.statusBar(), m.helpLine()}
+	parts := []string{oneLine(m.headerLine(), m.w), oneLine(m.tabLine(), m.w), m.body(), oneLine(m.statusBar(), m.w), oneLine(m.helpLine(), m.w)}
 	out := m.st.App.Width(m.w).Render(lipgloss.JoinVertical(lipgloss.Left, parts...))
 	assert.That(len(parts) == 5, "the screen must hold 5 rows")
+	return out
+}
+
+// oneLine keeps the first line of s and cuts it to w cells. A chrome line
+// that wraps pushes the screen past the terminal height.
+func oneLine(s string, w int) string {
+	assert.That(w > 0, "width must be positive")
+	first := s
+	if i := strings.IndexByte(s, '\n'); i >= 0 {
+		first = s[:i]
+	}
+	out := ansi.Truncate(first, w, "…")
+	assert.That(ansi.StringWidth(out) <= w, "a chrome line must fit the width")
 	return out
 }
 
@@ -59,6 +74,9 @@ func (m Model) headerLine() string {
 	left := "mcp-jira · " + user
 	if p := m.be.Project(); p != "" {
 		left += " · " + san(p)
+	}
+	if m.board.Name != "" {
+		left += " · " + san(m.board.Name)
 	}
 	if m.sprint.Name != "" {
 		left += " · " + san(m.sprint.Name)

@@ -106,7 +106,7 @@ keys ':'
 keys C-u
 text "key = $epic_key"
 keys Enter
-wait_for "$epic_key"
+wait_for "Search  1 issues"
 keys Enter
 wait_for "Description"
 keys n
@@ -140,7 +140,7 @@ keys ':'
 keys C-u
 text "key = $story_key"
 keys Enter
-wait_for "$story_key"
+wait_for "Search  1 issues · key = $story_key"
 keys Enter
 wait_for "Comments (0)"
 keys c
@@ -164,5 +164,35 @@ sleep 2
 keys F
 echo "PASS  filter menu and clear"
 
+echo "=== TUI 6. SWITCH THE BOARD ==="
+keys b
+wait_for "Switch board"
+keys Enter
+wait_for "Switched to board"
+sleep 2
+screen | head -1 | grep -qF "$project" || fail "the header lost the project after the board switch"
+echo "PASS  board switch"
+
+echo "=== TUI 7. TRANSITION CHOOSER ==="
+keys ':'
+keys C-u
+text "key = $story_key"
+keys Enter
+wait_for "Search  1 issues · key = $story_key"
+keys s
+wait_for "Move $story_key"
+keys Escape
+echo "PASS  transition chooser"
+
 keys q
+tmux kill-session -t "$session" 2>/dev/null || true
+
+echo "=== TUI 8. 80x24 SCREEN FITS ==="
+tmux new-session -d -s "$session" -x 80 -y 24 \
+  "env JIRA_PROJECT=$project JIRA_BOARD_ID=$board $bin_path tui; sleep 30"
+wait_for "synced"
+screen | head -1 | grep -qF "mcp-jira" || fail "the header scrolled off an 80x24 terminal"
+[[ "$(screen | wc -l)" -le 24 ]] || fail "the screen is taller than 24 rows"
+keys q
+echo "PASS  80x24 screen fits"
 echo "PASS  TUI UAT finished"

@@ -24,6 +24,25 @@ func (c *Client) ListBoards(ctx context.Context, projectKey string, startAt, max
 	return out, err
 }
 
+// ListAllBoards lists the boards of a project, or of all projects when
+// projectKey is empty. It follows up to 20 pages of 50 boards.
+func (c *Client) ListAllBoards(ctx context.Context, projectKey string) ([]Board, error) {
+	assert.That(c != nil && ctx != nil, "client and context must not be nil")
+	var all []Board
+	for page := 0; page < maxAgilePages; page++ {
+		res, err := c.ListBoards(ctx, projectKey, len(all), maxAgileBatch)
+		if err != nil {
+			return all, err
+		}
+		all = append(all, res.Values...)
+		if res.IsLast || len(res.Values) < maxAgileBatch {
+			break
+		}
+	}
+	assert.That(len(all) <= maxAgilePages*maxAgileBatch, "board list must stay bounded")
+	return all, nil
+}
+
 // GetBoard fetches one agile board by ID.
 func (c *Client) GetBoard(ctx context.Context, boardID int) (Board, error) {
 	assert.That(c != nil && ctx != nil, "client and context must not be nil")

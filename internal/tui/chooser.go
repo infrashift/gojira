@@ -8,6 +8,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/infrashift/mcp-jira/internal/assert"
+	"github.com/infrashift/mcp-jira/internal/jira"
 )
 
 // Chooser purposes. The purpose decides what a choice does.
@@ -21,6 +22,7 @@ const (
 	chooseSaved
 	chooseNew
 	chooseComment
+	chooseBoard
 	chooseFilterAssignee
 	chooseFilterStatus
 	chooseFilterSprint
@@ -57,6 +59,7 @@ type choicesMsg struct {
 	title   string
 	key     string
 	items   []choice
+	trs     []jira.Transition
 	err     error
 }
 

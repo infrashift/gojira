@@ -11,7 +11,7 @@ type KeyMap struct {
 	Quit, Help, Tabs, Next, Prev, Refresh, Theme, CycleTheme key.Binding
 	Up, Down, Top, Bottom, Open, Back, More                  key.Binding
 	Filter, ClearFilter, Quick, JQL, Saved                   key.Binding
-	Copy, Browser, Glow                                      key.Binding
+	Copy, Browser, Glow, Board                               key.Binding
 	NextComment, PrevComment                                 key.Binding
 	// Write keys. Read-only mode turns them off.
 	New, Edit, Comment, EditComment, DeleteComment key.Binding
@@ -36,7 +36,7 @@ func newKeyMap(readOnly bool) KeyMap {
 		Quick: b(key.WithKeys("/"), key.WithHelp("/", "find")), JQL: b(key.WithKeys(":"), key.WithHelp(":", "JQL")),
 		Saved: b(key.WithKeys("S"), key.WithHelp("S", "saved queries")),
 		Copy:  b(key.WithKeys("y"), key.WithHelp("y", "copy")), Browser: b(key.WithKeys("o"), key.WithHelp("o", "browser")),
-		Glow:        b(key.WithKeys("v"), key.WithHelp("v", "view in glow")),
+		Glow: b(key.WithKeys("v"), key.WithHelp("v", "view in glow")), Board: b(key.WithKeys("b"), key.WithHelp("b", "switch board")),
 		NextComment: b(key.WithKeys("]"), key.WithHelp("]", "next comment")), PrevComment: b(key.WithKeys("["), key.WithHelp("[", "prev comment")),
 		New: b(key.WithKeys("n"), key.WithHelp("n", "new")), Edit: b(key.WithKeys("e"), key.WithHelp("e", "edit")),
 		Comment: b(key.WithKeys("c"), key.WithHelp("c", "comment")), EditComment: b(key.WithKeys("E"), key.WithHelp("E", "edit comment")),
@@ -90,7 +90,7 @@ func (k KeyMap) listHelp() helpKeys {
 	nav := []key.Binding{k.Up, k.Down, k.Top, k.Bottom, k.Open, k.More, k.Tabs, k.Next, k.Prev}
 	find := []key.Binding{k.Filter, k.ClearFilter, k.Quick, k.JQL, k.Saved, k.Refresh}
 	acts := []key.Binding{k.New, k.Edit, k.Comment, k.Transition, k.Assign, k.AssignMe, k.Sprint, k.Parent, k.Worklog, k.Delete}
-	misc := []key.Binding{k.Copy, k.Browser, k.Theme, k.CycleTheme, k.Help, k.Quit}
+	misc := []key.Binding{k.Copy, k.Browser, k.Board, k.Theme, k.CycleTheme, k.Help, k.Quit}
 	short := []key.Binding{k.Open, k.New, k.Edit, k.Comment, k.Transition, k.Filter, k.Quick, k.Help, k.Quit}
 	assert.That(len(short) == 9, "short help must hold 9 keys")
 	return helpKeys{short: short, full: [][]key.Binding{nav, find, acts, misc}}
@@ -101,7 +101,7 @@ func (k KeyMap) detailHelp() helpKeys {
 	assert.That(k.Back.Enabled(), "back must stay on")
 	nav := []key.Binding{k.Up, k.Down, k.Top, k.Bottom, k.NextComment, k.PrevComment, k.Open, k.Back}
 	acts := []key.Binding{k.Edit, k.Comment, k.EditComment, k.DeleteComment, k.Transition, k.Assign, k.AssignMe, k.Sprint, k.Parent, k.Worklog, k.New, k.Delete}
-	misc := []key.Binding{k.Glow, k.Copy, k.Browser, k.Refresh, k.Help, k.Quit}
+	misc := []key.Binding{k.Glow, k.Copy, k.Browser, k.Board, k.Refresh, k.Help, k.Quit}
 	short := []key.Binding{k.Back, k.Edit, k.Comment, k.NextComment, k.EditComment, k.Transition, k.Glow, k.Help}
 	assert.That(len(short) == 8, "short help must hold 8 keys")
 	return helpKeys{short: short, full: [][]key.Binding{nav, acts, misc}}

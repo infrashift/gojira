@@ -34,6 +34,7 @@ type fakeBackend struct {
 	filters  []jira.IssueFilter
 	eng      *templates.Engine
 	lastEdit jira.UpdateIssueInput
+	project  string
 }
 
 func (f *fakeBackend) log(s string) {
@@ -73,7 +74,33 @@ func (f *fakeBackend) Myself(context.Context) (jira.User, error) {
 }
 func (f *fakeBackend) Project() string {
 	assert.That(f != nil, "fake backend must be set")
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.project != "" {
+		return f.project
+	}
 	return "ENG"
+}
+func (f *fakeBackend) Boards(context.Context) ([]jira.Board, error) {
+	assert.That(f != nil, "fake backend must be set")
+	return []jira.Board{
+		{ID: 1, Name: "ENG board", Type: "scrum", Location: &jira.BoardLocation{ProjectKey: "ENG"}},
+		{ID: 2, Name: "OPS board", Type: "kanban", Location: &jira.BoardLocation{ProjectKey: "OPS"}},
+	}, nil
+}
+func (f *fakeBackend) SwitchBoard(_ context.Context, id int) (jira.Board, error) {
+	assert.That(f != nil, "fake backend must be set")
+	boards, _ := f.Boards(context.Background())
+	for _, b := range boards {
+		if b.ID == id {
+			f.mu.Lock()
+			f.project = b.ProjectKey()
+			f.mu.Unlock()
+			f.log("switch-board " + b.Name)
+			return b, nil
+		}
+	}
+	return jira.Board{}, os.ErrNotExist
 }
 func (f *fakeBackend) URL(key string) string {
 	assert.That(f != nil, "fake backend must be set")
@@ -148,11 +175,16 @@ func (f *fakeBackend) Presets() []service.Preset {
 }
 func (f *fakeBackend) Transitions(context.Context, string) ([]jira.Transition, error) {
 	assert.That(f != nil, "fake backend must be set")
-	return []jira.Transition{{ID: "31", Name: "Start", To: jira.Status{Name: "In Progress"}}}, nil
+	return []jira.Transition{
+		{ID: "31", Name: "Start", To: jira.Status{Name: "In Progress"}},
+		{ID: "41", Name: "Close", To: jira.Status{Name: "Done"}, Fields: map[string]jira.TransitionField{
+			"resolution": {Required: true, Name: "Resolution", AllowedValues: []jira.NamedObject{{ID: "1", Name: "Fixed"}, {ID: "2", Name: "Won't Do"}}},
+		}},
+	}, nil
 }
-func (f *fakeBackend) Transition(_ context.Context, key, id string, _ jira.TransitionOptions) (service.WriteResult, error) {
+func (f *fakeBackend) Transition(_ context.Context, key, id string, o jira.TransitionOptions) (service.WriteResult, error) {
 	assert.That(f != nil, "fake backend must be set")
-	f.log("transition " + key + " " + id)
+	f.log("transition " + key + " " + id + " " + o.Resolution + " " + o.CommentMarkdown)
 	return service.WriteResult{}, nil
 }
 func (f *fakeBackend) Assign(_ context.Context, key, who string) error {

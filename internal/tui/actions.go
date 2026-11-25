@@ -12,32 +12,6 @@ import (
 	"github.com/infrashift/mcp-jira/internal/service"
 )
 
-func (m *Model) cmdTransitions(key string) tea.Cmd {
-	assert.That(m != nil && key != "", "model and key must be set")
-	assert.That(m.busy >= 0, "busy count must not be negative")
-	m.busy++
-	ctx, be := m.ctx, m.be
-	return func() tea.Msg {
-		trs, err := be.Transitions(ctx, key)
-		items := make([]choice, 0, len(trs))
-		for _, tr := range trs {
-			hint := "→ " + san(tr.To.Name)
-			if needsResolution(tr) {
-				hint += " · needs resolution"
-			}
-			items = append(items, choice{label: san(tr.Name), hint: hint, value: tr.ID})
-		}
-		return choicesMsg{purpose: chooseTransition, title: "Move " + key, key: key, items: items, err: err}
-	}
-}
-
-func needsResolution(tr jira.Transition) bool {
-	assert.That(len(tr.Fields) < 1<<10, "transition fields must stay bounded")
-	f, ok := tr.Fields["resolution"]
-	assert.That(maxLabel > 0, "limits must stay positive")
-	return ok && f.Required
-}
-
 func (m *Model) cmdAssign(key, who string) tea.Cmd {
 	assert.That(m != nil && key != "", "model and key must be set")
 	assert.That(who != "", "assignee choice must not be empty")
@@ -149,8 +123,13 @@ func (m Model) onOther(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.setErr(msg.title, msg.err)
 			return m, nil
 		}
+		if msg.purpose == chooseTransition {
+			m.trans = msg.trs
+		}
 		m.openChooser(msg.purpose, msg.title, msg.key, msg.items)
 		return m, nil
+	case boardMsg:
+		return m.onBoard(msg)
 	case execDoneMsg:
 		if msg.err != nil {
 			m.setErr(msg.what, msg.err)
@@ -167,7 +146,9 @@ func (m Model) onChoice(purpose int, key string, c choice) (tea.Model, tea.Cmd) 
 	case chooseGoto:
 		return m, m.openDetail(c.value)
 	case chooseTransition:
-		return m, m.cmdTransition(key, c.value, c.label)
+		return m.onTransitionChoice(key, c)
+	case chooseBoard:
+		return m, m.cmdSwitchBoard(c.value)
 	case chooseAssignee:
 		return m, m.cmdAssign(key, c.value)
 	case chooseSprint:
@@ -185,17 +166,6 @@ func (m Model) onChoice(purpose int, key string, c choice) (tea.Model, tea.Cmd) 
 	}
 	assert.That(purpose == chooseNew || purpose == chooseComment, "remaining choices start forms")
 	return m.onFormChoice(purpose, key, c)
-}
-
-func (m *Model) cmdTransition(key, id, name string) tea.Cmd {
-	assert.That(m != nil && key != "" && id != "", "transition needs a key and an ID")
-	assert.That(name != "", "transition name must not be empty")
-	m.busy++
-	ctx, be := m.ctx, m.be
-	return func() tea.Msg {
-		_, err := be.Transition(ctx, key, id, jira.TransitionOptions{})
-		return doneMsg{text: "Moved " + key + " → " + name, err: err, reload: true}
-	}
 }
 
 func (m *Model) cmdMove(key, target, label string) tea.Cmd {

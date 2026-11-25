@@ -310,9 +310,28 @@ type ServerInfo struct {
 
 // Board represents a Jira Software Scrum or Kanban board.
 type Board struct {
-	ID   int    `json:"id"`
-	Name string `json:"name"`
-	Type string `json:"type"`
+	ID       int            `json:"id"`
+	Name     string         `json:"name"`
+	Type     string         `json:"type"`
+	Location *BoardLocation `json:"location,omitempty"`
+}
+
+// BoardLocation names the project that holds a board.
+type BoardLocation struct {
+	ProjectKey  string `json:"projectKey,omitempty"`
+	ProjectName string `json:"projectName,omitempty"`
+	DisplayName string `json:"displayName,omitempty"`
+}
+
+// ProjectKey returns the key of the project that holds the board, or "".
+func (b Board) ProjectKey() string {
+	assert.That(b.ID >= 0, "board ID must not be negative")
+	if b.Location == nil {
+		return ""
+	}
+	out := strings.TrimSpace(b.Location.ProjectKey)
+	assert.That(len(out) <= len(b.Location.ProjectKey), "trim must not grow the key")
+	return out
 }
 
 // BoardList is a paginated list of boards.

@@ -9,11 +9,11 @@ tags:
   - "forms"
   - "templates"
 x-okfw-created: "2026-11-25T04:18:42-06:00"
-x-okfw-timestamp: "2026-11-25T04:18:42-06:00"
+x-okfw-timestamp: "2026-11-25T06:11:08-06:00"
 description: "Rebuild the TUI in the acp-console style with create, edit, comment, and filter flows."
 generated:
   by: "claude-code/opus-5-5"
-  at: "2026-11-25T04:18:42-06:00"
+  at: "2026-11-25T06:11:08-06:00"
 ---
 
 # ISSUE-005: TUI rework with forms, filters, and glamour issue screens
@@ -43,3 +43,11 @@ The first TUI ([ISSUE-002](/issues/issue-002-bubble-tea-v2-tui-for-developers-an
 - Unit tests drive the model with a fake backend.
 - [UAT: TUI workflows and dynamic themes](/uat/uat-tui-workflows-and-dynamic-themes--01a211a82064.md).
 - [Guide: TUI keys and workflows](/guides/tui-keys-and-workflows--01a2123774a9.md).
+
+
+## Follow-up work (done)
+
+- **Board switch.** The `b` key lists the boards with their project keys. A pick sets the board and the project for the session. The config file does not change.
+- **Resolution form.** A transition with a resolution field opens a form with the resolution values from Jira and an optional comment. A required resolution must have a value.
+- **Golden screen tests.** The tests compare the text of each screen at 80x24 and 120x40. See [TUI golden screen tests](/development-case/tui-golden-screen-tests--01a2129dbf23.md).
+- **Screen height fault.** At 80 columns the help line wrapped, and the screen had 25 rows. The header went off the top of a 24-row terminal. The TUI now cuts each header, tab, status, and help line to the terminal width.

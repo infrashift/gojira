@@ -52,6 +52,12 @@ func (f *fakeJira) handler(w http.ResponseWriter, r *http.Request) {
 		_, _ = w.Write([]byte(`{"accountId":"acc-me","displayName":"Me"}`))
 	case r.URL.Path == "/rest/agile/1.0/board":
 		_, _ = w.Write([]byte(`{"values":[{"id":1,"name":"B"}]}`))
+	case r.URL.Path == "/rest/agile/1.0/board/5":
+		_, _ = w.Write([]byte(`{"id":5,"name":"OPS board","type":"kanban","location":{"projectKey":"OPS"}}`))
+	case r.URL.Path == "/rest/agile/1.0/board/6":
+		_, _ = w.Write([]byte(`{"id":6,"name":"Cross board","type":"scrum"}`))
+	case r.URL.Path == "/rest/agile/1.0/board/5/sprint":
+		_, _ = w.Write([]byte(`{"isLast":true,"values":[{"id":50,"name":"OPS 1","state":"active"}]}`))
 	case r.URL.Path == "/rest/agile/1.0/board/1/sprint":
 		_, _ = w.Write([]byte(`{"isLast":true,"values":[{"id":2,"name":"S0","state":"active"},{"id":3,"name":"S1","state":"future"}]}`))
 	case r.Method == http.MethodPost && r.URL.Path == "/rest/api/3/issue":
@@ -205,5 +211,34 @@ func TestCheckerConfigAndOverride(t *testing.T) {
 	entries, _ := os.ReadDir(dir)
 	if len(entries) != 1 || !strings.HasSuffix(entries[0].Name(), ".sarif") {
 		t.Fatalf("saved SARIF = %v", entries)
+	}
+}
+
+func TestBoardsAndSwitchBoard(t *testing.T) {
+	s, fj := newService(t, nil, nil)
+	ctx := context.Background()
+	boards, err := s.Boards(ctx)
+	if err != nil || len(boards) != 1 || boards[0].Name != "B" {
+		t.Fatalf("Boards = %+v, %v", boards, err)
+	}
+	b, err := s.SwitchBoard(ctx, 5)
+	if err != nil || b.ProjectKey() != "OPS" {
+		t.Fatalf("SwitchBoard = %+v, %v", b, err)
+	}
+	if s.Project() != "OPS" {
+		t.Fatalf("project = %q, want OPS", s.Project())
+	}
+	sp, err := s.ActiveSprint(ctx)
+	if err != nil || sp.ID != 50 || !fj.seen("GET /rest/agile/1.0/board/5/sprint") {
+		t.Fatalf("active sprint after switch = %+v, %v", sp, err)
+	}
+	if _, err := s.SwitchBoard(ctx, 6); err != nil || s.Project() != "OPS" {
+		t.Fatalf("a board with no project must keep the project: %q, %v", s.Project(), err)
+	}
+	if s.Config().DefaultProject != "P" {
+		t.Fatal("a switch must not change the config")
+	}
+	if _, err := s.SwitchBoard(ctx, 0); err == nil {
+		t.Fatal("board 0 must fail")
 	}
 }

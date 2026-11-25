@@ -25,6 +25,7 @@ const (
 	flowCommentTemplate
 	flowEditComment
 	flowWorklog
+	flowTransition
 )
 
 // Form IDs. The IDs tell SubmitMsg and CancelMsg values apart.
@@ -42,6 +43,8 @@ type flowState struct {
 	kind      int
 	key       string
 	commentID string
+	trID      string
+	trName    string
 	tmpl      string
 	issueType string
 	parent    string

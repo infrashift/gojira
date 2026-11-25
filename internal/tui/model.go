@@ -110,7 +110,9 @@ type Model struct {
 	busy    int
 
 	me        jira.User
+	board     jira.Board
 	sprint    jira.Sprint
+	trans     []jira.Transition
 	searchJQL string
 	lists     [tabCount]listState
 	stack     []detailState

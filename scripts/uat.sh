@@ -49,8 +49,11 @@ load_jira_env() {
 delete_issue_quiet() {
   local key="$1"
   [[ -n "$key" ]] || return 0
-  if "$bin_path" issue delete "$key" >/dev/null 2>&1; then
+  local err
+  if err="$("$bin_path" issue delete "$key" --delete-subtasks 2>&1 >/dev/null)"; then
     echo "Deleted $key"
+  else
+    echo "WARN  could not delete $key: ${err:-unknown error}" >&2
   fi
 }
 

@@ -34,6 +34,7 @@ const (
 	maxChildren = 200
 	maxComments = 500
 	maxProgress = 2000
+	maxBoards   = 1000
 )
 
 // Options configures a Service.
@@ -54,6 +55,7 @@ type Service struct {
 	mu      sync.Mutex
 	me      jira.User
 	boardID int
+	project string
 	fields  bool
 }
 
@@ -83,11 +85,17 @@ func (s *Service) Templates() *templates.Engine {
 	return s.eng
 }
 
-// Project returns the default project key.
+// Project returns the project of the session: the project of a switched
+// board, or else the default project.
 func (s *Service) Project() string {
 	assert.That(s != nil, "service must not be nil")
-	out := strings.TrimSpace(s.cfg.DefaultProject)
-	assert.That(len(out) <= len(s.cfg.DefaultProject), "trim must not grow the key")
+	s.mu.Lock()
+	out := s.project
+	s.mu.Unlock()
+	if out == "" {
+		out = strings.TrimSpace(s.cfg.DefaultProject)
+	}
+	assert.That(len(out) < 1<<10, "project key must stay short")
 	return out
 }
 
@@ -177,6 +185,35 @@ func (s *Service) Board(ctx context.Context) (int, error) {
 	s.mu.Unlock()
 	assert.That(boards.Values[0].ID != 0, "board ID must be set")
 	return boards.Values[0].ID, nil
+}
+
+// Boards lists the boards of all projects that the caller can see.
+func (s *Service) Boards(ctx context.Context) ([]jira.Board, error) {
+	assert.That(s != nil && ctx != nil, "service and context must not be nil")
+	out, err := s.client.ListAllBoards(ctx, "")
+	assert.That(len(out) <= maxBoards, "board list must stay bounded")
+	return out, err
+}
+
+// SwitchBoard selects a board and its project for this session. The config
+// file does not change.
+func (s *Service) SwitchBoard(ctx context.Context, id int) (jira.Board, error) {
+	assert.That(s != nil && ctx != nil, "service and context must not be nil")
+	b, err := s.client.GetBoard(ctx, id)
+	if err != nil {
+		return jira.Board{}, err
+	}
+	if b.ID <= 0 {
+		return jira.Board{}, fmt.Errorf("%w: board %d has no ID", errBadInput, id)
+	}
+	s.mu.Lock()
+	s.boardID = b.ID
+	if p := b.ProjectKey(); p != "" {
+		s.project = p
+	}
+	s.mu.Unlock()
+	assert.That(b.ID > 0, "switched board must have an ID")
+	return b, nil
 }
 
 // SetBoard selects a board for this session.
