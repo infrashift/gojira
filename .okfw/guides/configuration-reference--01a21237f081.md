@@ -17,14 +17,16 @@ generated:
 
 # Configuration reference
 
-gojira reads `$XDG_CONFIG_HOME/gojira/config.toml`. The `--config` flag selects a different file. Theme files go in `themes/` and user templates go in `templates/`, next to the config file. gojira saves the file with mode `0600`. Keep secrets in environment variables, not in the file.
+gojira finds the config directory with Go `os.UserConfigDir()`. On Linux the file is `~/.config/gojira/config.toml`, or `$XDG_CONFIG_HOME/gojira/config.toml`. On macOS the file is `~/Library/Application Support/gojira/config.toml`. The `--config` flag selects a different file. Theme files go in `themes/` and user templates go in `templates/`, next to the config file. So `--config` also moves the theme and template directories. gojira saves the file with mode `0600`. The file must be smaller than 64 KiB. An unknown key is an error. Keep secrets in environment variables, not in the file.
 
 ## Order
 
-1. Global flags, such as `--base-url`, `--api-version`, and `--profile`.
+1. Global flags, such as `--base-url`, `--api-version`, and `--theme`.
 2. Environment variables.
 3. The active profile in `config.toml`.
 4. Built-in defaults.
+
+gojira selects the active profile from `--profile`, then `JIRA_PROFILE`, then `active_profile`.
 
 ## Top-level keys
 
@@ -60,7 +62,7 @@ See [ADR-0012](/decisions/adr-0012-content-checks-with-whac-and-lexiscope--01a21
 | `whac_config_dir` | an empty directory | The whac rule and allowlist layers |
 | `lexiscope_fail_on` | `warning` | The lowest lexiscope severity that counts |
 | `lexiscope_ruleset` | `ste-100` | The lexiscope ruleset |
-| `allow_terms` | the project terms | More approved technical terms for lexiscope |
+| `allow_terms` | no value | More approved technical terms for lexiscope. They go on top of the built-in project terms. |
 | `sarif_dir` | no value | A directory for one SARIF report for each checked write |
 | `allow_override` | `false` | Lets `--checks warn` or `--checks off` change the modes |
 
@@ -79,6 +81,7 @@ See [ADR-0012](/decisions/adr-0012-content-checks-with-whac-and-lexiscope--01a21
 | `JIRA_BASE_URL`, `JIRA_EMAIL`, `JIRA_API_TOKEN`, `JIRA_PAT`, `JIRA_AUTH_MODE`, `JIRA_API_VERSION` | Connection settings |
 | `JIRA_PROJECT`, `JIRA_BOARD_ID`, `JIRA_PROFILE`, `JIRA_DEPLOYMENT` | Profile settings |
 | `GOJIRA_THEME`, `NO_COLOR` | Theme settings |
+| `VISUAL`, `EDITOR` | The editor for `ctrl+e` in a TUI form |
 | `GOJIRA_CHECK_WHAC`, `GOJIRA_CHECK_LEXISCOPE` | Content check modes |
 
 ## Example

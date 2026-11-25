@@ -17,8 +17,6 @@ status: "stable"
 
 # ADR-0010: Jira field discovery and site type
 
-# ADR-0010: Jira field discovery and site type
-
 **Date:** 2026-11-25
 
 ## Context

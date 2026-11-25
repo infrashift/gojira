@@ -18,8 +18,6 @@ status: "stable"
 
 # ADR-0012: Content checks with whac and lexiscope
 
-# ADR-0012: Content checks with whac and lexiscope
-
 **Date:** 2026-11-25
 
 ## Context

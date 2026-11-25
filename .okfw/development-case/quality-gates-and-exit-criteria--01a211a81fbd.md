@@ -20,7 +20,7 @@ status: "stable"
 ## Per-phase exit loop
 
 1. Write phase code, schemas, documentation, and unit tests.
-2. Run all linters (`fmt`, `vet`, `staticcheck`, `lint-go`, `lint-code`, `lint-docs`, `changelog`, `shellcheck`, `wiki`, `parity`, `cue-vet`, `secrets`).
+2. Run all linters (`fmt`, `vet`, `staticcheck`, `lint-go`, `lint-code`, `lint-docs`, `changelog`, `shellcheck`, `wiki`, `parity`, `cue-vet`, `secrets`, `docs-check`).
 3. Fix every reported error or warning.
 4. Run `go test -race ./...`.
 5. Build `bin/gojira`.
@@ -32,11 +32,15 @@ status: "stable"
 
 - **LCO (Inception exit):** Git repo, Go `1.26.11`, 8 OKF bundles, `Makefile`, `ZMakefile`, and all lint gates pass.
 - **LCA (Elaboration exit):** `assert`, `sanitize`, `config`, `markup`, `templates`, and `jira` packages pass race tests and all linters.
-- **IOC (Construction exit):** Full Cobra CLI, Bubble Tea v2 TUI with dynamic themes, and MCP v2 stdio server pass all automated tests.
+- **IOC (Construction exit):** The Cobra CLI, Bubble Tea v2 TUI with dynamic themes, MCP v2 stdio server, service layer, and content checks pass all tests.
 - **Product Release (Transition exit):** All four UAT checklists in `.okfw/uat/` pass and `make secrets` reports zero findings.
+
+## The verify target
+
+`make verify` runs these gates in this order: `tools`, `parity`, `shellcheck`, `fmt`, `vet`, `staticcheck`, `lint-go`, `lint-code`, `lint-docs`, `changelog`, `wiki`, `cue-vet`, `secrets`, `test`, `build`, and `docs-check`. The CI workflow `.github/workflows/ci.yml` runs `make verify` on each pull request and each push to `main`. On a pull request, CI also requires a new entry in `CHANGELOG.md`, unless the pull request has the `no-changelog` label.
 
 ## SARIF reports
 
-`make secrets` writes `bin/reports/whac.sarif` and `bin/reports/whac-git.sarif`. `make lint-docs` writes `bin/reports/lexiscope.sarif`. The `tools` gate runs first and compares the tools with `tools.lock`.
+`make secrets` writes `bin/reports/whac.sarif` and `bin/reports/whac-git.sarif`. `make lint-docs` writes `bin/reports/lexiscope.sarif`. The `tools` gate runs first and compares the tools with `tools.lock`. CI keeps the files in `bin/reports/` as a build artifact.
 
 See [ADR-0002](/decisions/adr-0002-nasa-power-of-10-and-asd-ste100-quality-gates--01a211a81f74.md), [ADR-0009](/decisions/adr-0009-assertions-only-for-program-invariants--01a2122c8995.md), and [ADR-0012](/decisions/adr-0012-content-checks-with-whac-and-lexiscope--01a2122c8976.md).

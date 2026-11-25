@@ -25,8 +25,11 @@ Jira REST APIs do not accept raw CommonMark strings directly. Jira Cloud REST AP
 3. Unify caller data with the target schema (`#Epic`, `#UserStory`, `#Task`, or `#Comment`).
 4. Verify concrete field constraints with `cuelang.org/go`.
 5. Render the canonical Markdown body from the concrete CUE value.
-6. Convert Markdown to ADF v1 JSON for REST API v3.
-7. Convert Markdown to Wiki Markup for REST API v2.
+6. Run the `whac` and `lexiscope` content checks on the Markdown in `internal/service`. See [ADR-0012](/decisions/adr-0012-content-checks-with-whac-and-lexiscope--01a2122c8976.md).
+7. Convert Markdown to ADF v1 JSON for REST API v3.
+8. Convert Markdown to Wiki Markup for REST API v2.
+
+`internal/jira` selects step 7 or step 8 from the API version of the profile.
 
 ## Reverse conversion
 

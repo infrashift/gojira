@@ -21,7 +21,7 @@ This checklist verifies CLI ergonomics, REST API v3 and v2 support, Agile v1.0 e
 
 1. Run `gojira config test`.
 2. Verify HTTP 200 user profile output.
-3. Run `gojira search "project = <KEY> ORDER BY updated DESC" --output json`.
+3. Run `gojira search "project = <PROJECT> ORDER BY updated DESC" --output json`.
 4. Verify valid paginated JSON output.
 5. Run `gojira issue get <KEY> --output markdown`.
 6. Verify clean Markdown description output.
@@ -29,7 +29,7 @@ This checklist verifies CLI ergonomics, REST API v3 and v2 support, Agile v1.0 e
 8. Verify Agile v1.0 records render.
 9. Run `gojira api GET /rest/api/3/serverInfo`.
 10. Verify raw REST endpoint access succeeds.
-11. Run `gojira issue transition <KEY> "<STATUS>"`.
+11. Run `gojira issue transition <KEY> "<TRANSITION>"`.
 12. Verify Jira records the transition.
 
 ## Write scenarios
@@ -45,7 +45,9 @@ This checklist verifies CLI ergonomics, REST API v3 and v2 support, Agile v1.0 e
 
 ## Automated live UAT runner
 
-1. Run `make uat` or `zmake uat` to run the live UAT against the `infrashift` (`SCRUM`) space. The runner removes its issues at the end.
+The runner reads `JIRA_BASE_URL` and `JIRA_EMAIL` from the environment or from the file `.uat.env` at the root of the repository. Git ignores `.uat.env`. The API token comes from `JIRA_API_TOKEN`, or from the file that `JIRA_TOKEN_FILE` names. The default token file is `~/.config/gojira/jira.token`.
+
+1. Run `make uat` or `zmake uat` to run the live UAT against the `SCRUM` project. The runner removes its issues at the end.
 2. Run `scripts/uat.sh tui` to drive the TUI in `tmux`.
 3. Run `UAT_KEEP=1 make uat` or `scripts/uat.sh run --keep` to keep the created Jira objects for manual review.
 4. Run `make uat-clean` or `zmake uat-clean` to delete all kept `gojira-uat` Jira objects after review.

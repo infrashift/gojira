@@ -21,13 +21,13 @@ This checklist verifies CUE schemas and bidirectional Markdown, ADF v1, and Wiki
 
 1. Run `gojira template list`.
 2. Verify `epic`, `story`, `task`, and `comment` appear.
-3. Run `gojira template validate story` without acceptance criteria.
+3. Run `gojira template verify story --data <FILE>` with a data file that has no acceptance criteria.
 4. Verify CUE returns a clear field error.
-5. Run `gojira template render epic --format markdown` with valid data.
+5. Run `gojira template render epic --format markdown --data <FILE>` with valid data.
 6. Verify structured Markdown output appears.
-7. Run `gojira template render epic --format adf`.
+7. Run `gojira template render epic --format adf --data <FILE>`.
 8. Verify valid ADF v1 JSON (`type: "doc"`, `version: 1`) appears.
-9. Run `gojira template render epic --format wiki`.
+9. Run `gojira template render epic --format wiki --data <FILE>`.
 10. Verify valid Atlassian Wiki Markup appears.
 11. Place a custom override `.cue` file in `$XDG_CONFIG_HOME/gojira/templates/`.
 12. Verify the override takes effect.

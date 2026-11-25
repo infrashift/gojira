@@ -19,11 +19,12 @@ Development team leads review sprint health, unblock work, groom the backlog, an
 
 ## Flow
 
-1. Open the Sprint Board tab in `gojira tui` to view active sprint status counts and story points.
-2. Filter blocked or review tickets with quick presets in the Search tab.
-3. Open the Backlog and Epics tab to inspect unassigned tickets and epic progress bars.
-4. Assign an owner or move a ticket into the active sprint directly from the list.
-5. Press `n` to create a new Epic, User Story, or Task through a CUE template.
+1. Press `2` in `gojira tui` to open the Sprint tab. View the done count and the story points of the active sprint.
+2. Press `S` and select the `blocked` or `review` preset.
+3. Press `3` to open the Backlog tab. Press `f`, then select Assignee and Unassigned.
+4. Press `4` to open the Epics tab and view the epic progress bars.
+5. On a list row, press `a` to assign an owner, or press `p` to move the ticket into a sprint.
+6. Press `n` to create a new Epic, Story, or Task through a CUE template.
 
 See [Write CUE templates](/guides/authoring-cue-templates--01a211a81fce.md) and [UAT: TUI workflows and dynamic themes](/uat/uat-tui-workflows-and-dynamic-themes--01a211a82064.md).
 

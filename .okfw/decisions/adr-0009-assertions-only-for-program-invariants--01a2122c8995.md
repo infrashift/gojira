@@ -17,8 +17,6 @@ status: "stable"
 
 # ADR-0009: Assertions only for program invariants
 
-# ADR-0009: Assertions only for program invariants
-
 **Date:** 2026-11-25
 
 ## Context

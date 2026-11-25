@@ -30,6 +30,10 @@ This checklist verifies MCP v2 (`2026-07-28`) stdio protocol rules, tool calls, 
 9. Call `jira_render_template` with invalid fields.
 10. Verify structured CUE error text returns.
 11. Verify `os.Stdout` emits only newline-delimited JSON-RPC frames and `os.Stderr` holds all logs.
+12. Call `jira_check_content` with the AWS documentation example access key ID in the Markdown.
+13. Verify that the result blocks the write and that the SARIF log has a `whac` run.
+
+Stage 7 of `make uat` runs `gojira mcp --read-only` against a live site. It checks the discovery, the tool list, the resources, and the content check.
 
 ## Exit criteria
 

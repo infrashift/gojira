@@ -17,8 +17,6 @@ status: "stable"
 
 # ADR-0008: Glamour Markdown views and a glow key
 
-# ADR-0008: Glamour Markdown views and a glow key
-
 **Date:** 2026-11-25
 
 ## Context

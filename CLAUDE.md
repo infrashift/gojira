@@ -10,7 +10,7 @@
 - **One idea per concept.** Write a single-sentence `description` in frontmatter.
 - **Use `okfw move` and `okfw delete`.** Never run `mv` or `rm` on wiki files. `okfw` repairs links and updates `index.md`.
 - **Keep `status` for lifecycle.** Use `draft`, `stable`, or `deprecated` for lifecycle state.
-- **Place custom metadata under `x:`.** The OKF schema rejects undeclared top-level keys.
+- **Name custom metadata keys `x-<producer>-<name>`.** The OKF schema rejects other undeclared top-level keys. okfw writes `x-okfw-id`, `x-okfw-created`, and `x-okfw-timestamp`.
 - **Do not edit `index.md` or `log.md`.** `okfw` generates both files.
 
 `okfw mcp` serves the wiki over MCP stdio as `okfw_*` tools.

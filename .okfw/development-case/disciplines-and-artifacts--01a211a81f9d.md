@@ -24,10 +24,10 @@ This matrix maps tailored RUP disciplines to concrete repository directories and
 | Requirements | Active | `.okfw/use-cases/`, `.okfw/issues/` |
 | Analysis and design | Active | `.okfw/architecture/`, `.okfw/decisions/` (ADRs) |
 | Implementation | Active | `cmd/gojira/`, `internal/`, `internal/templates/schemas/` |
-| Test and verification | Active | `*_test.go`, `.okfw/uat/`, `scripts/` |
-| Deployment and operations | Active | `.okfw/runbooks/`, `.okfw/guides/`, `README.md` |
-| Configuration and change | Active | Git history, `tools.lock`, `go.mod`, `go.sum`, `cue.mod/` |
-| Environment | Active | `.okfw/development-case/`, `Makefile`, `ZMakefile`, `.golangci.yml` |
+| Test and verification | Active | `*_test.go`, `internal/tui/testdata/golden/`, `.okfw/uat/`, `scripts/` |
+| Deployment and operations | Active | `.okfw/runbooks/`, `.okfw/guides/`, `README.md`, `docs/` |
+| Configuration and change | Active | Git history, `CHANGELOG.md`, `tools.lock`, `go.mod`, `go.sum`, `cue.mod/` |
+| Environment | Active | `.okfw/development-case/`, `Makefile`, `ZMakefile`, `.golangci.yml`, `.github/workflows/` |
 | Business modeling | Omitted | Scope focuses on developer and team lead Jira tooling. |
 
 ## Artifact governance rules

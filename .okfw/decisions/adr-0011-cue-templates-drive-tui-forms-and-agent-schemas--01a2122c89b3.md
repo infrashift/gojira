@@ -19,8 +19,6 @@ status: "stable"
 
 # ADR-0011: CUE templates drive TUI forms and agent schemas
 
-# ADR-0011: CUE templates drive TUI forms and agent schemas
-
 **Date:** 2026-11-25
 
 ## Context

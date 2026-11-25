@@ -16,7 +16,7 @@ status: "stable"
 # ISSUE-001: Core Jira REST client and CLI coverage
 
 
-**State:** Done. Commit 87b9717 shipped the first version.
+**State:** Done. Commit 15c8a6c shipped the first version.
 
 ## Scope
 
@@ -31,3 +31,10 @@ Build `internal/jira` and `internal/cli` to cover Jira Cloud REST API v3, Jira S
 - Table-driven `httptest` unit tests in `internal/jira` and `internal/cli`.
 
 See [UAT: CLI and REST API](/uat/uat-cli-and-rest-api--01a211a82055.md).
+
+## Status (2026-11-25)
+
+- The work is on `main`. No version has a release yet, so `CHANGELOG.md` lists the later changes under `[Unreleased]`.
+- `internal/jira` has no typed methods for groups, workflows, webhooks, and audit. The `gojira api` command reaches these endpoints.
+- The client retries HTTP `429` for each method. It retries HTTP `502`, `503`, and `504` only for idempotent methods.
+- Later work added search pages with `nextPageToken`, custom field discovery by name, partial updates with clears, comment edit, and transition fields.
