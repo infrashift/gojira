@@ -1,6 +1,8 @@
 package tui
 
 import (
+	"time"
+
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/infrashift/mcp-jira/internal/assert"
@@ -144,6 +146,8 @@ func (m Model) onResult(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m.onView(msg)
 	case doneMsg:
 		return m.onDone(msg)
+	case lagReloadMsg:
+		return m, m.loadAll()
 	case refreshMsg:
 		cmd := m.loadAll()
 		return m, tea.Batch(cmd, refreshTick(m.be.Config().TUI.RefreshSeconds))
@@ -227,8 +231,14 @@ func (m Model) onDone(msg doneMsg) (tea.Model, tea.Cmd) {
 		return m, cmd
 	}
 	assert.That(msg.reload, "reload must be requested")
-	return m, tea.Batch(cmd, m.loadAll())
+	return m, tea.Batch(cmd, m.loadAll(), tea.Tick(searchLag, func(time.Time) tea.Msg { return lagReloadMsg{} }))
 }
+
+// searchLag is the time that Jira search needs to show a new write.
+const searchLag = 2 * time.Second
+
+// lagReloadMsg asks for a second list reload after a write.
+type lagReloadMsg struct{}
 
 // checkNote summarizes style warnings of a write that went through.
 func checkNote(rep contentcheck.Report) string {

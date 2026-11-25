@@ -15,9 +15,12 @@ func describe(iss jira.Issue) (string, []string) {
 	if len(iss.Fields.Description) == 0 || string(iss.Fields.Description) == "null" {
 		return "", nil
 	}
-	md := markup.RawADFToMarkdown(iss.Fields.Description)
-	assert.That(len(md) < 1<<26, "Markdown must stay bounded")
-	return md, nil
+	md, lossy, err := markup.ADFToMarkdownReport(iss.Fields.Description)
+	if err != nil {
+		return md, []string{"decode error: " + err.Error()}
+	}
+	assert.That(len(lossy) < 1<<16, "lossy list must stay bounded")
+	return md, lossy
 }
 
 // UserName returns a display name, or "Unassigned" for nil.
