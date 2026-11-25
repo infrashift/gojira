@@ -55,7 +55,7 @@ lint-go:
 lint-code:
 	$(SEMSCOPE) scan --fail-level error .
 
-## lint-docs: check Markdown and Go comments against ASD-STE100 with lexiscope
+## lint-docs: check Markdown and Go comments against ASD-STE100; write SARIF to bin/reports
 lint-docs:
 	LEXISCOPE="$(LEXISCOPE)" scripts/lint-docs.sh
 
@@ -68,10 +68,11 @@ wiki:
 cue-vet:
 	GO="$(GO)" scripts/check-cue.sh
 
-## secrets: scan work tree and git history for secrets with whac-a-leak
+## secrets: scan work tree and git history for secrets; write SARIF to bin/reports
 secrets:
-	$(WHAC) scan .
-	$(WHAC) scan --git .
+	mkdir -p bin/reports
+	$(WHAC) scan --output sarif=bin/reports/whac.sarif .
+	$(WHAC) scan --git --output sarif=bin/reports/whac-git.sarif .
 
 ## build: build bin/mcp-jira
 build:
