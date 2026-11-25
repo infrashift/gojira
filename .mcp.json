@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "okfw": {
+      "command": "${HOME}/.local/bin/okfw",
+      "args": ["mcp"]
+    }
+  }
+}

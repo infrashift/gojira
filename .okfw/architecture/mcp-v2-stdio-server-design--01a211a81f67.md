@@ -1,0 +1,34 @@
+---
+x-okfw-id: "01a211a8-1f67-758d-a3a7-bd1163296b63"
+title: "MCP v2 stdio server design"
+type: "Architecture"
+tags:
+  - "architecture"
+  - "mcp"
+  - "stdio"
+x-okfw-created: "2026-11-25T01:42:40-06:00"
+x-okfw-timestamp: "2026-11-25T01:42:40-06:00"
+description: "How mcp-jira serves stateless MCP 2026-07-28 tools, resources, and prompts over stdio."
+---
+
+# MCP v2 stdio server design
+
+
+`mcp-jira mcp` runs a local stdio server that conforms to the Model Context Protocol v2 (`2026-07-28`) standard. See [ADR-0005](/decisions/adr-0005-mcp-v2-stdio-server-with-read-only-guard--01a211a81f88.md).
+
+## Transport and framing
+
+- The server uses `github.com/modelcontextprotocol/go-sdk` with `StdioTransport`.
+- `os.Stdout` carries only newline-delimited JSON-RPC 2.0 frames.
+- `os.Stderr` carries all diagnostic logs through `log/slog`.
+- The server handles `server/discover` and stateless requests for `2026-07-28`, and keeps backward compatibility for `2025-*` clients.
+
+## Capabilities
+
+- **Tools:** Search JQL, read issues, read boards, sprints, and epics, render CUE templates, and mutate Jira when write tools stay active.
+- **Resources:** Expose `jira://issue/{key}`, `jira://project/{key}`, `jira://sprint/{id}`, and `jira://templates/{name}` as Markdown or CUE text.
+- **Prompts:** Guide authors to draft Epics, User Stories, Tasks, sprint standup summaries, and backlog triage.
+
+## Read-only guard
+
+The `--read-only` flag on `mcp-jira mcp` omits every write tool from discovery and dispatch. See [Run agents over MCP v2](/use-cases/agent-automation-over-mcp-v2--01a211a8201d.md).

@@ -1,0 +1,88 @@
+# mcp-jira gates for GNU Make. The ZMakefile declares the same targets in
+# zmake syntax; zmake reads it before this file.
+# scripts/check-make-parity.sh (make parity) proves that the two files agree.
+
+GO ?= $(HOME)/.quvr/go/1.26.11/bin/go
+GOLANGCI_LINT ?= $(HOME)/.local/bin/golangci-lint
+OKFW ?= $(HOME)/.local/bin/okfw
+LEXISCOPE ?= $(HOME)/.local/bin/lexiscope
+SEMSCOPE ?= $(HOME)/.local/bin/semscope
+ZMAKE ?= $(HOME)/.local/bin/zmake
+GITLEAKS ?= $(HOME)/.local/bin/gitleaks
+SHELLCHECK ?= $(HOME)/.local/bin/shellcheck
+HELP_FILE := Makefile
+export GOTOOLCHAIN := local
+
+.DEFAULT_GOAL := help
+
+.PHONY: help tools parity shellcheck fmt vet staticcheck lint-go lint-code lint-docs
+.PHONY: wiki cue-vet secrets build test clean verify
+
+## help: list the targets
+help:
+	@grep -E '^## ' $(HELP_FILE) | sed -e 's/^## /  /'
+
+## tools: compare the installed tools with tools.lock
+tools:
+	GO="$(GO)" GOLANGCI_LINT="$(GOLANGCI_LINT)" OKFW="$(OKFW)" LEXISCOPE="$(LEXISCOPE)" SEMSCOPE="$(SEMSCOPE)" ZMAKE="$(ZMAKE)" SHELLCHECK="$(SHELLCHECK)" scripts/check-tools.sh
+
+## parity: prove that the Makefile and the ZMakefile agree
+parity:
+	ZMAKE_CMD="$(ZMAKE)" scripts/check-make-parity.sh
+
+## shellcheck: lint the shell scripts
+shellcheck:
+	$(SHELLCHECK) scripts/*.sh
+
+## fmt: fail if gofmt would change a Go file
+fmt:
+	GO="$(GO)" scripts/check-gofmt.sh
+
+## vet: run go vet across all Go packages
+vet:
+	$(GO) vet ./...
+
+## staticcheck: run staticcheck pinned in go.mod
+staticcheck:
+	$(GO) tool staticcheck ./...
+
+## lint-go: run golangci-lint across all Go packages
+lint-go:
+	GO="$(GO)" GOLANGCI_LINT="$(GOLANGCI_LINT)" scripts/lint-go.sh
+
+## lint-code: check Go code against NASA Power of 10 with semscope
+lint-code:
+	$(SEMSCOPE) scan --fail-level error .
+
+## lint-docs: check Markdown and Go comments against ASD-STE100 with lexiscope
+lint-docs:
+	LEXISCOPE="$(LEXISCOPE)" scripts/lint-docs.sh
+
+## wiki: check the OKF wiki schema and links
+wiki:
+	$(OKFW) validate --all
+	$(OKFW) validate --okf
+
+## cue-vet: check CUE template schemas
+cue-vet:
+	GO="$(GO)" scripts/check-cue.sh
+
+## secrets: scan git history for secrets with gitleaks
+secrets:
+	$(GITLEAKS) git --no-banner --redact --exit-code 1 .
+
+## build: build bin/mcp-jira
+build:
+	mkdir -p bin
+	$(GO) build -trimpath -o bin/mcp-jira ./cmd/mcp-jira
+
+## test: run Go tests with the race detector
+test:
+	$(GO) test -race ./...
+
+## clean: remove build artifacts
+clean:
+	rm -rf bin coverage.out
+
+## verify: run every local quality gate
+verify: tools parity shellcheck fmt vet staticcheck lint-go lint-code lint-docs wiki cue-vet test build

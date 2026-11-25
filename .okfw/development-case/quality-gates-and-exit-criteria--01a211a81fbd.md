@@ -1,0 +1,35 @@
+---
+x-okfw-id: "01a211a8-1fbd-7b40-a2bf-f92d7bd2b9f8"
+title: "Quality gates and exit criteria"
+type: "DevelopmentCase"
+tags:
+  - "development-case"
+  - "quality"
+  - "milestones"
+x-okfw-created: "2026-11-25T01:42:40-06:00"
+x-okfw-timestamp: "2026-11-25T01:42:40-06:00"
+description: "Specifies phase exit milestones and the mandatory red-green check loop."
+---
+
+# Quality gates and exit criteria
+
+
+`mcp-jira` enforces a red-green gate at the end of every phase and at each RUP lifecycle milestone.
+
+## Per-phase exit loop
+
+1. Write phase code, schemas, documentation, and unit tests.
+2. Run all linters (`fmt`, `vet`, `staticcheck`, `lint-go`, `lint-code`, `lint-docs`, `shellcheck`, `wiki`, `parity`, `cue-vet`).
+3. Fix every reported error or warning.
+4. Run `go test -race ./...`.
+5. Build `bin/mcp-jira`.
+6. Run `make verify`.
+7. Run `zmake verify`.
+8. Start the next phase only when every command exits zero.
+
+## RUP milestone exit criteria
+
+- **LCO (Inception exit):** Git repo, Go `1.26.11`, 8 OKF bundles, `Makefile`, `ZMakefile`, and all lint gates pass.
+- **LCA (Elaboration exit):** `assert`, `sanitize`, `config`, `markup`, `templates`, and `jira` packages pass race tests and all linters.
+- **IOC (Construction exit):** Full Cobra CLI, Bubble Tea v2 TUI with dynamic themes, and MCP v2 stdio server pass all automated tests.
+- **Product Release (Transition exit):** All four UAT checklists in `.okfw/uat/` pass and `make secrets` reports zero findings.

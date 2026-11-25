@@ -1,0 +1,12 @@
+# Pinned tool versions for mcp-jira.
+#
+# scripts/check-tools.sh compares the installed tools with these values.
+
+GO_VERSION=go1.26.11
+GOLANGCI_LINT_VERSION=2.15.0
+ZMAKE_COMMIT=9d2f91b3f3a195e8954757b86badb9a7f5f5d7db
+OKFW_VERSION=v2026.11.5
+SEMSCOPE_COMMIT=74e703e124098b83aac7ce61c28e4fde545bce2c
+LEXISCOPE_COMMIT=c8963c9fc237
+SHELLCHECK_VERSION=v0.11.0
+GITLEAKS_VERSION=v8.30.1

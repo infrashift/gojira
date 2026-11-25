@@ -1,0 +1,6 @@
+bin/
+local.mk
+coverage.out
+*.test
+.okfw/.ephemeral/
+.DS_Store

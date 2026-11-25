@@ -1,0 +1,36 @@
+---
+x-okfw-id: "01a211a8-2055-7851-a6c7-20fb25b56d4f"
+title: "UAT: CLI and REST API"
+type: "UAT"
+tags:
+  - "uat"
+  - "cli"
+  - "api"
+x-okfw-created: "2026-11-25T01:42:40-06:00"
+x-okfw-timestamp: "2026-11-25T01:42:40-06:00"
+description: "Acceptance test scenarios for typed CLI commands, pagination, and generic api calls."
+---
+
+# UAT: CLI and REST API
+
+
+This checklist verifies CLI ergonomics, REST API v3 and v2 support, Agile v1.0 endpoints, and the generic `api` command.
+
+## Acceptance scenarios
+
+1. Run `mcp-jira config test`.
+2. Verify HTTP 200 user profile output.
+3. Run `mcp-jira search "project = <KEY> ORDER BY updated DESC" --output json`.
+4. Verify valid paginated JSON output.
+5. Run `mcp-jira issue get <KEY> --output markdown`.
+6. Verify clean Markdown description output.
+7. Run `mcp-jira board list` and `mcp-jira sprint list <BOARD_ID>`.
+8. Verify Agile v1.0 records render.
+9. Run `mcp-jira api GET /rest/api/3/serverInfo`.
+10. Verify raw REST endpoint access succeeds.
+11. Run `mcp-jira issue transition <KEY> "<STATUS>"`.
+12. Verify Jira records the transition.
+
+## Exit criteria
+
+Every command exits zero on valid input, returns clear error text on invalid input, and obeys `--output` formats.
