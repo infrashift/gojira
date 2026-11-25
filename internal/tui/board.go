@@ -69,7 +69,7 @@ func (m *Model) cmdSwitchBoard(value string) tea.Cmd {
 }
 
 // onBoard clears the lists of the old board and loads the new board.
-// The filters can name epics and statuses of the old project, so they clear too.
+// The filters can name statuses and sprints of the old project, so they clear too.
 func (m Model) onBoard(msg boardMsg) (tea.Model, tea.Cmd) {
 	assert.That(m.busy >= 0, "busy count must not be negative")
 	m.busy = max(0, m.busy-1)

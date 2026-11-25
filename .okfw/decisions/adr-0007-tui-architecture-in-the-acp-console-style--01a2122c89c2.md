@@ -17,8 +17,6 @@ status: "stable"
 
 # ADR-0007: TUI architecture in the acp-console style
 
-# ADR-0007: TUI architecture in the acp-console style
-
 **Date:** 2026-11-25
 
 ## Context

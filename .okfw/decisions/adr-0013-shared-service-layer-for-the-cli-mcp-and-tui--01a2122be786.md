@@ -17,8 +17,6 @@ status: "stable"
 
 # ADR-0013: Shared service layer for the CLI, MCP, and TUI
 
-# ADR-0013: Shared service layer for the CLI, MCP, and TUI
-
 **Date:** 2026-11-25
 
 ## Context

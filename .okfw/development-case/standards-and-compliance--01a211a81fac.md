@@ -25,6 +25,6 @@ Every change in `gojira` obeys seven binding standards. Automated gates verify e
 - **Open Knowledge Format v0.3 (`okfw`):** Keep valid YAML frontmatter, intact internal links, and generated `index.md` files across all eight bundles.
 - **MCP Server v2 (`2026-07-28`):** Serve stateless stdio JSON-RPC 2.0 via `github.com/modelcontextprotocol/go-sdk`, handle `server/discover`, and write all logs strictly to `os.Stderr`.
 - **Keep a Changelog 1.1.0 (`make changelog`):** Record each notable change under `## [Unreleased]` in `CHANGELOG.md`. See [Changelog: Keep a Changelog 1.1.0](/development-case/changelog-keep-a-changelog-1-1-0--01a213b6a10d.md).
-- **Security and boundaries:** Keep all packages under `internal/` and write local config files with mode `0600`. Strip terminal escapes via `internal/sanitize` and scan secrets with `whac-a-leak` (`whac`).
+- **Security and boundaries:** Keep all packages under `internal/` and write local config files with mode `0600`. Strip terminal escapes via `internal/sanitize` and scan secrets with `whac-a-leak` (`whac`). Run the `whac` and `lexiscope` content checks in `internal/service` before each Jira write.
 
 See [ADR-0001](/decisions/adr-0001-strict-internal-go-package-layout--01a211a81f6d.md) and [ADR-0002](/decisions/adr-0002-nasa-power-of-10-and-asd-ste100-quality-gates--01a211a81f74.md).

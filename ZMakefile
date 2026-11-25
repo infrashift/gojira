@@ -114,7 +114,7 @@ export GOTOOLCHAIN := local
 @docs-build:
     cd docs && $(BUN) install --frozen-lockfile && $(BUN) --bun run build
 
-## uat: run live UAT against the infrashift Jira space (UAT_KEEP=1 keeps objects)
+## uat: run live UAT against the Jira site in .uat.env (UAT_KEEP=1 keeps objects)
 @uat: build
     UAT_KEEP="$(UAT_KEEP)" scripts/uat.sh run
 

@@ -172,7 +172,7 @@ run_uat() {
   cat > "$uat_tmpdir/epic.yaml" <<EOF
 project: $UAT_PROJECT
 summary: "[UAT] gojira CUE Epic Verification"
-business_goal: Verify live ADF v1 compilation from CUE templates in the infrashift space.
+business_goal: Verify live ADF v1 compilation from CUE templates in the UAT project.
 problem_statement: Jira Cloud REST v3 requires ADF v1 JSON rather than raw Markdown.
 in_scope:
   - Epic, User Story, Task, and Comment CUE schemas
@@ -198,7 +198,7 @@ summary: "[UAT] gojira User Story with Markdown Body"
 as_a: developer
 i_want: to author Jira tickets in Markdown via CUE templates
 so_that: descriptions compile cleanly to ADF v1 on Jira Cloud
-context: Verified live in the infrashift space.
+context: Verified live in the UAT project.
 acceptance_criteria:
   - Markdown headings and checklists convert to valid ADF v1
   - Reading the ticket back converts ADF v1 to Markdown
@@ -236,7 +236,7 @@ kind: blocker
 summary: Live UAT Blocker Panel Check
 details: Verifying Jira Cloud accepts ADF panel and taskItem nodes in comments.
 action_items:
-  - owner: Ryan
+  - owner: Ada
     item: Inspect rendered comment in Jira Cloud
     done: true
 references:
@@ -349,7 +349,7 @@ PY
 
   if [[ "$uat_keep_run" == "1" ]]; then
     echo ""
-    echo "=== KEPT UAT OBJECTS FOR REVIEW ($UAT_PROJECT / infrashift) ==="
+    echo "=== KEPT UAT OBJECTS FOR REVIEW ($UAT_PROJECT) ==="
     echo "  Epic:  $JIRA_BASE_URL/browse/$uat_epic_key"
     echo "  Story: $JIRA_BASE_URL/browse/$uat_story_key"
     echo "  Task:  $JIRA_BASE_URL/browse/$uat_task_key"

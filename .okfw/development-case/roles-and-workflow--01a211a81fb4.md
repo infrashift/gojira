@@ -30,9 +30,10 @@ This concept assigns responsibilities across contributors and AI agents on `goji
 2. Write code and unit tests together inside one phase.
 3. Run `make verify`.
 4. Run `zmake verify`.
-5. Fix every finding from `golangci-lint`, `semscope`, `lexiscope`, `shellcheck`, or `okfw`.
+5. Fix every finding from `go vet`, `staticcheck`, `golangci-lint`, `semscope`, `lexiscope`, `shellcheck`, `whac`, or `okfw`.
 6. Repeat the checks until every gate exits zero.
-7. Use `okfw move` or `okfw delete` for wiki file changes instead of `mv` or `rm`.
-8. Record architecture decisions in `.okfw/decisions/` before you close the phase.
+7. Add an entry under `## [Unreleased]` in `CHANGELOG.md` for each notable change.
+8. Use `okfw move` or `okfw delete` for wiki file changes instead of `mv` or `rm`.
+9. Record architecture decisions in `.okfw/decisions/` before you close the phase.
 
 See [Development case overview](/development-case/development-case-overview--01a211a81f96.md) and [Live UAT runner and cleanup](/runbooks/live-uat-runner-and-cleanup--01a21237f0a7.md).

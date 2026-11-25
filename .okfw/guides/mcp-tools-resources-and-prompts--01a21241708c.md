@@ -56,6 +56,8 @@ Every write runs the content checks first. A block returns `isError` with the fi
 | `jira_move_issues_to_sprint`, `jira_move_issues_to_backlog` | destructive, idempotent | Move issues |
 | `jira_link_issues` | not idempotent | Link two issues |
 
+Each write tool has `openWorldHint: true`, because it calls Jira. The four template and check tools have `openWorldHint: false`, because they do not call Jira.
+
 ## Resources
 
 | URI | Content |

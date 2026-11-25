@@ -34,7 +34,8 @@ Run `gojira tui`. Add `--read-only` to turn off every write key. The TUI starts 
 
 | Key | Action |
 |---|---|
-| `j`, `k`, arrows, `g`, `G` | Move in the list |
+| `j`, `k`, arrows | Move down or up |
+| `g`, `home`, `G`, `end` | Go to the first or the last row |
 | `enter` | Open the issue screen |
 | `L` | Load the next page (the TUI also loads it at the last row) |
 | `f` | Filter by assignee, status, sprint, type, or text |
@@ -50,12 +51,12 @@ Run `gojira tui`. Add `--read-only` to turn off every write key. The TUI starts 
 | `j`, `k`, `pgup`, `pgdown`, `g`, `G` | Scroll |
 | `]`, `[` | Select the next or the previous comment |
 | `enter` | Open the parent, a child, or a linked issue |
-| `esc` | Go back |
+| `esc`, `backspace` | Go back |
 | `v` | Read the issue in `glow` |
 
 ## Write keys
 
-These keys work on the selected row and on the issue screen.
+These keys work on the selected row and on the issue screen. Read-only mode turns them off.
 
 | Key | Action |
 |---|---|
@@ -70,7 +71,14 @@ These keys work on the selected row and on the issue screen.
 | `P` | Set the parent epic |
 | `w` | Log work |
 | `D` | Delete the issue after you type its key |
-| `y` | Copy the key, the URL, a branch name, a link, or the issue as Markdown |
+
+## Other keys on a row or an issue
+
+These keys do not write to Jira. They work in read-only mode.
+
+| Key | Action |
+|---|---|
+| `y` | Copy the key, the URL, a branch name, a Markdown link, or the issue as Markdown |
 | `o` | Open the issue in the browser |
 
 ## Board switch
@@ -78,7 +86,7 @@ These keys work on the selected row and on the issue screen.
 1. Press `b`. The chooser lists the boards that you can see, with the project key and the board type.
 2. Type to filter the list. Press `enter` on a board.
 3. The TUI uses the board and its project until you quit. The config file does not change.
-4. The TUI clears the filters, because a filter can name epics and statuses of the old project.
+4. The TUI clears the filters, because a filter can name statuses and sprints of the old project.
 5. The header shows the new project and the board name.
 
 The `b` key also works in read-only mode, because a board switch does not write to Jira.
@@ -106,7 +114,7 @@ The `b` key also works in read-only mode, because a board switch does not write 
 
 1. The form checks each field. CUE template errors show next to the field.
 2. The preview shows the rendered Markdown and the result of the whac and lexiscope checks. See [ADR-0012](/decisions/adr-0012-content-checks-with-whac-and-lexiscope--01a2122c8976.md).
-3. Press `enter` to write to Jira, `e` to go back to the form, or `esc` to stop.
+3. Press `enter` or `ctrl+s` to write to Jira. Press `e` to go back to the form. Press `esc` to stop.
 4. A secret finding blocks the write. Remove the secret.
 5. Save again.
 

@@ -30,14 +30,17 @@ Every ticket and comment write runs whac and lexiscope first. See [ADR-0012](/de
 
 ## The finding is a false positive
 
-1. Run the check with SARIF output: `gojira check -o sarif FILE`.
-2. Copy the `partialFingerprints` value of the result.
-3. Add the fingerprint to the allowlist in `checks.whac_config_dir` with `whac allow`. Write a reason for each entry.
-4. Never add a real secret to the allowlist.
+1. Run the check with SARIF output: `gojira -o sarif check FILE`.
+2. Copy the `partialFingerprints["whacFingerprint/v1"]` value of the result.
+3. Add the fingerprint to an allowlist directory: `whac --config-dir DIR allow add FINGERPRINT --reason "REASON"`.
+4. whac writes the entry to `DIR/allowlist.cue`. Write a reason for each entry.
+5. Set `checks.whac_config_dir` in `config.toml` to `DIR`.
+6. Run the check again.
+7. Never add a real secret to the allowlist.
 
 ## whac is not on the PATH
 
-In block mode the write stops. Install the version in `tools.lock`, or set `checks.whac_bin`.
+In block mode the write stops. The write also stops when whac fails or times out. Install the version in `tools.lock` with `make tools-install`, or set `checks.whac_bin`.
 
 ## lexiscope warns
 

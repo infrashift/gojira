@@ -34,3 +34,7 @@ Developers run local gates with GNU Make and with `zmake`. Two separate build fi
 - Every new build target requires an update to both files.
 - `scripts/check-make-parity.sh` compares `make -n` and `zmake -n` output for every target and fails on any difference.
 - See [Tools and environment](/development-case/tools-and-environment--01a211a81fa5.md).
+
+## Update (2026-11-25)
+
+Not all recipes are single commands that call `scripts/`. Some targets run a tool directly (for example `vet` and `lint-code`), and some run more than one command (for example `wiki` and `secrets`). `scripts/check-make-parity.sh` still compares the dry-run output of each target in the two files.

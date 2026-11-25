@@ -8,7 +8,7 @@ tags:
   - "process"
 x-okfw-created: "2026-11-25T01:42:40-06:00"
 x-okfw-timestamp: "2026-11-25T04:18:32-06:00"
-description: "Tailors the Rational Unified Process lifecycle, phases, and iteration schedule for gojira."
+description: "Tailors the Rational Unified Process lifecycle and phases for gojira, and records the current status."
 status: "stable"
 ---
 
@@ -25,8 +25,12 @@ The Development Case applies to every source file, CUE schema, shell script, bui
 
 - **Inception:** Establish scope, repository layout, Go `1.26.11` toolchain, OKF wiki bundles, and automated quality gates.
 - **Elaboration:** Build core safety, config, Markdown-to-ADF/Wiki markup, CUE template engine, and Jira REST client packages.
-- **Construction:** Build the Cobra CLI, Bubble Tea v2 TUI with dynamic themes, and MCP v2 stdio server in phases.
+- **Construction:** Build the Cobra CLI, Bubble Tea v2 TUI with dynamic themes, MCP v2 stdio server, service layer, and content checks in phases.
 - **Transition:** Run the [UAT bundle](/uat/index.md), check all runbooks, and verify zero open findings across every gate.
+
+## Current status
+
+The code holds the full Construction scope. `CHANGELOG.md` records this work under `## [Unreleased]`, and no version has a release yet. The Transition phase is open: the team runs the manual UAT.
 
 ## Related Development Case documents
 

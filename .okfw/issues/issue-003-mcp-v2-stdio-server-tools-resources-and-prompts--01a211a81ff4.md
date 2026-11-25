@@ -16,7 +16,7 @@ status: "stable"
 # ISSUE-003: MCP v2 stdio server tools, resources, and prompts
 
 
-**State:** Done. Commit 87b9717 shipped the first version.
+**State:** Done. Commit 15c8a6c shipped the first version.
 
 ## Scope
 
@@ -31,3 +31,9 @@ Build `internal/mcpserver` with `github.com/modelcontextprotocol/go-sdk` over `S
 - End-to-end stdio JSON-RPC unit tests.
 
 See [ADR-0005](/decisions/adr-0005-mcp-v2-stdio-server-with-read-only-guard--01a211a81f88.md) and [UAT: MCP v2 stdio server](/uat/uat-mcp-v2-stdio-server--01a211a82083.md).
+
+## Status (2026-11-25)
+
+- The server is on `main`. No version has a release yet, so `CHANGELOG.md` lists the later changes under `[Unreleased]`.
+- Later work added `jira_check_content`, `jira_update_comment`, `jira_search_users`, `jira_search_issues`, `jira_move_issues_to_backlog`, and `jira_get_edit_meta`.
+- Each tool has read-only, destructive, and idempotent hints. Every write runs the whac and lexiscope content checks first.

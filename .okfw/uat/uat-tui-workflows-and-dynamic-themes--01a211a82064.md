@@ -80,7 +80,7 @@ Run `make uat-fixtures` first. It makes the `OPS` project with a Scrum board, a 
 
 ## Automated stages
 
-`scripts/uat.sh tui` runs the TUI in tmux. It creates a story from a template, posts a comment, and opens the filter menu. Then it switches the board, opens the transition chooser, and checks the 80x24 screen. Stage 8 switches to the Kanban and Scrum boards of the `OPS` fixture project. Then it resolves a fixture task as `Won't Do` with the resolution form, and reopens the task. Stage 9 clicks a tab and a row with SGR mouse codes. `make uat-fixtures` makes the fixture project; see [Live UAT runner and cleanup](/runbooks/live-uat-runner-and-cleanup--01a21237f0a7.md). [TUI golden screen tests](/development-case/tui-golden-screen-tests--01a2129dbf23.md) cover each screen without a Jira site.
+`scripts/uat.sh tui` runs the TUI in tmux in 10 stages. It creates a story from a template, posts a comment, and opens the filter menu. Then it switches the board and opens the transition chooser. Stage 8 switches to the Kanban and Scrum boards of the `OPS` fixture project. Then it resolves a fixture task as `Won't Do` with the resolution form, and reopens the task. Stage 9 clicks a tab and a row with SGR mouse codes. Stage 10 checks that the screen fits an 80x24 terminal. The stages delete their `gojira-uat` issues at the end, unless `UAT_KEEP=1`. `make uat-fixtures` makes the fixture project; see [Live UAT runner and cleanup](/runbooks/live-uat-runner-and-cleanup--01a21237f0a7.md). [TUI golden screen tests](/development-case/tui-golden-screen-tests--01a2129dbf23.md) cover each screen without a Jira site.
 
 ## Exit criteria
 

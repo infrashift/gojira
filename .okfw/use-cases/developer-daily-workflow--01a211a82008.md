@@ -20,12 +20,12 @@ Developers check assigned sprint work, update statuses, log time, and post comme
 ## Flow
 
 1. Launch `gojira tui` to open the My Work tab.
-2. Select an assigned ticket to read its Markdown description and acceptance criteria.
-3. Press `s` to open the transition modal.
+2. Press `enter` on an assigned ticket to read its Markdown description and acceptance criteria.
+3. Press `s` to open the transition chooser.
 4. Move the ticket to In Progress.
 5. Press `w` to log work time against the active ticket.
 6. Press `c` to post a structured status update with the Comment CUE template.
-7. Press `y` to copy the issue key or branch slug for local Git work.
+7. Press `y` to copy the issue key or the branch name for local Git work.
 
 See [System architecture](/architecture/system-architecture--01a211a81f5a.md) and [UAT: TUI workflows and dynamic themes](/uat/uat-tui-workflows-and-dynamic-themes--01a211a82064.md).
 

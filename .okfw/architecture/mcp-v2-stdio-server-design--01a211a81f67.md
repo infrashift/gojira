@@ -26,9 +26,13 @@ status: "stable"
 
 ## Capabilities
 
-- **Tools:** Search JQL, read issues, read boards, sprints, and epics, render CUE templates, and mutate Jira when write tools stay active.
+- **Tools:** Search JQL, read issues, boards, sprints, epics, and template schemas, render CUE templates, and check content. Write tools mutate Jira when they stay active. Each tool has read-only, destructive, and idempotent hints.
 - **Resources:** Expose `jira://issue/{key}`, `jira://project/{key}`, `jira://sprint/{id}`, and `jira://templates/{name}` as Markdown, JSON (projects), or CUE text. See [MCP tools, resources, and prompts](/guides/mcp-tools-resources-and-prompts--01a21241708c.md).
-- **Prompts:** Guide authors to draft Epics, User Stories, Tasks, sprint standup summaries, and backlog triage.
+- **Prompts:** `author_jira_content` guides authors to write content that passes the content checks. Other prompts draft Epics, User Stories, Tasks, comments, sprint standup summaries, and backlog triage.
+
+## Writes and content checks
+
+Each write tool calls `internal/service`. The service runs the `whac` and `lexiscope` content checks before it calls Jira. A blocked write returns the SARIF findings with `isError`. The read-only `jira_check_content` tool runs the same checks with no write. See [ADR-0012](/decisions/adr-0012-content-checks-with-whac-and-lexiscope--01a2122c8976.md) and [ADR-0013](/decisions/adr-0013-shared-service-layer-for-the-cli-mcp-and-tui--01a2122be786.md).
 
 ## Read-only guard
 

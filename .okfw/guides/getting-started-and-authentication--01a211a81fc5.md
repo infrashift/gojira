@@ -15,7 +15,7 @@ status: "stable"
 # Start and sign in
 
 
-`gojira` reads settings from environment variables and `$XDG_CONFIG_HOME/gojira/config.toml`. Environment variables override file values.
+`gojira` reads settings from global flags, environment variables, and `config.toml`. On Linux the file is `~/.config/gojira/config.toml`. On macOS the file is `~/Library/Application Support/gojira/config.toml`. Flags override environment variables, and environment variables override file values.
 
 ## Jira Cloud setup (REST API v3)
 

@@ -10,7 +10,7 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 
 - Terminal interface in the acp-console style: five tabs, issue screens with glamour Markdown, and a key that opens glow.
 - TUI forms to create and edit epics, stories, tasks, subtasks, comments, and worklogs, from CUE templates or blank.
-- TUI filters by assignee, status, sprint, type, and epic, plus a quick text filter and JQL search.
+- TUI filters by assignee, status, sprint, type, and text, plus a quick filter and JQL search.
 - TUI board switcher (`b`) for the current session. A dot marks the current board.
 - TUI form for transitions that ask for a resolution, with an optional comment.
 - TUI mouse support: a click selects a tab, a row, a child issue, or a chooser item. The wheel also moves the cursor in choosers. `gojira tui --no-mouse` and `[tui] mouse = false` turn the mouse off.

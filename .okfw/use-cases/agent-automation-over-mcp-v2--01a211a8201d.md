@@ -20,9 +20,10 @@ An AI agent spawns `gojira mcp` as a local stdio subprocess to inspect and updat
 ## Flow
 
 1. Configure the agent MCP client to run `gojira mcp` or `gojira mcp --read-only`.
-2. Call `server/discover` to inspect protocol version `2026-07-28` and available tools.
+2. Call `server/discover` to inspect protocol version `2026-07-28`. Call `tools/list` to get the available tools.
 3. Call `jira_search_jql` or read `jira://issue/{key}` to fetch ticket context as Markdown.
 4. Call `jira_render_template` to verify CUE constraints before a write call.
-5. When writes stay active, call `jira_create_from_template` or `jira_add_comment` to update Jira.
+5. Call `jira_check_content` to run the whac and lexiscope checks before a write call.
+6. When writes stay active, call `jira_create_from_template` or `jira_add_comment` to update Jira.
 
 See [MCP v2 stdio server design](/architecture/mcp-v2-stdio-server-design--01a211a81f67.md) and [Debug the MCP stdio server](/runbooks/mcp-stdio-server-debugging--01a211a82047.md).
