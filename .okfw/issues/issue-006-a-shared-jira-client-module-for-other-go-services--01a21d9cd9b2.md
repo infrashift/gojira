@@ -14,7 +14,7 @@ description: "Make internal/jira a public module, jiraclient, with the operation
 
 # ISSUE-006: A shared Jira client module for other Go services
 
-**State:** Planned. The design is in [ADR-0015](/decisions/adr-0015-a-public-jiraclient-module-for-other-go-services--01a21d9cd9a7.md).
+**State:** In progress (6A). The design is in [ADR-0015](/decisions/adr-0015-a-public-jiraclient-module-for-other-go-services--01a21d9cd9a7.md).
 
 ## Problem
 
@@ -64,7 +64,7 @@ One pull request for each phase. All gates pass before the next phase.
 
 ## Acceptance criteria
 
-- [ ] The maintainer accepts ADR-0015.
+- [x] The maintainer accepts ADR-0015.
 - [ ] `go list -deps` of `jiraclient` shows only the standard library and the packages of the module.
 - [ ] A module outside this repository can import `github.com/infrashift/gojira/jiraclient`. A test module in CI does it.
 - [ ] The CLI, the TUI and the MCP server work as before. The UAT scripts pass.

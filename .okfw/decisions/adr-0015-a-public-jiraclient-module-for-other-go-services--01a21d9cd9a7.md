@@ -9,12 +9,13 @@ tags:
   - "jira"
 x-okfw-created: "2026-11-27T09:25:48-06:00"
 x-okfw-timestamp: "2026-11-27T09:25:48-06:00"
+status: "stable"
 description: "Move the Jira client to a nested Go module, jiraclient, for other Go services. The module imports only the standard library."
 ---
 
 # ADR-0015: A public jiraclient module for other Go services
 
-**Status:** Proposed (2026-11-27)
+**Status:** Accepted (2026-11-27)
 
 ## Context
 
