@@ -14,7 +14,7 @@ description: "Make internal/jira a public module, jiraclient, with the operation
 
 # ISSUE-006: A shared Jira client module for other Go services
 
-**State:** In progress. Phases 6A, 6B and 6C have their branches. Phase 6D comes next. The design is in [ADR-0015](/decisions/adr-0015-a-public-jiraclient-module-for-other-go-services--01a21d9cd9a7.md).
+**State:** In progress. Phases 6A to 6D have their branches. The maintainer merges them and pushes the tag `jiraclient/v0.1.0`. The design is in [ADR-0015](/decisions/adr-0015-a-public-jiraclient-module-for-other-go-services--01a21d9cd9a7.md).
 
 ## Problem
 
@@ -57,17 +57,19 @@ One pull request for each phase. All gates pass before the next phase.
   - Change the imports in `internal/cli`, `internal/mcpserver`, `internal/service` and `internal/tui`.
   - Run each gate on both modules, in the `Makefile`, the `ZMakefile` and CI. Keep `make parity` green.
   - Change rule 3 in `CLAUDE.md`, the [system architecture](/architecture/system-architecture--01a211a81f5a.md) and the [standards](/development-case/standards-and-compliance--01a211a81fac.md).
-- [ ] **6D: documents and the first release.**
-  - A package comment and `Example` tests: create, update the labels, transition to a category and handle a refused field.
-  - A guide "Use jiraclient from another Go service".
-  - `CHANGELOG.md`. Tag `jiraclient/v0.1.0`. The maintainer pushes the tag. Then the gojira module requires that tag, and the `replace` directive goes away.
+- [x] **6D: documents and the first release.**
+  - A package comment and `Example` tests that run: create, update the labels, transition to a category and read a refused field.
+  - `jiraclient/README.md` and `jiraclient/CHANGELOG.md` with version 0.1.0.
+  - The guide [Use jiraclient from another Go service](/guides/use-jiraclient-from-another-go-service--01a21db26a39.md) and the runbook [Release jiraclient](/runbooks/release-jiraclient--01a21db26a44.md).
+  - `make jiraclient-check` builds a module outside the repository that imports `jiraclient`. `make verify` runs it.
+  - The maintainer tags `jiraclient/v0.1.0` on `main` after the merge. The runbook tells the steps.
 
 ## Acceptance criteria
 
 - [x] The maintainer accepts ADR-0015.
-- [ ] `go list -deps` of `jiraclient` shows only the standard library and the packages of the module.
-- [ ] A module outside this repository can import `github.com/infrashift/gojira/jiraclient`. A test module in CI does it.
-- [ ] The CLI, the TUI and the MCP server work as before. The UAT scripts pass.
+- [x] `go list -deps` of `jiraclient` shows only the standard library and the packages of the module.
+- [x] A module outside this repository can import `github.com/infrashift/gojira/jiraclient`. `make jiraclient-check` does it in CI.
+- [x] The CLI, the TUI and the MCP server work as before. The tests pass, and a CLI round trip passed on a Jira Cloud site.
 - [ ] `jiraclient/v0.1.0` exists.
 
 ## Risks
@@ -75,6 +77,7 @@ One pull request for each phase. All gates pass before the next phase.
 - **Two modules in one repository:** each gate, the tool versions and CI must cover both. Phase 6C changes the scripts.
 - **The API becomes a contract:** gojira can no longer change the client freely. Version 0 and the changelog lower this risk.
 - **The release order:** the tag of `jiraclient` comes before the change of the gojira `go.mod`.
+- **A private repository:** each caller needs `GOPRIVATE` and a GitHub token, also in a container build.
 
 ## Related
 

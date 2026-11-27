@@ -30,7 +30,7 @@ export GOTOOLCHAIN := local
 .DEFAULT_GOAL := help
 
 .PHONY: help tools tools-install parity shellcheck fmt vet staticcheck lint-go lint-code lint-docs
-.PHONY: wiki cue-vet secrets build test clean verify uat uat-clean uat-fixtures
+.PHONY: wiki cue-vet jiraclient-check secrets build test clean verify uat uat-clean uat-fixtures
 .PHONY: docs-check docs-demo docs-dev docs-build changelog changelog-entry ci
 
 ## help: list the targets
@@ -90,6 +90,10 @@ wiki:
 	$(OKFW) validate --all
 	$(OKFW) validate --okf
 
+## jiraclient-check: build a module outside the repository that imports jiraclient
+jiraclient-check:
+	GO="$(GO)" scripts/check-jiraclient-consumer.sh
+
 ## cue-vet: check CUE template schemas
 cue-vet:
 	GO="$(GO)" scripts/check-cue.sh
@@ -115,7 +119,7 @@ clean:
 	rm -rf bin coverage.out
 
 ## verify: run every local quality gate
-verify: tools parity shellcheck fmt vet staticcheck lint-go lint-code lint-docs changelog wiki cue-vet secrets test build docs-check
+verify: tools parity shellcheck fmt vet staticcheck lint-go lint-code lint-docs changelog wiki cue-vet secrets test build jiraclient-check docs-check
 
 ## ci: the CI workflow: every quality gate, then the docs site build (run tools-install first)
 ci: verify docs-build

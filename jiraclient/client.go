@@ -1,4 +1,3 @@
-// Package jira calls Jira REST APIs v3, v2, and Agile v1.0 with bounded retries.
 package jiraclient
 
 import (

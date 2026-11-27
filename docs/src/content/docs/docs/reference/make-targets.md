@@ -31,6 +31,7 @@ never downloads a different Go compiler.
 | `ci` | The CI workflow: `verify`, then `docs-build` |
 | `wiki` | Check the schema and the links of the OKF wiki with `okfw` |
 | `cue-vet` | Check the CUE template schemas |
+| `jiraclient-check` | Build a module outside the repository that imports `jiraclient`. Fail when it needs a package outside the standard library. |
 | `secrets` | Scan the work tree and the Git history with `whac`. Write SARIF to `bin/reports/`. |
 | `docs-check` | Prove that the CLI reference page of this site agrees with the binary |
 | `verify` | Run every gate above, then `test` and `build` |
