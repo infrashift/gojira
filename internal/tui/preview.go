@@ -11,8 +11,8 @@ import (
 
 	"github.com/infrashift/gojira/internal/assert"
 	"github.com/infrashift/gojira/internal/contentcheck"
-	"github.com/infrashift/gojira/internal/jira"
 	"github.com/infrashift/gojira/internal/service"
+	"github.com/infrashift/gojira/jiraclient"
 )
 
 const maxPreviewLines = 400
@@ -204,10 +204,10 @@ func doneText(fl flowState, created string) string {
 }
 
 // updateFromForm compares the edit form values with the issue and keeps changes only.
-func updateFromForm(fl flowState) (jira.UpdateIssueInput, string) {
+func updateFromForm(fl flowState) (jiraclient.UpdateIssueInput, string) {
 	assert.That(fl.kind == flowEdit, "update needs an edit flow")
 	v, old := fl.values, editValues(fl.original)
-	var in jira.UpdateIssueInput
+	var in jiraclient.UpdateIssueInput
 	if s := str(v["summary"]); s != strings.TrimSpace(old["summary"]) {
 		in.Summary = &s
 	}
@@ -267,7 +267,7 @@ func commitPlain(ctx context.Context, be Backend, fl flowState) tea.Cmd {
 			res, err := be.EditIssue(ctx, fl.key, in, sprint)
 			return doneMsg{text: "Updated " + fl.key, err: err, reload: true, report: res.Report}
 		}
-		in := jira.CreateIssueInput{IssueType: fl.issueType, Summary: str(v["summary"]), DescriptionMarkdown: str(v["description"]), Priority: str(v["priority"])}
+		in := jiraclient.CreateIssueInput{IssueType: fl.issueType, Summary: str(v["summary"]), DescriptionMarkdown: str(v["description"]), Priority: str(v["priority"])}
 		res, err := be.CreateIssue(ctx, in, fl.extras, false)
 		return doneMsg{text: "Created " + res.Issue.Key, err: err, reload: true, report: res.Report}
 	}

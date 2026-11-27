@@ -4,13 +4,13 @@
 
 ## Capabilities
 
-- **Jira REST client (`internal/jira`):** Calls Jira Cloud REST API v3, Jira Software Agile REST API v1.0, and Jira Server REST API v2. It finds custom field IDs by name and follows search pages.
+- **Jira REST client (`jiraclient`):** Calls Jira Cloud REST API v3, Jira Software Agile REST API v1.0, and Jira Server REST API v2. It finds custom field IDs by name and follows search pages.
 - **Service layer (`internal/service`):** Holds the list views, the issue views, the template writes, and the content checks.
 - **Cobra CLI (`internal/cli`):** Gives typed subcommands for Jira resource groups, filters, templates, `check`, and a generic `api` subcommand.
 - **Terminal interface (`internal/tui`):** Shows five tabs, issue screens with glamour Markdown, filters, and forms to create and edit issues and comments. It uses the layout of the acp-console.
 - **CUE templates (`internal/templates`):** Checks Epic, User Story, Task, and Comment data against CUE schemas. It gives each template as a field list and as JSON Schema.
 - **Content checks (`internal/contentcheck`, `internal/sarif`):** Runs `whac` and `lexiscope` and merges their SARIF 2.1.0 reports.
-- **Markup converter (`internal/markup`):** Converts Markdown to Atlassian Document Format (ADF v1) and to Wiki Markup, and back.
+- **Markup converter (`jiraclient/markup`):** Converts Markdown to Atlassian Document Format (ADF v1) and to Wiki Markup, and back.
 - **MCP v2 stdio server (`internal/mcpserver`):** Serves Jira tools, resources, and prompts over standard input and output.
 
 ## Quick start

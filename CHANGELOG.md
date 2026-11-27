@@ -26,6 +26,7 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 - Live UAT for the TUI in tmux, and `make uat-fixtures` for a second Jira project with Scrum and Kanban boards.
 - Golden screen tests for the TUI at 80x24 and 120x40.
 - This changelog and the `changelog` gate.
+- The Jira client is the public Go module `github.com/infrashift/gojira/jiraclient`, with the package `jiraclient/markup`. It imports only the standard library, so other Go services can use it ([ADR-0015](.okfw/decisions/adr-0015-a-public-jiraclient-module-for-other-go-services--01a21d9cd9a7.md)).
 - Jira client: `RemoveWatcher`, `TransitionToCategory` with `ErrNoTransition`, the status category constants, `Config.Limiter` for a request rate, and `Config.UserAgent`.
 
 ### Changed

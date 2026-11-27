@@ -1,4 +1,4 @@
-package jira
+package jiraclient
 
 import (
 	"context"
@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/infrashift/gojira/internal/markup"
+	"github.com/infrashift/gojira/jiraclient/markup"
 )
 
 func TestCloudV3ClientIssuesSearchAndAgile(t *testing.T) {

@@ -8,7 +8,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/infrashift/gojira/internal/assert"
-	"github.com/infrashift/gojira/internal/jira"
+	"github.com/infrashift/gojira/jiraclient"
 )
 
 func newProjectCmd(app *App) *cobra.Command {
@@ -151,7 +151,7 @@ func newUserCmd(app *App) *cobra.Command {
 				if err != nil {
 					return err
 				}
-				return app.writeUsers([]jira.User{u})
+				return app.writeUsers([]jiraclient.User{u})
 			},
 		},
 		newUserSearchCmd(app),
@@ -172,7 +172,7 @@ func newUserSearchCmd(app *App) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			var users []jira.User
+			var users []jiraclient.User
 			if assignable {
 				users, err = svc.Users(cmd.Context(), args[0])
 			} else {
@@ -401,7 +401,7 @@ func newSprintMoveCmd(app *App) *cobra.Command {
 				}
 				target, keys = args[0], args[1:]
 			} else {
-				target = jira.SprintBacklog
+				target = jiraclient.SprintBacklog
 			}
 			svc, _, _, err := app.service("")
 			if err != nil {

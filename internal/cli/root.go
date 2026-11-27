@@ -16,11 +16,11 @@ import (
 
 	"github.com/infrashift/gojira/internal/assert"
 	"github.com/infrashift/gojira/internal/config"
-	"github.com/infrashift/gojira/internal/jira"
 	"github.com/infrashift/gojira/internal/sanitize"
 	"github.com/infrashift/gojira/internal/service"
 	"github.com/infrashift/gojira/internal/templates"
 	"github.com/infrashift/gojira/internal/version"
+	"github.com/infrashift/gojira/jiraclient"
 )
 
 // Version identifies the gojira binary build.
@@ -48,7 +48,7 @@ const (
 
 // TUIRequest holds what the TUI needs to start.
 type TUIRequest struct {
-	Client    *jira.Client
+	Client    *jiraclient.Client
 	Templates *templates.Engine
 	Resolved  config.Resolved
 	Paths     config.Paths
@@ -204,7 +204,7 @@ func (a *App) resolvePaths() (config.Paths, error) {
 	return paths, err
 }
 
-func (a *App) jiraClient() (*jira.Client, config.Resolved, config.Paths, error) {
+func (a *App) jiraClient() (*jiraclient.Client, config.Resolved, config.Paths, error) {
 	assert.That(a != nil, "app must not be nil")
 	res, paths, err := a.resolveConfig()
 	if err != nil {
@@ -310,9 +310,9 @@ func (a *App) writeLine(text string) error {
 
 // jiraFromResolved builds a Jira Client from resolved XDG and environment
 // config.
-func jiraFromResolved(r config.Resolved) (*jira.Client, error) {
-	assert.That(config.APIVersion3 == jira.APIVersion3, "config must use the client API versions")
-	c, err := jira.New(jira.Config{
+func jiraFromResolved(r config.Resolved) (*jiraclient.Client, error) {
+	assert.That(config.APIVersion3 == jiraclient.APIVersion3, "config must use the client API versions")
+	c, err := jiraclient.New(jiraclient.Config{
 		BaseURL:    r.BaseURL,
 		Email:      r.Email,
 		APIToken:   r.APIToken,
@@ -320,7 +320,7 @@ func jiraFromResolved(r config.Resolved) (*jira.Client, error) {
 		AuthMode:   r.AuthMode,
 		APIVersion: r.APIVersion,
 		Deployment: r.Deployment,
-		Fields:     jira.FieldMap{StoryPoints: r.StoryPointsField, Sprint: r.SprintField},
+		Fields:     jiraclient.FieldMap{StoryPoints: r.StoryPointsField, Sprint: r.SprintField},
 	})
 	assert.That(err != nil || c != nil, "non-error New must return client")
 	return c, err

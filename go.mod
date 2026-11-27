@@ -7,6 +7,11 @@ tool (
 	honnef.co/go/tools/cmd/staticcheck
 )
 
+require github.com/infrashift/gojira/jiraclient v0.0.0-00010101000000-000000000000
+
+// The local module replaces jiraclient until its first tag (ADR-0015, ISSUE-006 phase 6D).
+replace github.com/infrashift/gojira/jiraclient => ./jiraclient
+
 require (
 	charm.land/bubbles/v2 v2.2.1
 	charm.land/bubbletea/v2 v2.1.2

@@ -8,7 +8,7 @@ import (
 	"strings"
 
 	"github.com/infrashift/gojira/internal/assert"
-	"github.com/infrashift/gojira/internal/jira"
+	"github.com/infrashift/gojira/jiraclient"
 )
 
 // View names a list view that the TUI and the CLI share.
@@ -37,32 +37,32 @@ func (v View) Name() string {
 
 // Page is one page of issues and the token of the next page.
 type Page struct {
-	Issues []jira.Issue `json:"issues"`
-	Next   string       `json:"next_page_token,omitempty"`
-	Last   bool         `json:"is_last"`
+	Issues []jiraclient.Issue `json:"issues"`
+	Next   string             `json:"next_page_token,omitempty"`
+	Last   bool               `json:"is_last"`
 }
 
 // BaseFilter returns the fixed part of a view query. User filter fields go on top.
-func (s *Service) BaseFilter(v View) jira.IssueFilter {
+func (s *Service) BaseFilter(v View) jiraclient.IssueFilter {
 	assert.That(s != nil, "service must not be nil")
 	assert.That(v >= 0 && v < ViewCount, "view must be valid")
 	p := s.Project()
 	switch v {
 	case ViewMyWork:
-		return jira.IssueFilter{Base: "assignee = currentUser() AND statusCategory != Done", OrderBy: "priority DESC, updated DESC"}
+		return jiraclient.IssueFilter{Base: "assignee = currentUser() AND statusCategory != Done", OrderBy: "priority DESC, updated DESC"}
 	case ViewSprint:
-		return jira.IssueFilter{Project: p, Base: "sprint in openSprints()", OrderBy: "status ASC, Rank ASC"}
+		return jiraclient.IssueFilter{Project: p, Base: "sprint in openSprints()", OrderBy: "status ASC, Rank ASC"}
 	case ViewBacklog:
-		return jira.IssueFilter{Project: p, Base: "sprint is EMPTY AND statusCategory != Done AND issuetype != Epic", OrderBy: "Rank ASC"}
+		return jiraclient.IssueFilter{Project: p, Base: "sprint is EMPTY AND statusCategory != Done AND issuetype != Epic", OrderBy: "Rank ASC"}
 	case ViewEpics:
-		return jira.IssueFilter{Project: p, Base: "issuetype = Epic", OrderBy: "statusCategory ASC, created DESC"}
+		return jiraclient.IssueFilter{Project: p, Base: "issuetype = Epic", OrderBy: "statusCategory ASC, created DESC"}
 	default:
-		return jira.IssueFilter{Project: p}
+		return jiraclient.IssueFilter{Project: p}
 	}
 }
 
 // ViewFilter merges a user filter into the base filter of a view.
-func (s *Service) ViewFilter(v View, user jira.IssueFilter) jira.IssueFilter {
+func (s *Service) ViewFilter(v View, user jiraclient.IssueFilter) jiraclient.IssueFilter {
 	assert.That(s != nil, "service must not be nil")
 	f := s.BaseFilter(v)
 	f.Assignee, f.Statuses, f.Sprint = user.Assignee, user.Statuses, user.Sprint
@@ -75,7 +75,7 @@ func (s *Service) ViewFilter(v View, user jira.IssueFilter) jira.IssueFilter {
 }
 
 // SearchView runs one page of a view query with a user filter.
-func (s *Service) SearchView(ctx context.Context, v View, user jira.IssueFilter, cursor string, size int) (Page, error) {
+func (s *Service) SearchView(ctx context.Context, v View, user jiraclient.IssueFilter, cursor string, size int) (Page, error) {
 	assert.That(s != nil && ctx != nil, "service and context must not be nil")
 	f := s.ViewFilter(v, user)
 	if v != ViewMyWork && f.Project == "" {
@@ -89,7 +89,7 @@ func (s *Service) SearchView(ctx context.Context, v View, user jira.IssueFilter,
 // Search runs one page of raw JQL. The cursor is opaque to callers.
 func (s *Service) Search(ctx context.Context, jql, cursor string, size int) (Page, error) {
 	assert.That(s != nil && ctx != nil, "service and context must not be nil")
-	req := jira.SearchPage{Max: size}
+	req := jiraclient.SearchPage{Max: size}
 	if s.client.Cloud() {
 		req.Cursor = cursor
 	} else if n, err := strconv.Atoi(strings.TrimSpace(cursor)); err == nil {
@@ -131,7 +131,7 @@ func (s *Service) EpicProgress(ctx context.Context, epicKeys []string) (map[stri
 	}
 	quoted := make([]string, 0, len(epicKeys))
 	for _, k := range epicKeys {
-		quoted = append(quoted, jira.Quote(k))
+		quoted = append(quoted, jiraclient.Quote(k))
 	}
 	issues, err := s.client.SearchAll(ctx, "parent in ("+strings.Join(quoted, ", ")+")", maxProgress)
 	if err != nil {
@@ -156,18 +156,18 @@ func (s *Service) EpicProgress(ctx context.Context, epicKeys []string) (map[stri
 
 // CommentView is a comment with its Markdown body.
 type CommentView struct {
-	jira.Comment
+	jiraclient.Comment
 	Markdown string `json:"markdown"`
 }
 
 // IssueView holds everything that a detail screen or an export needs.
 type IssueView struct {
-	Issue       jira.Issue    `json:"issue"`
-	URL         string        `json:"url"`
-	Description string        `json:"description_markdown"`
-	Lossy       []string      `json:"lossy_nodes,omitempty"`
-	Comments    []CommentView `json:"comments"`
-	Children    []jira.Issue  `json:"children,omitempty"`
+	Issue       jiraclient.Issue   `json:"issue"`
+	URL         string             `json:"url"`
+	Description string             `json:"description_markdown"`
+	Lossy       []string           `json:"lossy_nodes,omitempty"`
+	Comments    []CommentView      `json:"comments"`
+	Children    []jiraclient.Issue `json:"children,omitempty"`
 }
 
 // IssueView reads an issue, all comments, and the child issues.
@@ -187,14 +187,14 @@ func (s *Service) IssueView(ctx context.Context, key string) (IssueView, error) 
 	for _, c := range comments {
 		v.Comments = append(v.Comments, CommentView{Comment: c, Markdown: c.BodyMarkdown()})
 	}
-	children, err := s.client.SearchAll(ctx, "parent = "+jira.Quote(iss.Key)+" ORDER BY Rank ASC", maxChildren)
+	children, err := s.client.SearchAll(ctx, "parent = "+jiraclient.Quote(iss.Key)+" ORDER BY Rank ASC", maxChildren)
 	v.Children = children
 	assert.That(len(v.Comments) <= maxComments, "comment list must stay bounded")
 	return v, err
 }
 
 // Users lists assignable users of the default project that match query.
-func (s *Service) Users(ctx context.Context, query string) ([]jira.User, error) {
+func (s *Service) Users(ctx context.Context, query string) ([]jiraclient.User, error) {
 	assert.That(s != nil && ctx != nil, "service and context must not be nil")
 	p, err := s.requireProject()
 	if err != nil {
@@ -232,7 +232,7 @@ func (s *Service) Statuses(ctx context.Context) ([]string, error) {
 }
 
 // IssueTypes returns the issue types that the caller can create in the default project.
-func (s *Service) IssueTypes(ctx context.Context) ([]jira.IssueType, error) {
+func (s *Service) IssueTypes(ctx context.Context) ([]jiraclient.IssueType, error) {
 	assert.That(s != nil && ctx != nil, "service and context must not be nil")
 	p, err := s.requireProject()
 	if err != nil {
@@ -255,7 +255,7 @@ func (s *Service) Presets() []Preset {
 	p := s.Project()
 	scope := ""
 	if p != "" {
-		scope = "project = " + jira.Quote(p) + " AND "
+		scope = "project = " + jiraclient.Quote(p) + " AND "
 	}
 	out := []Preset{
 		{"my-sprint", "assignee = currentUser() AND sprint in openSprints() ORDER BY priority DESC"},
@@ -283,7 +283,7 @@ func (s *Service) PresetJQL(name string) (string, error) {
 }
 
 // Filters returns the favorite saved filters of the caller.
-func (s *Service) Filters(ctx context.Context) ([]jira.Filter, error) {
+func (s *Service) Filters(ctx context.Context) ([]jiraclient.Filter, error) {
 	assert.That(s != nil && ctx != nil, "service and context must not be nil")
 	out, err := s.client.ListFilters(ctx)
 	assert.That(len(out) < 1<<14, "filter list must stay bounded")
@@ -291,7 +291,7 @@ func (s *Service) Filters(ctx context.Context) ([]jira.Filter, error) {
 }
 
 // Transitions returns the workflow transitions of an issue.
-func (s *Service) Transitions(ctx context.Context, key string) ([]jira.Transition, error) {
+func (s *Service) Transitions(ctx context.Context, key string) ([]jiraclient.Transition, error) {
 	assert.That(s != nil && ctx != nil, "service and context must not be nil")
 	out, err := s.client.ListTransitions(ctx, key)
 	assert.That(len(out) < 1<<12, "transition list must stay bounded")
@@ -299,13 +299,13 @@ func (s *Service) Transitions(ctx context.Context, key string) ([]jira.Transitio
 }
 
 // Epics returns the open epics of the default project for parent pickers.
-func (s *Service) Epics(ctx context.Context) ([]jira.Issue, error) {
+func (s *Service) Epics(ctx context.Context) ([]jiraclient.Issue, error) {
 	assert.That(s != nil && ctx != nil, "service and context must not be nil")
 	p, err := s.requireProject()
 	if err != nil {
 		return nil, err
 	}
-	out, err := s.client.SearchAll(ctx, "project = "+jira.Quote(p)+" AND issuetype = Epic AND statusCategory != Done ORDER BY created DESC", maxChildren)
+	out, err := s.client.SearchAll(ctx, "project = "+jiraclient.Quote(p)+" AND issuetype = Epic AND statusCategory != Done ORDER BY created DESC", maxChildren)
 	assert.That(len(out) <= maxChildren, "epic list must stay bounded")
 	return out, err
 }

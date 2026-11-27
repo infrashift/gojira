@@ -7,8 +7,8 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/infrashift/gojira/internal/assert"
-	"github.com/infrashift/gojira/internal/jira"
 	"github.com/infrashift/gojira/internal/service"
+	"github.com/infrashift/gojira/jiraclient"
 )
 
 // openFilterMenu shows the filter fields of the active tab.
@@ -100,7 +100,7 @@ func (m *Model) openFilterField(field string) tea.Cmd {
 	case "text":
 		return m.openPrompt(promptFilterText, "Filter by text (Jira text search)", "", m.lists[m.tab].filter.Text)
 	}
-	m.lists[m.tab].filter = jira.IssueFilter{}
+	m.lists[m.tab].filter = jiraclient.IssueFilter{}
 	assert.That(!m.lists[m.tab].filter.Active(), "clear must remove every filter")
 	return m.loadTab(m.tab, false)
 }
@@ -123,7 +123,7 @@ func (m *Model) cmdFilterUsers() tea.Cmd {
 	ctx, be := m.ctx, m.be
 	return func() tea.Msg {
 		users, err := be.Users(ctx, "")
-		items := []choice{{label: "Anyone", value: ""}, {label: "Me", value: jira.AssigneeMe}, {label: "Unassigned", value: jira.AssigneeNone}}
+		items := []choice{{label: "Anyone", value: ""}, {label: "Me", value: jiraclient.AssigneeMe}, {label: "Unassigned", value: jiraclient.AssigneeNone}}
 		for _, u := range users {
 			items = append(items, choice{label: userName(&u), hint: san(u.EmailAddress), value: firstID(u)})
 		}
@@ -153,8 +153,8 @@ func (m *Model) cmdFilterSprints() tea.Cmd {
 	ctx, be := m.ctx, m.be
 	return func() tea.Msg {
 		sprints, err := be.Sprints(ctx)
-		items := []choice{{label: "Any sprint", value: ""}, {label: "Active sprint", value: jira.SprintActive},
-			{label: "Future sprints", value: jira.SprintFuture}, {label: "Backlog (no sprint)", value: jira.SprintBacklog}}
+		items := []choice{{label: "Any sprint", value: ""}, {label: "Active sprint", value: jiraclient.SprintActive},
+			{label: "Future sprints", value: jiraclient.SprintFuture}, {label: "Backlog (no sprint)", value: jiraclient.SprintBacklog}}
 		for _, sp := range sprints {
 			items = append(items, choice{label: san(sp.Name), hint: san(sp.State), value: strconv.Itoa(sp.ID)})
 		}

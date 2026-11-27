@@ -11,8 +11,8 @@ import (
 	"charm.land/lipgloss/v2"
 
 	"github.com/infrashift/gojira/internal/assert"
-	"github.com/infrashift/gojira/internal/jira"
 	"github.com/infrashift/gojira/internal/service"
+	"github.com/infrashift/gojira/jiraclient"
 )
 
 // detailHeadLines is the height of the title and the metadata pills.
@@ -117,7 +117,7 @@ func (w *lineWriter) add(s string) {
 	w.lines += strings.Count(s, "\n") + 1
 }
 
-func (m *Model) addChildren(w *lineWriter, children []jira.Issue) {
+func (m *Model) addChildren(w *lineWriter, children []jiraclient.Issue) {
 	assert.That(m != nil, "model must not be nil")
 	assert.That(len(children) <= maxRows, "child list must stay bounded")
 	if len(children) == 0 {
@@ -173,7 +173,7 @@ func (m Model) detailBody(d *detailState) string {
 }
 
 // metaPills renders type, status, priority, assignee, points, sprint, parent, and labels.
-func (m Model) metaPills(iss jira.Issue) string {
+func (m Model) metaPills(iss jiraclient.Issue) string {
 	assert.That(m.w > 0, "width must be positive")
 	f := iss.Fields
 	if iss.Key == "" {
@@ -290,7 +290,7 @@ func (m *Model) openGoto(d *detailState) tea.Cmd {
 	return nil
 }
 
-func linkRef(l jira.IssueLink) *jira.IssueRef {
+func linkRef(l jiraclient.IssueLink) *jiraclient.IssueRef {
 	assert.That(maxStack > 0, "limits must stay positive")
 	if l.OutwardIssue != nil {
 		return l.OutwardIssue

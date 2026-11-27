@@ -8,7 +8,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/infrashift/gojira/internal/assert"
-	"github.com/infrashift/gojira/internal/jira"
+	"github.com/infrashift/gojira/jiraclient"
 )
 
 // Chooser purposes. The purpose decides what a choice does.
@@ -59,7 +59,7 @@ type choicesMsg struct {
 	title   string
 	key     string
 	items   []choice
-	trs     []jira.Transition
+	trs     []jiraclient.Transition
 	err     error
 }
 

@@ -39,7 +39,8 @@ The MCP server is not a good backend for a service:
 - The client does no content checks. whac and lexiscope stay in `internal/service`. Each caller owns its content policy.
 - The client has no configuration files, templates or profiles. `jiraclient.Config` holds all of its settings. The code that reads `config.Resolved` stays in gojira.
 - The module has its own version tags, `jiraclient/vX.Y.Z`. Version 0 can change its API. Each change goes in `CHANGELOG.md`.
-- For development, a `go.work` file at the root joins the two modules. The gojira module requires a tagged version of `jiraclient`, not a `replace` directive, because `go install ...@version` refuses a module with a `replace` directive.
+- For development, a `go.work` file at the root joins the two modules. From the root, the gates name both `./...` and `./jiraclient/...`.
+- The gojira module requires a tagged version of `jiraclient`, because `go install ...@version` refuses a module with a `replace` directive. Until the first tag, a `replace` directive points to `./jiraclient`. Phase 6D removes it.
 - Each other package stays under `internal/`. This ADR amends ADR-0001 only for `jiraclient/`.
 
 ## Consequences

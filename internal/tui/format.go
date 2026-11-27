@@ -7,8 +7,8 @@ import (
 	"time"
 
 	"github.com/infrashift/gojira/internal/assert"
-	"github.com/infrashift/gojira/internal/jira"
 	"github.com/infrashift/gojira/internal/sanitize"
+	"github.com/infrashift/gojira/jiraclient"
 )
 
 const (
@@ -97,7 +97,7 @@ func typeGlyph(name string) string {
 }
 
 // priorityGlyph returns a short marker for a priority name.
-func priorityGlyph(p *jira.Priority) string {
+func priorityGlyph(p *jiraclient.Priority) string {
 	assert.That(maxLabel > 0, "label limit must stay positive")
 	if p == nil {
 		return "·"
@@ -144,7 +144,7 @@ func points(p float64) string {
 }
 
 // userName returns a short display name, or "—" for nil.
-func userName(u *jira.User) string {
+func userName(u *jiraclient.User) string {
 	assert.That(maxLabel > 0, "label limit must stay positive")
 	if u == nil {
 		return "—"

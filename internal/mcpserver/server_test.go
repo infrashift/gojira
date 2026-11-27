@@ -17,10 +17,10 @@ import (
 
 	"github.com/infrashift/gojira/internal/config"
 	"github.com/infrashift/gojira/internal/contentcheck"
-	"github.com/infrashift/gojira/internal/jira"
-	"github.com/infrashift/gojira/internal/markup"
 	"github.com/infrashift/gojira/internal/sarif"
 	"github.com/infrashift/gojira/internal/templates"
+	"github.com/infrashift/gojira/jiraclient"
+	"github.com/infrashift/gojira/jiraclient/markup"
 )
 
 type fakeReq struct {
@@ -91,17 +91,17 @@ func (markerChecker) Check(_ context.Context, c contentcheck.Content) (contentch
 	return rep, nil
 }
 
-func newTestJiraClient(t *testing.T) (*jira.Client, *fakeJira) {
+func newTestJiraClient(t *testing.T) (*jiraclient.Client, *fakeJira) {
 	t.Helper()
 	fj := &fakeJira{}
 	srv := httptest.NewServer(http.HandlerFunc(fj.handler))
 	t.Cleanup(srv.Close)
-	cli, err := jira.New(jira.Config{
+	cli, err := jiraclient.New(jiraclient.Config{
 		BaseURL: srv.URL, Email: "agent@acme.test", APIToken: "synthetic-mcp-token",
 		AuthMode: config.AuthBasic, APIVersion: config.APIVersion3, RetryDelay: time.Millisecond,
 	})
 	if err != nil {
-		t.Fatalf("jira.New failed: %v", err)
+		t.Fatalf("jiraclient.New failed: %v", err)
 	}
 	return cli, fj
 }

@@ -1,10 +1,10 @@
-package jira
+package jiraclient
 
 import (
 	"strconv"
 	"strings"
 
-	"github.com/infrashift/gojira/internal/assert"
+	"github.com/infrashift/gojira/jiraclient/internal/assert"
 )
 
 // Assignee and sprint selector values for IssueFilter.

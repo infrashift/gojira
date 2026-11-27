@@ -57,13 +57,13 @@ shellcheck:
 fmt:
 	GO="$(GO)" scripts/check-gofmt.sh
 
-## vet: run go vet across all Go packages
+## vet: run go vet across all Go packages of both modules
 vet:
-	$(GO) vet ./...
+	$(GO) vet ./... ./jiraclient/...
 
 ## staticcheck: run staticcheck pinned in go.mod
 staticcheck:
-	$(GO) tool staticcheck ./...
+	$(GO) tool staticcheck ./... ./jiraclient/...
 
 ## lint-go: run golangci-lint across all Go packages
 lint-go:
@@ -100,14 +100,15 @@ secrets:
 	$(WHAC) scan --output sarif=bin/reports/whac.sarif .
 	$(WHAC) scan --git --output sarif=bin/reports/whac-git.sarif .
 
-## build: build bin/gojira
+## build: build bin/gojira, and build the jiraclient module with no workspace
 build:
 	mkdir -p bin
 	$(GO) build -trimpath -o bin/gojira ./cmd/gojira
+	cd jiraclient && GOWORK=off $(GO) build ./...
 
 ## test: run Go tests with the race detector
 test:
-	$(GO) test -race ./...
+	$(GO) test -race ./... ./jiraclient/...
 
 ## clean: remove build artifacts
 clean:

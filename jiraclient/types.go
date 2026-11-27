@@ -1,11 +1,11 @@
-package jira
+package jiraclient
 
 import (
 	"encoding/json"
 	"strings"
 
-	"github.com/infrashift/gojira/internal/assert"
-	"github.com/infrashift/gojira/internal/markup"
+	"github.com/infrashift/gojira/jiraclient/internal/assert"
+	"github.com/infrashift/gojira/jiraclient/markup"
 )
 
 // User represents a Jira user profile.

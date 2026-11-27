@@ -1,4 +1,4 @@
-package jira
+package jiraclient
 
 import (
 	"context"
@@ -7,7 +7,7 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/infrashift/gojira/internal/assert"
+	"github.com/infrashift/gojira/jiraclient/internal/assert"
 )
 
 // SearchPage selects one page of a JQL search. Jira Cloud pages with Cursor.

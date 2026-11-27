@@ -1,6 +1,6 @@
 //go:build live
 
-package jira
+package jiraclient
 
 import (
 	"context"
@@ -12,7 +12,7 @@ import (
 // Live tests run against a real Jira site. Run them with:
 //
 //	JIRA_BASE_URL=... JIRA_EMAIL=... JIRA_API_TOKEN=... UAT_PROJECT=SCRUM \
-//	go test -tags live -run Live ./internal/jira
+//	go test -tags live -run Live ./jiraclient
 func liveClient(t *testing.T) (*Client, string) {
 	t.Helper()
 	project := os.Getenv("UAT_PROJECT")

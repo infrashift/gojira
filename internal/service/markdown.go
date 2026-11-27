@@ -5,12 +5,12 @@ import (
 	"strings"
 
 	"github.com/infrashift/gojira/internal/assert"
-	"github.com/infrashift/gojira/internal/jira"
-	"github.com/infrashift/gojira/internal/markup"
+	"github.com/infrashift/gojira/jiraclient"
+	"github.com/infrashift/gojira/jiraclient/markup"
 )
 
 // describe converts the issue description to Markdown and lists lossy nodes.
-func describe(iss jira.Issue) (string, []string) {
+func describe(iss jiraclient.Issue) (string, []string) {
 	assert.That(len(iss.Fields.Description) < 1<<26, "description must stay bounded")
 	if len(iss.Fields.Description) == 0 || string(iss.Fields.Description) == "null" {
 		return "", nil
@@ -24,7 +24,7 @@ func describe(iss jira.Issue) (string, []string) {
 }
 
 // UserName returns a display name, or "Unassigned" for nil.
-func UserName(u *jira.User) string {
+func UserName(u *jiraclient.User) string {
 	assert.That(maxComments > 0, "limits must stay positive")
 	if u == nil {
 		return "Unassigned"
@@ -39,7 +39,7 @@ func UserName(u *jira.User) string {
 }
 
 // SprintNames returns the sprint names of an issue joined with commas.
-func SprintNames(iss jira.Issue) string {
+func SprintNames(iss jiraclient.Issue) string {
 	assert.That(len(iss.Fields.Sprints) < 1<<12, "sprint list must stay bounded")
 	names := make([]string, 0, len(iss.Fields.Sprints))
 	for _, sp := range iss.Fields.Sprints {
@@ -50,7 +50,7 @@ func SprintNames(iss jira.Issue) string {
 }
 
 // MetaLines returns "Label: value" pairs that describe an issue.
-func MetaLines(iss jira.Issue) [][2]string {
+func MetaLines(iss jiraclient.Issue) [][2]string {
 	f := iss.Fields
 	assert.That(len(f.Labels) < 1<<12, "label list must stay bounded")
 	prio := ""
@@ -82,7 +82,7 @@ func MetaLines(iss jira.Issue) [][2]string {
 	return out
 }
 
-func reporterName(u *jira.User) string {
+func reporterName(u *jiraclient.User) string {
 	assert.That(maxComments > 0, "limits must stay positive")
 	if u == nil {
 		return ""

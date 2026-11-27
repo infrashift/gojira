@@ -8,8 +8,8 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"github.com/infrashift/gojira/internal/assert"
-	"github.com/infrashift/gojira/internal/jira"
 	"github.com/infrashift/gojira/internal/service"
+	"github.com/infrashift/gojira/jiraclient"
 )
 
 type issueKeyInput struct {
@@ -51,7 +51,7 @@ type issueView struct {
 	Description string   `json:"description_markdown"`
 }
 
-func toIssueView(iss jira.Issue) issueView {
+func toIssueView(iss jiraclient.Issue) issueView {
 	assert.That(len(iss.Fields.Labels) < 1<<20, "label list must stay bounded")
 	v := issueView{
 		Key:         iss.Key,
@@ -72,7 +72,7 @@ func toIssueView(iss jira.Issue) issueView {
 	return v
 }
 
-func toIssueViews(issues []jira.Issue) []issueView {
+func toIssueViews(issues []jiraclient.Issue) []issueView {
 	assert.That(len(issues) < 1<<16, "issue list must stay bounded")
 	views := make([]issueView, 0, len(issues))
 	for _, iss := range issues {

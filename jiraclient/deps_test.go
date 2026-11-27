@@ -1,23 +1,17 @@
-package jira
+package jiraclient
 
 import (
 	"os/exec"
-	"slices"
 	"strings"
 	"testing"
 )
 
-// allowedDeps are the packages outside the standard library that the client
-// can import. ADR-0015 moves the client to a module that imports only the
-// standard library and its own packages.
-var allowedDeps = []string{
-	"github.com/infrashift/gojira/internal/assert",
-	"github.com/infrashift/gojira/internal/jira",
-	"github.com/infrashift/gojira/internal/markup",
-}
+// modulePath is the path of this module. ADR-0015 lets the client import
+// only the standard library and the packages of this module.
+const modulePath = "github.com/infrashift/gojira/jiraclient"
 
 // TestOnlyStandardLibraryDeps fails when the client imports a package that
-// is not in the standard library or in allowedDeps.
+// is not in the standard library or in this module.
 func TestOnlyStandardLibraryDeps(t *testing.T) {
 	goTool, err := exec.LookPath("go")
 	if err != nil {
@@ -33,8 +27,8 @@ func TestOnlyStandardLibraryDeps(t *testing.T) {
 		t.Fatal("go list returned no packages")
 	}
 	for _, dep := range deps {
-		if !slices.Contains(allowedDeps, dep) {
-			t.Errorf("the Jira client imports %s; ADR-0015 allows only the standard library and %v", dep, allowedDeps)
+		if dep != modulePath && !strings.HasPrefix(dep, modulePath+"/") {
+			t.Errorf("the Jira client imports %s; ADR-0015 allows only the standard library and %s", dep, modulePath)
 		}
 	}
 }

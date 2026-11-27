@@ -10,9 +10,9 @@ import (
 	"github.com/infrashift/gojira/internal/assert"
 	"github.com/infrashift/gojira/internal/config"
 	"github.com/infrashift/gojira/internal/contentcheck"
-	"github.com/infrashift/gojira/internal/jira"
 	"github.com/infrashift/gojira/internal/service"
 	"github.com/infrashift/gojira/internal/templates"
+	"github.com/infrashift/gojira/jiraclient"
 )
 
 // Error is an immutable sentinel error for TUI startup checks.
@@ -30,38 +30,38 @@ const errNoBackend Error = "tui: Jira backend is required"
 // Backend holds the Jira use cases of the TUI. *service.Service satisfies it.
 type Backend interface {
 	Prepare(ctx context.Context) error
-	Myself(ctx context.Context) (jira.User, error)
+	Myself(ctx context.Context) (jiraclient.User, error)
 	Project() string
 	URL(key string) string
 	Config() config.Resolved
 	Templates() *templates.Engine
 	RequirePlain(kind string) error
 
-	SearchView(ctx context.Context, v service.View, f jira.IssueFilter, cursor string, size int) (service.Page, error)
+	SearchView(ctx context.Context, v service.View, f jiraclient.IssueFilter, cursor string, size int) (service.Page, error)
 	Search(ctx context.Context, jql, cursor string, size int) (service.Page, error)
 	EpicProgress(ctx context.Context, keys []string) (map[string]service.Progress, error)
 	IssueView(ctx context.Context, key string) (service.IssueView, error)
-	ActiveSprint(ctx context.Context) (jira.Sprint, error)
+	ActiveSprint(ctx context.Context) (jiraclient.Sprint, error)
 	Board(ctx context.Context) (int, error)
-	Boards(ctx context.Context) ([]jira.Board, error)
-	SwitchBoard(ctx context.Context, id int) (jira.Board, error)
-	Sprints(ctx context.Context) ([]jira.Sprint, error)
-	Users(ctx context.Context, query string) ([]jira.User, error)
+	Boards(ctx context.Context) ([]jiraclient.Board, error)
+	SwitchBoard(ctx context.Context, id int) (jiraclient.Board, error)
+	Sprints(ctx context.Context) ([]jiraclient.Sprint, error)
+	Users(ctx context.Context, query string) ([]jiraclient.User, error)
 	Statuses(ctx context.Context) ([]string, error)
-	Epics(ctx context.Context) ([]jira.Issue, error)
-	Filters(ctx context.Context) ([]jira.Filter, error)
+	Epics(ctx context.Context) ([]jiraclient.Issue, error)
+	Filters(ctx context.Context) ([]jiraclient.Filter, error)
 	Presets() []service.Preset
-	Transitions(ctx context.Context, key string) ([]jira.Transition, error)
+	Transitions(ctx context.Context, key string) ([]jiraclient.Transition, error)
 
-	Transition(ctx context.Context, key, idOrName string, opts jira.TransitionOptions) (service.WriteResult, error)
+	Transition(ctx context.Context, key, idOrName string, opts jiraclient.TransitionOptions) (service.WriteResult, error)
 	Assign(ctx context.Context, key, who string) error
 	MoveToSprint(ctx context.Context, keys []string, target string) error
-	EditIssue(ctx context.Context, key string, in jira.UpdateIssueInput, sprint string) (service.WriteResult, error)
+	EditIssue(ctx context.Context, key string, in jiraclient.UpdateIssueInput, sprint string) (service.WriteResult, error)
 	AddComment(ctx context.Context, key, md string, dryRun bool) (service.WriteResult, error)
 	UpdateComment(ctx context.Context, key, id, md string, dryRun bool) (service.WriteResult, error)
 	DeleteComment(ctx context.Context, key, id string) error
 	AddWorklog(ctx context.Context, key, spent, md string) (service.WriteResult, error)
-	CreateIssue(ctx context.Context, in jira.CreateIssueInput, ex service.Extras, dryRun bool) (service.WriteResult, error)
+	CreateIssue(ctx context.Context, in jiraclient.CreateIssueInput, ex service.Extras, dryRun bool) (service.WriteResult, error)
 	ApplyTemplate(ctx context.Context, req service.TemplateRequest) (service.TemplateResult, error)
 	CheckTemplate(ctx context.Context, req service.TemplateRequest) (service.TemplateResult, error)
 	Check(ctx context.Context, in service.CheckInput) (contentcheck.Report, error)

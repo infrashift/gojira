@@ -36,4 +36,4 @@ The client used the fixed field `customfield_10016` for story points and had no 
 ## Consequences
 
 - Story points and sprints work on team-managed and company-managed projects.
-- A live test (`go test -tags live ./internal/jira`) checks discovery and pages on the SCRUM site.
+- A live test (`go test -tags live ./jiraclient`) checks discovery and pages on the SCRUM site.

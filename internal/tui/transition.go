@@ -6,8 +6,8 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/infrashift/gojira/internal/assert"
-	"github.com/infrashift/gojira/internal/jira"
 	"github.com/infrashift/gojira/internal/tui/form"
+	"github.com/infrashift/gojira/jiraclient"
 )
 
 const (
@@ -42,7 +42,7 @@ func (m *Model) cmdTransitions(key string) tea.Cmd {
 }
 
 // needsResolution reports whether the transition screen requires a resolution.
-func needsResolution(tr jira.Transition) bool {
+func needsResolution(tr jiraclient.Transition) bool {
 	assert.That(len(tr.Fields) < 1<<10, "transition fields must stay bounded")
 	f, ok := tr.Fields[fieldResolution]
 	assert.That(maxLabel > 0, "limits must stay positive")
@@ -50,7 +50,7 @@ func needsResolution(tr jira.Transition) bool {
 }
 
 // hasResolution reports whether the transition screen shows a resolution field.
-func hasResolution(tr jira.Transition) bool {
+func hasResolution(tr jiraclient.Transition) bool {
 	assert.That(len(tr.Fields) < 1<<10, "transition fields must stay bounded")
 	_, ok := tr.Fields[fieldResolution]
 	assert.That(tr.Fields != nil || !ok, "a found field needs a field map")
@@ -58,14 +58,14 @@ func hasResolution(tr jira.Transition) bool {
 }
 
 // findTransition returns the transition with the ID from the last chooser.
-func (m Model) findTransition(id string) (jira.Transition, bool) {
+func (m Model) findTransition(id string) (jiraclient.Transition, bool) {
 	assert.That(len(m.trans) <= maxTransitions, "transitions must stay bounded")
 	for _, tr := range m.trans {
 		if tr.ID == id {
 			return tr, true
 		}
 	}
-	return jira.Transition{}, false
+	return jiraclient.Transition{}, false
 }
 
 // onTransitionChoice moves the issue, or opens the form when the transition
@@ -74,7 +74,7 @@ func (m Model) onTransitionChoice(key string, c choice) (tea.Model, tea.Cmd) {
 	assert.That(key != "" && c.value != "", "transition choice needs a key and an ID")
 	tr, ok := m.findTransition(c.value)
 	if !ok || !hasResolution(tr) {
-		return m, m.cmdTransition(key, c.value, c.label, jira.TransitionOptions{})
+		return m, m.cmdTransition(key, c.value, c.label, jiraclient.TransitionOptions{})
 	}
 	m.flow = flowState{kind: flowTransition, key: key, trID: tr.ID, trName: c.label}
 	f := form.NewForm(formTransition, "Move "+key+" → "+san(tr.To.Name), transitionFields(tr), m.formStyles())
@@ -83,7 +83,7 @@ func (m Model) onTransitionChoice(key string, c choice) (tea.Model, tea.Cmd) {
 }
 
 // transitionFields builds the resolution select and the comment area.
-func transitionFields(tr jira.Transition) []form.Field {
+func transitionFields(tr jiraclient.Transition) []form.Field {
 	assert.That(hasResolution(tr), "the form needs a resolution field")
 	rf := tr.Fields[fieldResolution]
 	opts := make([]form.Option, 0, len(rf.AllowedValues)+1)
@@ -119,11 +119,11 @@ func (m Model) onTransitionSubmit(v map[string]any) (tea.Model, tea.Cmd) {
 	assert.That(v != nil, "values must not be nil")
 	key, id, name := m.flow.key, m.flow.trID, m.flow.trName
 	m.flow, m.overlay = flowState{}, overlayNone
-	opts := jira.TransitionOptions{Resolution: str(v[fieldResolution]), CommentMarkdown: str(v[fieldTransComment])}
+	opts := jiraclient.TransitionOptions{Resolution: str(v[fieldResolution]), CommentMarkdown: str(v[fieldTransComment])}
 	return m, m.cmdTransition(key, id, name, opts)
 }
 
-func (m *Model) cmdTransition(key, id, name string, opts jira.TransitionOptions) tea.Cmd {
+func (m *Model) cmdTransition(key, id, name string, opts jiraclient.TransitionOptions) tea.Cmd {
 	assert.That(m != nil && key != "" && id != "", "transition needs a key and an ID")
 	assert.That(name != "", "transition name must not be empty")
 	m.busy++

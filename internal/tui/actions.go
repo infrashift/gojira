@@ -8,8 +8,8 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/infrashift/gojira/internal/assert"
-	"github.com/infrashift/gojira/internal/jira"
 	"github.com/infrashift/gojira/internal/service"
+	"github.com/infrashift/gojira/jiraclient"
 )
 
 func (m *Model) cmdAssign(key, who string) tea.Cmd {
@@ -38,7 +38,7 @@ func (m *Model) cmdUsers(key, query string) tea.Cmd {
 	}
 }
 
-func firstID(u jira.User) string {
+func firstID(u jiraclient.User) string {
 	assert.That(maxLabel > 0, "limits must stay positive")
 	if u.AccountID != "" {
 		return u.AccountID
@@ -54,7 +54,7 @@ func (m *Model) cmdSprintChoices(key string) tea.Cmd {
 	ctx, be := m.ctx, m.be
 	return func() tea.Msg {
 		sprints, err := be.Sprints(ctx)
-		items := []choice{{label: "Backlog", hint: "remove from sprints", value: jira.SprintBacklog}}
+		items := []choice{{label: "Backlog", hint: "remove from sprints", value: jiraclient.SprintBacklog}}
 		for _, sp := range sprints {
 			items = append(items, choice{label: san(sp.Name), hint: san(sp.State), value: strconv.Itoa(sp.ID)})
 		}
@@ -154,7 +154,7 @@ func (m Model) onChoice(purpose int, key string, c choice) (tea.Model, tea.Cmd) 
 	case chooseSprint:
 		return m, m.cmdMove(key, c.value, c.label)
 	case chooseParent:
-		return m, m.cmdEdit(key, jira.UpdateIssueInput{ParentKey: jira.Ptr(c.value)}, "Parent of "+key+" set")
+		return m, m.cmdEdit(key, jiraclient.UpdateIssueInput{ParentKey: jiraclient.Ptr(c.value)}, "Parent of "+key+" set")
 	case chooseCopy:
 		return m, tea.Batch(tea.SetClipboard(c.value), m.setStatus("Copied "+c.label, false))
 	case chooseSaved:
@@ -179,7 +179,7 @@ func (m *Model) cmdMove(key, target, label string) tea.Cmd {
 	}
 }
 
-func (m *Model) cmdEdit(key string, in jira.UpdateIssueInput, text string) tea.Cmd {
+func (m *Model) cmdEdit(key string, in jiraclient.UpdateIssueInput, text string) tea.Cmd {
 	assert.That(m != nil && key != "", "model and key must be set")
 	assert.That(!in.Empty(), "edit must change a field")
 	m.busy++

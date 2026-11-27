@@ -15,7 +15,7 @@ import (
 	"github.com/BurntSushi/toml"
 
 	"github.com/infrashift/gojira/internal/assert"
-	"github.com/infrashift/gojira/internal/jira"
+	"github.com/infrashift/gojira/jiraclient"
 )
 
 // Application directory and file limits.
@@ -24,10 +24,10 @@ const (
 	FileName     = "config.toml"
 	ThemeDir     = "themes"
 	TemplateDir  = "templates"
-	AuthBasic    = jira.AuthBasic
-	AuthPAT      = jira.AuthPAT
-	APIVersion3  = jira.APIVersion3
-	APIVersion2  = jira.APIVersion2
+	AuthBasic    = jiraclient.AuthBasic
+	AuthPAT      = jiraclient.AuthPAT
+	APIVersion3  = jiraclient.APIVersion3
+	APIVersion2  = jiraclient.APIVersion2
 	maxFileBytes = 64 << 10
 )
 

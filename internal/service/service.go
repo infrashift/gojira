@@ -11,8 +11,8 @@ import (
 
 	"github.com/infrashift/gojira/internal/assert"
 	"github.com/infrashift/gojira/internal/config"
-	"github.com/infrashift/gojira/internal/jira"
 	"github.com/infrashift/gojira/internal/templates"
+	"github.com/infrashift/gojira/jiraclient"
 )
 
 // Error is an immutable sentinel error for service checks.
@@ -39,7 +39,7 @@ const (
 
 // Options configures a Service.
 type Options struct {
-	Client    *jira.Client
+	Client    *jiraclient.Client
 	Resolved  config.Resolved
 	Templates *templates.Engine
 	Checker   Checker
@@ -47,13 +47,13 @@ type Options struct {
 
 // Service runs Jira use cases for all front ends.
 type Service struct {
-	client  *jira.Client
+	client  *jiraclient.Client
 	cfg     config.Resolved
 	eng     *templates.Engine
 	checker Checker
 
 	mu      sync.Mutex
-	me      jira.User
+	me      jiraclient.User
 	boardID int
 	project string
 	fields  bool
@@ -72,7 +72,7 @@ func New(opts Options) (*Service, error) {
 }
 
 // Client returns the Jira client of the service.
-func (s *Service) Client() *jira.Client {
+func (s *Service) Client() *jiraclient.Client {
 	assert.That(s != nil, "service must not be nil")
 	assert.That(s.client != nil, "service client must be set")
 	return s.client
@@ -122,7 +122,7 @@ func (s *Service) Prepare(ctx context.Context) error {
 	if done {
 		return nil
 	}
-	keep := jira.FieldMap{StoryPoints: s.cfg.StoryPointsField, Sprint: s.cfg.SprintField}
+	keep := jiraclient.FieldMap{StoryPoints: s.cfg.StoryPointsField, Sprint: s.cfg.SprintField}
 	if _, err := s.client.DiscoverFields(ctx, keep); err != nil {
 		return err
 	}
@@ -134,7 +134,7 @@ func (s *Service) Prepare(ctx context.Context) error {
 }
 
 // Myself returns the caller and caches it.
-func (s *Service) Myself(ctx context.Context) (jira.User, error) {
+func (s *Service) Myself(ctx context.Context) (jiraclient.User, error) {
 	assert.That(s != nil && ctx != nil, "service and context must not be nil")
 	s.mu.Lock()
 	me := s.me
@@ -144,7 +144,7 @@ func (s *Service) Myself(ctx context.Context) (jira.User, error) {
 	}
 	me, err := s.client.GetMyself(ctx)
 	if err != nil {
-		return jira.User{}, err
+		return jiraclient.User{}, err
 	}
 	s.mu.Lock()
 	s.me = me
@@ -188,7 +188,7 @@ func (s *Service) Board(ctx context.Context) (int, error) {
 }
 
 // Boards lists the boards of all projects that the caller can see.
-func (s *Service) Boards(ctx context.Context) ([]jira.Board, error) {
+func (s *Service) Boards(ctx context.Context) ([]jiraclient.Board, error) {
 	assert.That(s != nil && ctx != nil, "service and context must not be nil")
 	out, err := s.client.ListAllBoards(ctx, "")
 	assert.That(len(out) <= maxBoards, "board list must stay bounded")
@@ -197,14 +197,14 @@ func (s *Service) Boards(ctx context.Context) ([]jira.Board, error) {
 
 // SwitchBoard selects a board and its project for this session. The config
 // file does not change.
-func (s *Service) SwitchBoard(ctx context.Context, id int) (jira.Board, error) {
+func (s *Service) SwitchBoard(ctx context.Context, id int) (jiraclient.Board, error) {
 	assert.That(s != nil && ctx != nil, "service and context must not be nil")
 	b, err := s.client.GetBoard(ctx, id)
 	if err != nil {
-		return jira.Board{}, err
+		return jiraclient.Board{}, err
 	}
 	if b.ID <= 0 {
-		return jira.Board{}, fmt.Errorf("%w: board %d has no ID", errBadInput, id)
+		return jiraclient.Board{}, fmt.Errorf("%w: board %d has no ID", errBadInput, id)
 	}
 	s.mu.Lock()
 	s.boardID = b.ID
@@ -226,7 +226,7 @@ func (s *Service) SetBoard(id int) {
 }
 
 // Sprints returns the active and future sprints of the board.
-func (s *Service) Sprints(ctx context.Context) ([]jira.Sprint, error) {
+func (s *Service) Sprints(ctx context.Context) ([]jiraclient.Sprint, error) {
 	assert.That(s != nil && ctx != nil, "service and context must not be nil")
 	board, err := s.Board(ctx)
 	if err != nil {
@@ -238,11 +238,11 @@ func (s *Service) Sprints(ctx context.Context) ([]jira.Sprint, error) {
 }
 
 // ActiveSprint returns the first active sprint of the board.
-func (s *Service) ActiveSprint(ctx context.Context) (jira.Sprint, error) {
+func (s *Service) ActiveSprint(ctx context.Context) (jiraclient.Sprint, error) {
 	assert.That(s != nil && ctx != nil, "service and context must not be nil")
 	sprints, err := s.Sprints(ctx)
 	if err != nil {
-		return jira.Sprint{}, err
+		return jiraclient.Sprint{}, err
 	}
 	for _, sp := range sprints {
 		if strings.EqualFold(sp.State, "active") {
@@ -250,5 +250,5 @@ func (s *Service) ActiveSprint(ctx context.Context) (jira.Sprint, error) {
 		}
 	}
 	assert.That(len(sprints) < 1<<16, "sprint list must stay bounded")
-	return jira.Sprint{}, errNoSprint
+	return jiraclient.Sprint{}, errNoSprint
 }

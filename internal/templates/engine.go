@@ -19,7 +19,7 @@ import (
 	cueyaml "cuelang.org/go/encoding/yaml"
 
 	"github.com/infrashift/gojira/internal/assert"
-	"github.com/infrashift/gojira/internal/markup"
+	"github.com/infrashift/gojira/jiraclient/markup"
 )
 
 // Limits for user-defined template files.

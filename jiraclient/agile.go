@@ -1,4 +1,4 @@
-package jira
+package jiraclient
 
 import (
 	"context"
@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/infrashift/gojira/internal/assert"
+	"github.com/infrashift/gojira/jiraclient/internal/assert"
 )
 
 // ListBoards lists Scrum and Kanban boards, optionally filtered by project key.

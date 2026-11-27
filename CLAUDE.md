@@ -20,7 +20,7 @@
 
 1. Run `make verify` or `zmake verify` before commit. Run `make tools-install` once to put the pinned toolchain in `.tools/`.
 2. Follow the rules in `.okfw/development-case/`.
-3. Keep all Go packages under `internal/` except `cmd/gojira`.
+3. Keep all Go packages under `internal/` except `cmd/gojira` and the `jiraclient/` module (ADR-0015). `jiraclient` imports only the standard library and its own packages.
 4. Keep all documentation and Go comments compliant with ASD-STE100 (`lexiscope`).
 5. Keep all Go source code compliant with NASA Power of 10 (`semscope`).
 6. Record each notable change under `## [Unreleased]` in `CHANGELOG.md` (Keep a Changelog 1.1.0; `make changelog`).

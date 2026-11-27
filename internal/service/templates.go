@@ -12,8 +12,8 @@ import (
 
 	"github.com/infrashift/gojira/internal/assert"
 	"github.com/infrashift/gojira/internal/contentcheck"
-	"github.com/infrashift/gojira/internal/jira"
 	"github.com/infrashift/gojira/internal/templates"
+	"github.com/infrashift/gojira/jiraclient"
 )
 
 const (
@@ -227,7 +227,7 @@ func (s *Service) ApplyTemplate(ctx context.Context, req TemplateRequest) (Templ
 		res.WriteResult = wr
 		return res, err
 	}
-	in := jira.CreateIssueInput{
+	in := jiraclient.CreateIssueInput{
 		ProjectKey: r.Project, IssueType: r.IssueType, Summary: r.Summary, DescriptionMarkdown: r.Markdown,
 		Priority: r.Priority, ParentKey: firstNonBlank(r.ParentKey, r.EpicKey), Labels: r.Labels, StoryPoints: r.StoryPoints,
 	}

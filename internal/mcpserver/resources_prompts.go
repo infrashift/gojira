@@ -13,8 +13,8 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"github.com/infrashift/gojira/internal/assert"
-	"github.com/infrashift/gojira/internal/jira"
 	"github.com/infrashift/gojira/internal/service"
+	"github.com/infrashift/gojira/jiraclient"
 )
 
 func registerResources(srv *mcp.Server, h *handlers) {
@@ -61,7 +61,7 @@ func uriPart(uri, prefix string) (string, error) {
 // notFound maps a Jira 404 to the MCP resource-not-found error.
 func notFound(err error, uri string) error {
 	assert.That(err != nil, "error must not be nil")
-	var apiErr *jira.APIError
+	var apiErr *jiraclient.APIError
 	if errors.As(err, &apiErr) && apiErr.StatusCode == http.StatusNotFound {
 		return mcp.ResourceNotFoundError(uri)
 	}

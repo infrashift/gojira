@@ -6,8 +6,8 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/infrashift/gojira/internal/jira"
 	"github.com/infrashift/gojira/internal/service"
+	"github.com/infrashift/gojira/jiraclient"
 )
 
 var save = tea.KeyPressMsg{Code: 's', Mod: tea.ModCtrl}
@@ -123,7 +123,7 @@ func TestWorklogAndBlankIssue(t *testing.T) {
 func TestUpdateFromFormClears(t *testing.T) {
 	orig := service.IssueView{Issue: issue("ENG-2", "Story", "To Do", "new"), Description: "old"}
 	orig.Issue.Fields.Labels = []string{"a"}
-	orig.Issue.Fields.Assignee = &jira.User{AccountID: "u9"}
+	orig.Issue.Fields.Assignee = &jiraclient.User{AccountID: "u9"}
 	values := map[string]any{"summary": orig.Issue.Fields.Summary, "description": "old", "priority": "High",
 		"assignee": "", "labels": "", "due": ""}
 	in, sprint := updateFromForm(flowState{kind: flowEdit, values: values, original: orig})

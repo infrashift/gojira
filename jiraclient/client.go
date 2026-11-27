@@ -1,5 +1,5 @@
 // Package jira calls Jira REST APIs v3, v2, and Agile v1.0 with bounded retries.
-package jira
+package jiraclient
 
 import (
 	"bytes"
@@ -20,8 +20,8 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/infrashift/gojira/internal/assert"
-	"github.com/infrashift/gojira/internal/markup"
+	"github.com/infrashift/gojira/jiraclient/internal/assert"
+	"github.com/infrashift/gojira/jiraclient/markup"
 )
 
 const (

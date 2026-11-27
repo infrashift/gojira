@@ -14,7 +14,7 @@ description: "Make internal/jira a public module, jiraclient, with the operation
 
 # ISSUE-006: A shared Jira client module for other Go services
 
-**State:** In progress. Phases 6A and 6B have their branches. Phase 6C comes next. The design is in [ADR-0015](/decisions/adr-0015-a-public-jiraclient-module-for-other-go-services--01a21d9cd9a7.md).
+**State:** In progress. Phases 6A, 6B and 6C have their branches. Phase 6D comes next. The design is in [ADR-0015](/decisions/adr-0015-a-public-jiraclient-module-for-other-go-services--01a21d9cd9a7.md).
 
 ## Problem
 
@@ -51,16 +51,16 @@ One pull request for each phase. All gates pass before the next phase.
   - `Config.Limiter`, an interface with `Wait(context.Context) error`. The client calls it before each request. `golang.org/x/time/rate.Limiter` obeys the interface, so the client does not import it.
   - `Config.UserAgent`.
   - Tests with `httptest` for Cloud and Server, and a live test for the watchers and the categories.
-- [ ] **6C: move the client to the module `jiraclient/`.**
+- [x] **6C: move the client to the module `jiraclient/`.**
   - Use `git mv` to move `internal/jira` to `jiraclient/` (package `jiraclient`) and `internal/markup` to `jiraclient/markup`. Copy `internal/assert` to `jiraclient/internal/assert`.
-  - Write `jiraclient/go.mod` with `go 1.26.0` and no requirements. Add `go.work` at the root.
+  - Write `jiraclient/go.mod` with `go 1.26.0` and no requirements. Add `go.work` at the root, and a `replace` directive until the first tag.
   - Change the imports in `internal/cli`, `internal/mcpserver`, `internal/service` and `internal/tui`.
   - Run each gate on both modules, in the `Makefile`, the `ZMakefile` and CI. Keep `make parity` green.
   - Change rule 3 in `CLAUDE.md`, the [system architecture](/architecture/system-architecture--01a211a81f5a.md) and the [standards](/development-case/standards-and-compliance--01a211a81fac.md).
 - [ ] **6D: documents and the first release.**
   - A package comment and `Example` tests: create, update the labels, transition to a category and handle a refused field.
   - A guide "Use jiraclient from another Go service".
-  - `CHANGELOG.md`. Tag `jiraclient/v0.1.0`. Then the gojira module requires that tag. The maintainer pushes the tag.
+  - `CHANGELOG.md`. Tag `jiraclient/v0.1.0`. The maintainer pushes the tag. Then the gojira module requires that tag, and the `replace` directive goes away.
 
 ## Acceptance criteria
 

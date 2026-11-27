@@ -14,8 +14,8 @@ import (
 
 	"github.com/infrashift/gojira/internal/config"
 	"github.com/infrashift/gojira/internal/contentcheck"
-	"github.com/infrashift/gojira/internal/jira"
 	"github.com/infrashift/gojira/internal/sarif"
+	"github.com/infrashift/gojira/jiraclient"
 )
 
 type fakeJira struct {
@@ -95,7 +95,7 @@ func newService(t *testing.T, chk Checker, mutate func(*config.Resolved)) (*Serv
 	fj := &fakeJira{}
 	srv := httptest.NewServer(http.HandlerFunc(fj.handler))
 	t.Cleanup(srv.Close)
-	c, err := jira.New(jira.Config{BaseURL: srv.URL, Email: "a@b.test", APIToken: "synthetic", RetryDelay: time.Millisecond})
+	c, err := jiraclient.New(jiraclient.Config{BaseURL: srv.URL, Email: "a@b.test", APIToken: "synthetic", RetryDelay: time.Millisecond})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -113,7 +113,7 @@ func newService(t *testing.T, chk Checker, mutate func(*config.Resolved)) (*Serv
 func TestBlockedWritesNeverReachJira(t *testing.T) {
 	s, fj := newService(t, fakeChecker{block: true}, nil)
 	ctx := context.Background()
-	_, err := s.CreateIssue(ctx, jira.CreateIssueInput{Summary: "x", DescriptionMarkdown: "has SECRET"}, Extras{}, false)
+	_, err := s.CreateIssue(ctx, jiraclient.CreateIssueInput{Summary: "x", DescriptionMarkdown: "has SECRET"}, Extras{}, false)
 	if !contentcheck.IsBlocked(err) {
 		t.Fatalf("create err = %v, want blocked", err)
 	}
@@ -121,14 +121,14 @@ func TestBlockedWritesNeverReachJira(t *testing.T) {
 	if !contentcheck.IsBlocked(err) {
 		t.Fatalf("comment err = %v, want blocked", err)
 	}
-	_, err = s.EditIssue(ctx, "P-1", jira.UpdateIssueInput{DescriptionMarkdown: jira.Ptr("SECRET")}, "")
+	_, err = s.EditIssue(ctx, "P-1", jiraclient.UpdateIssueInput{DescriptionMarkdown: jiraclient.Ptr("SECRET")}, "")
 	if !contentcheck.IsBlocked(err) {
 		t.Fatalf("edit err = %v, want blocked", err)
 	}
 	if fj.seen("POST /rest/api/3/issue") || fj.seen("PUT ") {
 		t.Fatalf("blocked writes reached Jira: %v", fj.calls)
 	}
-	res, err := s.CreateIssue(ctx, jira.CreateIssueInput{Summary: "ok"}, Extras{Assignee: "me", Sprint: "active"}, false)
+	res, err := s.CreateIssue(ctx, jiraclient.CreateIssueInput{Summary: "ok"}, Extras{Assignee: "me", Sprint: "active"}, false)
 	if err != nil || res.Issue.Key != "P-9" {
 		t.Fatalf("clean create = %+v, %v", res, err)
 	}
@@ -148,7 +148,7 @@ func TestDryRunChecksWithoutWriting(t *testing.T) {
 func TestViewsProgressAndIssueView(t *testing.T) {
 	s, fj := newService(t, nil, nil)
 	ctx := context.Background()
-	if _, err := s.SearchView(ctx, ViewSprint, jira.IssueFilter{Assignee: "me", Statuses: []string{"In Review"}}, "", 50); err != nil {
+	if _, err := s.SearchView(ctx, ViewSprint, jiraclient.IssueFilter{Assignee: "me", Statuses: []string{"In Review"}}, "", 50); err != nil {
 		t.Fatal(err)
 	}
 	want := `project = "P" AND assignee = currentUser() AND status in ("In Review")`

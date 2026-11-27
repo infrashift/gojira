@@ -29,11 +29,11 @@ Jira REST APIs do not accept raw CommonMark strings directly. Jira Cloud REST AP
 7. Convert Markdown to ADF v1 JSON for REST API v3.
 8. Convert Markdown to Wiki Markup for REST API v2.
 
-`internal/jira` selects step 7 or step 8 from the API version of the profile.
+`jiraclient` selects step 7 or step 8 from the API version of the profile.
 
 ## Reverse conversion
 
-When `internal/jira` reads an issue or comment, `internal/markup` converts ADF v1 JSON or Wiki Markup into clean Markdown. The CLI, TUI, and MCP server show consistent Markdown without raw JSON trees.
+When `jiraclient` reads an issue or comment, `jiraclient/markup` converts ADF v1 JSON or Wiki Markup into clean Markdown. The CLI, TUI, and MCP server show consistent Markdown without raw JSON trees.
 
 ## Safety bounds
 
