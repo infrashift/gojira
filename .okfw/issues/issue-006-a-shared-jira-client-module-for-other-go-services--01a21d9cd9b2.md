@@ -14,7 +14,7 @@ description: "Make internal/jira a public module, jiraclient, with the operation
 
 # ISSUE-006: A shared Jira client module for other Go services
 
-**State:** In progress. Phase 6A has its pull request. Phase 6B comes next. The design is in [ADR-0015](/decisions/adr-0015-a-public-jiraclient-module-for-other-go-services--01a21d9cd9a7.md).
+**State:** In progress. Phases 6A and 6B have their branches. Phase 6C comes next. The design is in [ADR-0015](/decisions/adr-0015-a-public-jiraclient-module-for-other-go-services--01a21d9cd9a7.md).
 
 ## Problem
 
@@ -45,12 +45,12 @@ One pull request for each phase. All gates pass before the next phase.
   - Move `FromResolved` out of `internal/jira`. It is now `jiraFromResolved` in `internal/cli`.
   - Delete `CreateIssueFromTemplate`. No code called it.
   - Add a test that reads `go list -deps ./internal/jira`. The test fails for a package that is not in the standard library, `internal/assert` or `internal/markup`.
-- [ ] **6B: fill the gaps.**
+- [x] **6B: fill the gaps.**
   - `RemoveWatcher(ctx, key, user)`. It uses the query parameter `accountId` on Cloud and `username` on Server.
   - `TransitionToCategory(ctx, key, categories ...string)`. It uses the first transition whose target status has one of the categories, in the order of the categories. It returns `ErrNoTransition` when the workflow has no such transition.
   - `Config.Limiter`, an interface with `Wait(context.Context) error`. The client calls it before each request. `golang.org/x/time/rate.Limiter` obeys the interface, so the client does not import it.
   - `Config.UserAgent`.
-  - Tests with `httptest` for Cloud and Server.
+  - Tests with `httptest` for Cloud and Server, and a live test for the watchers and the categories.
 - [ ] **6C: move the client to the module `jiraclient/`.**
   - Use `git mv` to move `internal/jira` to `jiraclient/` (package `jiraclient`) and `internal/markup` to `jiraclient/markup`. Copy `internal/assert` to `jiraclient/internal/assert`.
   - Write `jiraclient/go.mod` with `go 1.26.0` and no requirements. Add `go.work` at the root.

@@ -3,6 +3,7 @@ package jira
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/base64"
 	"encoding/json"
@@ -110,7 +111,21 @@ type Config struct {
 	Fields     FieldMap
 	HTTPClient *http.Client
 	RetryDelay time.Duration
+	// Limiter, when set, controls the request rate. The client calls Wait
+	// before each request, a retry included. A *rate.Limiter of
+	// golang.org/x/time/rate obeys this interface.
+	Limiter Limiter
+	// UserAgent is the User-Agent header. Nothing selects DefaultUserAgent.
+	UserAgent string
 }
+
+// Limiter controls the request rate of a Client.
+type Limiter interface {
+	Wait(ctx context.Context) error
+}
+
+// DefaultUserAgent is the User-Agent header when Config.UserAgent is empty.
+const DefaultUserAgent = "gojira"
 
 // Client executes authenticated HTTP requests against Jira REST endpoints.
 type Client struct {
@@ -121,6 +136,8 @@ type Client struct {
 	fields     FieldMap
 	httpClient *http.Client
 	retryDelay time.Duration
+	limiter    Limiter
+	userAgent  string
 }
 
 // New builds a Jira Client from cfg.
@@ -164,6 +181,8 @@ func New(cfg Config) (*Client, error) {
 		fields:     cfg.Fields.withDefaults(),
 		httpClient: hc,
 		retryDelay: delay,
+		limiter:    cfg.Limiter,
+		userAgent:  cmp.Or(strings.TrimSpace(cfg.UserAgent), DefaultUserAgent),
 	}
 	assert.That(c.baseURL != "" && c.httpClient != nil, "client fields must be set")
 	return c, nil
@@ -432,6 +451,11 @@ func (c *Client) buildURL(rawPath string, query url.Values) (string, error) {
 
 func (c *Client) sendOnce(ctx context.Context, method, targetURL, contentType string, payload []byte, noCheck bool) (int, []byte, string, error) {
 	assert.That(c != nil && ctx != nil, "client and context must not be nil")
+	if c.limiter != nil {
+		if err := c.limiter.Wait(ctx); err != nil {
+			return 0, nil, "", fmt.Errorf("jira: rate limiter: %w", err)
+		}
+	}
 	var reader io.Reader
 	if len(payload) > 0 {
 		reader = bytes.NewReader(payload)
@@ -442,6 +466,7 @@ func (c *Client) sendOnce(ctx context.Context, method, targetURL, contentType st
 	}
 	req.Header.Set("Authorization", c.authHeader)
 	req.Header.Set("Accept", "application/json")
+	req.Header.Set("User-Agent", c.userAgent)
 	if len(payload) > 0 && contentType != "" {
 		req.Header.Set("Content-Type", contentType)
 	}

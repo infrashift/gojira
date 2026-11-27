@@ -128,3 +128,43 @@ func TestLiveWriteRoundTrip(t *testing.T) {
 		t.Fatalf("transition: %v", err)
 	}
 }
+
+// TestLiveWatchersAndCategories adds and removes a watcher, and moves an
+// issue to the category done and back.
+func TestLiveWatchersAndCategories(t *testing.T) {
+	c, project := liveClient(t)
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	defer cancel()
+	me, err := c.GetMyself(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	task, err := c.CreateIssue(ctx, CreateIssueInput{ProjectKey: project, IssueType: "Task", Summary: "gojira live watchers", Labels: []string{"gojira-uat"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = c.DeleteIssue(context.Background(), task.Key, true) })
+	if err := c.AddWatcher(ctx, task.Key, me.AccountID); err != nil {
+		t.Fatalf("add watcher: %v", err)
+	}
+	if err := c.RemoveWatcher(ctx, task.Key, me.AccountID); err != nil {
+		t.Fatalf("remove watcher: %v", err)
+	}
+	var w struct {
+		IsWatching bool `json:"isWatching"`
+	}
+	if err := c.Do(ctx, "GET", c.PlatformPath("issue/"+task.Key+"/watchers"), nil, nil, &w); err != nil || w.IsWatching {
+		t.Fatalf("after remove: watching=%v err=%v", w.IsWatching, err)
+	}
+	for _, cats := range [][]string{{CategoryDone}, {CategoryToDo, CategoryInProgress}} {
+		tr, err := c.TransitionToCategory(ctx, task.Key, cats...)
+		if err != nil {
+			t.Fatalf("transition to %v: %v", cats, err)
+		}
+		got, err := c.GetIssue(ctx, task.Key)
+		if err != nil || got.Fields.Status.StatusCategory.Key != tr.To.StatusCategory.Key {
+			t.Fatalf("after %s: category %q, err %v", tr.Name, got.Fields.Status.StatusCategory.Key, err)
+		}
+		t.Logf("%v: %s to %s", cats, tr.Name, got.Fields.Status.Name)
+	}
+}
