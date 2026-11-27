@@ -14,7 +14,7 @@ description: "Make internal/jira a public module, jiraclient, with the operation
 
 # ISSUE-006: A shared Jira client module for other Go services
 
-**State:** In progress (6A). The design is in [ADR-0015](/decisions/adr-0015-a-public-jiraclient-module-for-other-go-services--01a21d9cd9a7.md).
+**State:** In progress. Phase 6A has its pull request. Phase 6B comes next. The design is in [ADR-0015](/decisions/adr-0015-a-public-jiraclient-module-for-other-go-services--01a21d9cd9a7.md).
 
 ## Problem
 
@@ -40,10 +40,10 @@ package-watcher needs a Jira client. It has its own client today. gojira has a b
 
 One pull request for each phase. All gates pass before the next phase.
 
-- [ ] **6A: cut the dependencies of `internal/jira`.**
+- [x] **6A: cut the dependencies of `internal/jira`.**
   - Move the API version and the authentication mode constants into `internal/jira`. `internal/config` uses them from there.
-  - Move `FromResolved` out of `internal/jira`, into `internal/config` or `internal/cli`.
-  - Move `CreateIssueFromTemplate` into `internal/service`. It changes a `templates.Rendered` into a `CreateIssueInput`.
+  - Move `FromResolved` out of `internal/jira`. It is now `jiraFromResolved` in `internal/cli`.
+  - Delete `CreateIssueFromTemplate`. No code called it.
   - Add a test that reads `go list -deps ./internal/jira`. The test fails for a package that is not in the standard library, `internal/assert` or `internal/markup`.
 - [ ] **6B: fill the gaps.**
   - `RemoveWatcher(ctx, key, user)`. It uses the query parameter `accountId` on Cloud and `username` on Server.

@@ -7,8 +7,6 @@ import (
 	"os"
 	"testing"
 	"time"
-
-	"github.com/infrashift/gojira/internal/config"
 )
 
 // Live tests run against a real Jira site. Run them with:
@@ -23,7 +21,7 @@ func liveClient(t *testing.T) (*Client, string) {
 	}
 	c, err := New(Config{
 		BaseURL: os.Getenv("JIRA_BASE_URL"), Email: os.Getenv("JIRA_EMAIL"),
-		APIToken: os.Getenv("JIRA_API_TOKEN"), AuthMode: config.AuthBasic, APIVersion: config.APIVersion3,
+		APIToken: os.Getenv("JIRA_API_TOKEN"), AuthMode: AuthBasic, APIVersion: APIVersion3,
 	})
 	if err != nil {
 		t.Fatal(err)

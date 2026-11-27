@@ -210,7 +210,7 @@ func (a *App) jiraClient() (*jira.Client, config.Resolved, config.Paths, error) 
 	if err != nil {
 		return nil, config.Resolved{}, config.Paths{}, err
 	}
-	cli, err := jira.FromResolved(res)
+	cli, err := jiraFromResolved(res)
 	if err != nil {
 		return nil, config.Resolved{}, config.Paths{}, err
 	}
@@ -306,4 +306,22 @@ func (a *App) writeLine(text string) error {
 	_, err := fmt.Fprintln(a.Stdout, text)
 	assert.That(a.Stdout != nil, "stdout must remain valid")
 	return err
+}
+
+// jiraFromResolved builds a Jira Client from resolved XDG and environment
+// config.
+func jiraFromResolved(r config.Resolved) (*jira.Client, error) {
+	assert.That(config.APIVersion3 == jira.APIVersion3, "config must use the client API versions")
+	c, err := jira.New(jira.Config{
+		BaseURL:    r.BaseURL,
+		Email:      r.Email,
+		APIToken:   r.APIToken,
+		PAT:        r.PAT,
+		AuthMode:   r.AuthMode,
+		APIVersion: r.APIVersion,
+		Deployment: r.Deployment,
+		Fields:     jira.FieldMap{StoryPoints: r.StoryPointsField, Sprint: r.SprintField},
+	})
+	assert.That(err != nil || c != nil, "non-error New must return client")
+	return c, err
 }

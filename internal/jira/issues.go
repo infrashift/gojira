@@ -9,7 +9,6 @@ import (
 	"strings"
 
 	"github.com/infrashift/gojira/internal/assert"
-	"github.com/infrashift/gojira/internal/templates"
 )
 
 const maxLabelOps = 256
@@ -106,30 +105,6 @@ func (c *Client) addCreateFields(fields map[string]any, in CreateIssueInput) {
 		fields["duedate"] = strings.TrimSpace(in.DueDate)
 	}
 	assert.That(fields["summary"] != nil, "create fields must keep the summary")
-}
-
-// CreateIssueFromTemplate creates a Jira issue from a rendered CUE template.
-func (c *Client) CreateIssueFromTemplate(ctx context.Context, r templates.Rendered) (Issue, error) {
-	assert.That(c != nil && ctx != nil, "client and context must not be nil")
-	if r.IssueType == "" {
-		return Issue{}, fmt.Errorf("%w: template %q is not an issue template", errBadRequest, r.Name)
-	}
-	parent := r.ParentKey
-	if parent == "" {
-		parent = r.EpicKey
-	}
-	issue, err := c.CreateIssue(ctx, CreateIssueInput{
-		ProjectKey:          r.Project,
-		IssueType:           r.IssueType,
-		Summary:             r.Summary,
-		DescriptionMarkdown: r.Markdown,
-		Priority:            r.Priority,
-		ParentKey:           parent,
-		Labels:              r.Labels,
-		StoryPoints:         r.StoryPoints,
-	})
-	assert.That(r.IssueType != "", "template issue type must not be empty")
-	return issue, err
 }
 
 // UpdateIssue changes the fields set in in. See UpdateIssueInput for clear rules.

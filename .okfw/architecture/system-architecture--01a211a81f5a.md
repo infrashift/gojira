@@ -28,7 +28,7 @@ status: "stable"
 
 ## Shared core packages
 
-- `internal/jira`: Calls Jira Cloud REST API v3, Agile REST API v1.0, and Jira Server REST API v2 with bounded retries.
+- `internal/jira`: Calls Jira Cloud REST API v3, Agile REST API v1.0, and Jira Server REST API v2 with bounded retries. It imports only the standard library, `internal/assert`, and `internal/markup` ([ADR-0015](/decisions/adr-0015-a-public-jiraclient-module-for-other-go-services--01a21d9cd9a7.md)).
 - `internal/templates`: Checks Epic, User Story, Task, and Comment inputs against CUE schemas. It also gives the field lists and the JSON Schema of each template. See [Markup and template pipeline](/architecture/markup-and-template-pipeline--01a211a81f60.md).
 - `internal/markup`: Converts Markdown to ADF v1 JSON or Atlassian Wiki Markup and converts both back to Markdown.
 - `internal/config`: Loads XDG TOML settings and environment overrides and writes `config.toml` atomically with mode `0600`.
