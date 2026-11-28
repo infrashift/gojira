@@ -27,7 +27,7 @@ Release a version of the Go module `jiraclient` ([ADR-0015](/decisions/adr-0015-
 2. Move the `[Unreleased]` items of `jiraclient/CHANGELOG.md` to a new version section with the date.
 3. Run `git tag -a jiraclient/vX.Y.Z -m "jiraclient vX.Y.Z"` on the merge commit.
 4. Run `git push origin jiraclient/vX.Y.Z`.
-5. Make sure that the tag resolves: `GOPRIVATE=github.com/infrashift/* go list -m github.com/infrashift/gojira/jiraclient@vX.Y.Z`.
+5. Make sure that the tag resolves: `go list -m github.com/infrashift/gojira/jiraclient@vX.Y.Z`.
 
 ## Procedure: the first release
 

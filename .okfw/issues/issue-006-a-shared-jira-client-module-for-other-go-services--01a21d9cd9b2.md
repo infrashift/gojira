@@ -14,7 +14,7 @@ description: "Make internal/jira a public module, jiraclient, with the operation
 
 # ISSUE-006: A shared Jira client module for other Go services
 
-**State:** In progress. Phases 6A to 6D have their branches. The maintainer merges them and pushes the tag `jiraclient/v0.1.0`. The design is in [ADR-0015](/decisions/adr-0015-a-public-jiraclient-module-for-other-go-services--01a21d9cd9a7.md).
+**State:** Done. Pull request 5 merged all phases, and the tag `jiraclient/v0.1.0` exists. The gojira module requires the tag. The design is in [ADR-0015](/decisions/adr-0015-a-public-jiraclient-module-for-other-go-services--01a21d9cd9a7.md).
 
 ## Problem
 
@@ -70,14 +70,14 @@ One pull request for each phase. All gates pass before the next phase.
 - [x] `go list -deps` of `jiraclient` shows only the standard library and the packages of the module.
 - [x] A module outside this repository can import `github.com/infrashift/gojira/jiraclient`. `make jiraclient-check` does it in CI.
 - [x] The CLI, the TUI and the MCP server work as before. The tests pass, and a CLI round trip passed on a Jira Cloud site.
-- [ ] `jiraclient/v0.1.0` exists.
+- [x] `jiraclient/v0.1.0` exists.
 
 ## Risks
 
 - **Two modules in one repository:** each gate, the tool versions and CI must cover both. Phase 6C changes the scripts.
 - **The API becomes a contract:** gojira can no longer change the client freely. Version 0 and the changelog lower this risk.
 - **The release order:** the tag of `jiraclient` comes before the change of the gojira `go.mod`.
-- **A private repository:** each caller needs `GOPRIVATE` and a GitHub token, also in a container build.
+- **A private repository:** a caller needed `GOPRIVATE` and a GitHub token. The repository is public since 2026-11-27, so a caller needs neither.
 
 ## Related
 
