@@ -23,19 +23,14 @@ description: "How a Go service connects to Jira with the jiraclient module, and 
 
 ## Steps
 
-1. Set `GOPRIVATE=github.com/infrashift/*`, because the repository is private. Give git a GitHub token that can read the repository.
-2. Run `go get github.com/infrashift/gojira/jiraclient@v0.1.0`.
-3. Make a `jiraclient.Config`. For Jira Cloud, set `BaseURL`, `Email` and `APIToken`. For Jira Server or Data Center, set `AuthMode: jiraclient.AuthPAT`, `PAT` and `APIVersion: jiraclient.APIVersion2`.
-4. Set `Limiter` to a `*rate.Limiter` of `golang.org/x/time/rate`.
-5. Set `UserAgent` to the name of the service.
-6. Send Markdown in `CreateIssueInput.DescriptionMarkdown` and `UpdateIssueInput.DescriptionMarkdown`. The client converts it to ADF or wiki markup.
-7. Use `AddLabels` and `RemoveLabels`, not `Labels`, so a label that a person adds stays.
-8. Use `TransitionToCategory` with `CategoryDone`, `CategoryToDo` or `CategoryInProgress`. Each workflow has its own status names, but the categories are the same.
-9. Read `*jiraclient.APIError`. `Errors` names each field that Jira refused, for example a priority that the site does not have.
-
-## Container builds
-
-A `go mod download` in a container needs the token too. Give it as a build secret, not as a build argument, so that no image layer keeps it.
+1. Run `go get github.com/infrashift/gojira/jiraclient@v0.1.0`. The repository is public, so Go needs no token.
+2. Make a `jiraclient.Config`. For Jira Cloud, set `BaseURL`, `Email` and `APIToken`. For Jira Server or Data Center, set `AuthMode: jiraclient.AuthPAT`, `PAT` and `APIVersion: jiraclient.APIVersion2`.
+3. Set `Limiter` to a `*rate.Limiter` of `golang.org/x/time/rate`.
+4. Set `UserAgent` to the name of the service.
+5. Send Markdown in `CreateIssueInput.DescriptionMarkdown` and `UpdateIssueInput.DescriptionMarkdown`. The client converts it to ADF or wiki markup.
+6. Use `AddLabels` and `RemoveLabels`, not `Labels`, so a label that a person adds stays.
+7. Use `TransitionToCategory` with `CategoryDone`, `CategoryToDo` or `CategoryInProgress`. Each workflow has its own status names, but the categories are the same.
+8. Read `*jiraclient.APIError`. `Errors` names each field that Jira refused, for example a priority that the site does not have.
 
 ## Related
 

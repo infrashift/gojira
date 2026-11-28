@@ -77,7 +77,7 @@ One pull request for each phase. All gates pass before the next phase.
 - **Two modules in one repository:** each gate, the tool versions and CI must cover both. Phase 6C changes the scripts.
 - **The API becomes a contract:** gojira can no longer change the client freely. Version 0 and the changelog lower this risk.
 - **The release order:** the tag of `jiraclient` comes before the change of the gojira `go.mod`.
-- **A private repository:** each caller needs `GOPRIVATE` and a GitHub token, also in a container build.
+- **A private repository:** a caller needed `GOPRIVATE` and a GitHub token. The repository is public since 2026-11-27, so a caller needs neither.
 
 ## Related
 

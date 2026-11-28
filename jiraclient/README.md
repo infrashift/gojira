@@ -15,10 +15,7 @@ The module imports only the Go standard library. It does no content checks: each
 
 ## Install
 
-The repository is private. Tell Go to fetch it directly, and give git a GitHub token:
-
 ```sh
-go env -w GOPRIVATE=github.com/infrashift/*
 go get github.com/infrashift/gojira/jiraclient@v0.1.0
 ```
 
