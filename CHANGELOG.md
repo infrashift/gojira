@@ -38,6 +38,7 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 - CI calls Make targets through `scripts/run.sh`, which runs zmake and falls back to GNU Make. The golden workflow is the `ci` target, so CI and a developer box run the same steps. One workflow replaces the separate docs workflow.
 - The CUE gate always runs `cue vet`, through `go tool cue` from `go.mod`.
 - The UAT script reads the site URL and the account from a local `.uat.env` file.
+- The gojira module requires the tag `jiraclient/v0.1.0`. The `replace` directive is gone, so `go install` with a version works. `go.work` still joins the two modules for local work.
 - The Jira client imports only the Go standard library, `internal/assert`, and `internal/markup`. A test checks the list. The client owns the authentication mode and API version constants, and the CLI builds the client from the config ([ADR-0015](.okfw/decisions/adr-0015-a-public-jiraclient-module-for-other-go-services--01a21d9cd9a7.md)).
 
 ### Removed
