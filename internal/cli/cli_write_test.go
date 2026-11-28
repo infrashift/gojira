@@ -15,8 +15,8 @@ import (
 
 	"github.com/infrashift/gojira/internal/config"
 	"github.com/infrashift/gojira/internal/contentcheck"
-	"github.com/infrashift/gojira/internal/markup"
 	"github.com/infrashift/gojira/internal/sarif"
+	"github.com/infrashift/gojira/jiraclient/markup"
 )
 
 type fakeReq struct {

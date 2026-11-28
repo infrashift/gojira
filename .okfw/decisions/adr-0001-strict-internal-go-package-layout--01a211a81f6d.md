@@ -33,3 +33,4 @@ status: "stable"
 - The Go compiler rejects any external module import that targets `github.com/infrashift/gojira/internal/...`.
 - Internal packages can evolve freely without harm to external callers.
 - See [System architecture](/architecture/system-architecture--01a211a81f5a.md) and [Standards and rules](/development-case/standards-and-compliance--01a211a81fac.md).
+- [ADR-0015](/decisions/adr-0015-a-public-jiraclient-module-for-other-go-services--01a21d9cd9a7.md) makes one exception: the module `jiraclient/`.

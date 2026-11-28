@@ -7,14 +7,14 @@ import (
 
 	"github.com/infrashift/gojira/internal/assert"
 	"github.com/infrashift/gojira/internal/contentcheck"
-	"github.com/infrashift/gojira/internal/jira"
 	"github.com/infrashift/gojira/internal/service"
+	"github.com/infrashift/gojira/jiraclient"
 )
 
 type (
 	preparedMsg struct {
-		me     jira.User
-		sprint jira.Sprint
+		me     jiraclient.User
+		sprint jiraclient.Sprint
 		err    error
 	}
 	pageMsg struct {
@@ -57,7 +57,7 @@ func (m Model) cmdPrepare() tea.Cmd {
 		}
 		sp, spErr := be.ActiveSprint(ctx)
 		if spErr != nil {
-			sp = jira.Sprint{}
+			sp = jiraclient.Sprint{}
 		}
 		return preparedMsg{me: me, sprint: sp}
 	}

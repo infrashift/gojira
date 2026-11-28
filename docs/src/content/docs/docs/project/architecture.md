@@ -21,9 +21,9 @@ the Jira use cases, the templates and the content checks.
 | `internal/tui/form` | The form widgets of the TUI |
 | `internal/mcpserver` | The MCP stdio server: tools, resources and prompts |
 | `internal/service` | The Jira use cases for all front ends |
-| `internal/jira` | The REST client for Jira Cloud v3, Jira Server v2 and Agile v1.0, with bounded retries |
+| `jiraclient` | The REST client for Jira Cloud v3, Jira Server v2 and Agile v1.0, with bounded retries |
 | `internal/templates` | The CUE template engine: load, check, render, field lists and JSON Schema |
-| `internal/markup` | Markdown to ADF v1 and Wiki Markup, and back |
+| `jiraclient/markup` | Markdown to ADF v1 and Wiki Markup, and back |
 | `internal/contentcheck` | Runs whac and lexiscope as separate processes |
 | `internal/sarif` | A small SARIF 2.1.0 model. It merges the two reports. |
 | `internal/config` | Reads `config.toml` and the environment, and resolves the profile |
@@ -83,7 +83,7 @@ backend and no terminal.
 ```
 
 A read goes the other way. The Jira client gets ADF or Wiki Markup, and
-`internal/markup` converts it to Markdown. The sanitize package removes
+`jiraclient/markup` converts it to Markdown. The sanitize package removes
 escape sequences before the TUI shows the text.
 
 ## Templates and markup

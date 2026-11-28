@@ -8,8 +8,8 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/infrashift/gojira/internal/assert"
-	"github.com/infrashift/gojira/internal/jira"
 	"github.com/infrashift/gojira/internal/service"
+	"github.com/infrashift/gojira/jiraclient"
 )
 
 func newIssueCmd(app *App) *cobra.Command {
@@ -64,13 +64,13 @@ func newIssueGetCmd(app *App) *cobra.Command {
 	return cmd
 }
 
-func printIssue(app *App, issue jira.Issue) error {
+func printIssue(app *App, issue jiraclient.Issue) error {
 	assert.That(app != nil, "app must not be nil")
 	assert.That(len(app.Output) < 64, "output mode must stay short")
 	if app.Output == outJSON {
 		return app.writeJSON(issue)
 	}
-	return app.writeIssues([]jira.Issue{issue})
+	return app.writeIssues([]jiraclient.Issue{issue})
 }
 
 func newIssueDeleteCmd(app *App) *cobra.Command {

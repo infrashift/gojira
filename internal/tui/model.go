@@ -12,11 +12,11 @@ import (
 
 	"github.com/infrashift/gojira/internal/assert"
 	"github.com/infrashift/gojira/internal/config"
-	"github.com/infrashift/gojira/internal/jira"
 	"github.com/infrashift/gojira/internal/service"
 	"github.com/infrashift/gojira/internal/styles"
 	"github.com/infrashift/gojira/internal/theme"
 	"github.com/infrashift/gojira/internal/tui/form"
+	"github.com/infrashift/gojira/jiraclient"
 )
 
 // Bounds of the screen, the lists, and the detail stack.
@@ -75,14 +75,14 @@ func (wallClock) Now() time.Time {
 // listState holds one list tab.
 type listState struct {
 	table    table.Model
-	issues   []jira.Issue
+	issues   []jiraclient.Issue
 	shown    []int
 	next     string
 	last     bool
 	loading  bool
 	seq      int
 	at       time.Time
-	filter   jira.IssueFilter
+	filter   jiraclient.IssueFilter
 	quick    string
 	progress map[string]service.Progress
 }
@@ -112,10 +112,10 @@ type Model struct {
 	overlay int
 	busy    int
 
-	me        jira.User
-	board     jira.Board
-	sprint    jira.Sprint
-	trans     []jira.Transition
+	me        jiraclient.User
+	board     jiraclient.Board
+	sprint    jiraclient.Sprint
+	trans     []jiraclient.Transition
 	searchJQL string
 	lists     [tabCount]listState
 	stack     []detailState

@@ -1,4 +1,4 @@
-package jira
+package jiraclient
 
 import "testing"
 

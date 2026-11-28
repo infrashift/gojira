@@ -1,4 +1,4 @@
-package jira
+package jiraclient
 
 import (
 	"context"
@@ -6,7 +6,7 @@ import (
 	"math"
 	"strings"
 
-	"github.com/infrashift/gojira/internal/assert"
+	"github.com/infrashift/gojira/jiraclient/internal/assert"
 )
 
 // Default custom field IDs of a new Jira Cloud site. Field discovery or

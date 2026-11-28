@@ -15,10 +15,10 @@ import (
 	"github.com/infrashift/gojira/internal/assert"
 	"github.com/infrashift/gojira/internal/config"
 	"github.com/infrashift/gojira/internal/contentcheck"
-	"github.com/infrashift/gojira/internal/jira"
 	"github.com/infrashift/gojira/internal/service"
 	"github.com/infrashift/gojira/internal/templates"
 	"github.com/infrashift/gojira/internal/version"
+	"github.com/infrashift/gojira/jiraclient"
 )
 
 // Error is an immutable sentinel error for MCP server checks.
@@ -40,7 +40,7 @@ const (
 // and Templates with optional Resolved settings and Checker.
 type Options struct {
 	Service   *service.Service
-	Client    *jira.Client
+	Client    *jiraclient.Client
 	Templates *templates.Engine
 	Resolved  config.Resolved
 	Checker   service.Checker
@@ -51,7 +51,7 @@ type Options struct {
 // handlers holds the shared state of the tool, resource, and prompt handlers.
 type handlers struct {
 	svc    *service.Service
-	client *jira.Client
+	client *jiraclient.Client
 	eng    *templates.Engine
 }
 
@@ -129,7 +129,7 @@ func newTool(name, desc string, ann *mcp.ToolAnnotations) *mcp.Tool {
 // readAnn returns the annotations of a read-only tool.
 // OpenWorld is true when the tool calls Jira.
 func readAnn(openWorld bool) *mcp.ToolAnnotations {
-	out := &mcp.ToolAnnotations{ReadOnlyHint: true, OpenWorldHint: jira.Ptr(openWorld)}
+	out := &mcp.ToolAnnotations{ReadOnlyHint: true, OpenWorldHint: jiraclient.Ptr(openWorld)}
 	assert.That(out.ReadOnlyHint, "read tools must be read-only")
 	assert.That(out.OpenWorldHint != nil, "open world hint must be set")
 	return out
@@ -137,7 +137,7 @@ func readAnn(openWorld bool) *mcp.ToolAnnotations {
 
 // writeAnn returns the annotations of a tool that writes to Jira.
 func writeAnn(destructive, idempotent bool) *mcp.ToolAnnotations {
-	out := &mcp.ToolAnnotations{DestructiveHint: jira.Ptr(destructive), IdempotentHint: idempotent, OpenWorldHint: jira.Ptr(true)}
+	out := &mcp.ToolAnnotations{DestructiveHint: jiraclient.Ptr(destructive), IdempotentHint: idempotent, OpenWorldHint: jiraclient.Ptr(true)}
 	assert.That(!out.ReadOnlyHint, "write tools must not be read-only")
 	assert.That(out.DestructiveHint != nil, "destructive hint must be set")
 	return out

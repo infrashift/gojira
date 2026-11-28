@@ -1,8 +1,8 @@
-// Package jira calls Jira REST APIs v3, v2, and Agile v1.0 with bounded retries.
-package jira
+package jiraclient
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/base64"
 	"encoding/json"
@@ -19,9 +19,8 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/infrashift/gojira/internal/assert"
-	"github.com/infrashift/gojira/internal/config"
-	"github.com/infrashift/gojira/internal/markup"
+	"github.com/infrashift/gojira/jiraclient/internal/assert"
+	"github.com/infrashift/gojira/jiraclient/markup"
 )
 
 const (
@@ -36,6 +35,14 @@ const (
 const (
 	DeploymentCloud  = "cloud"
 	DeploymentServer = "server"
+)
+
+// Authentication modes and REST API versions of Config.
+const (
+	AuthBasic   = "basic"
+	AuthPAT     = "pat"
+	APIVersion3 = "3"
+	APIVersion2 = "2"
 )
 
 // Error is an immutable sentinel error for Jira client checks.
@@ -103,7 +110,21 @@ type Config struct {
 	Fields     FieldMap
 	HTTPClient *http.Client
 	RetryDelay time.Duration
+	// Limiter, when set, controls the request rate. The client calls Wait
+	// before each request, a retry included. A *rate.Limiter of
+	// golang.org/x/time/rate obeys this interface.
+	Limiter Limiter
+	// UserAgent is the User-Agent header. Nothing selects DefaultUserAgent.
+	UserAgent string
 }
+
+// Limiter controls the request rate of a Client.
+type Limiter interface {
+	Wait(ctx context.Context) error
+}
+
+// DefaultUserAgent is the User-Agent header when Config.UserAgent is empty.
+const DefaultUserAgent = "gojira"
 
 // Client executes authenticated HTTP requests against Jira REST endpoints.
 type Client struct {
@@ -114,6 +135,8 @@ type Client struct {
 	fields     FieldMap
 	httpClient *http.Client
 	retryDelay time.Duration
+	limiter    Limiter
+	userAgent  string
 }
 
 // New builds a Jira Client from cfg.
@@ -132,9 +155,9 @@ func New(cfg Config) (*Client, error) {
 	}
 	ver := strings.TrimSpace(cfg.APIVersion)
 	if ver == "" {
-		ver = config.APIVersion3
+		ver = APIVersion3
 	}
-	if ver != config.APIVersion3 && ver != config.APIVersion2 {
+	if ver != APIVersion3 && ver != APIVersion2 {
 		return nil, fmt.Errorf("%w: api_version %q must be 2 or 3", errBadConfig, ver)
 	}
 	hc := cfg.HTTPClient
@@ -157,31 +180,16 @@ func New(cfg Config) (*Client, error) {
 		fields:     cfg.Fields.withDefaults(),
 		httpClient: hc,
 		retryDelay: delay,
+		limiter:    cfg.Limiter,
+		userAgent:  cmp.Or(strings.TrimSpace(cfg.UserAgent), DefaultUserAgent),
 	}
 	assert.That(c.baseURL != "" && c.httpClient != nil, "client fields must be set")
 	return c, nil
 }
 
-// FromResolved builds a Jira Client from resolved XDG and environment config.
-func FromResolved(r config.Resolved) (*Client, error) {
-	assert.That(config.APIVersion3 == "3", "default API version must equal 3")
-	c, err := New(Config{
-		BaseURL:    r.BaseURL,
-		Email:      r.Email,
-		APIToken:   r.APIToken,
-		PAT:        r.PAT,
-		AuthMode:   r.AuthMode,
-		APIVersion: r.APIVersion,
-		Deployment: r.Deployment,
-		Fields:     FieldMap{StoryPoints: r.StoryPointsField, Sprint: r.SprintField},
-	})
-	assert.That(err != nil || c != nil, "non-error New must return client")
-	return c, err
-}
-
 func resolveDeployment(name, base, ver string) (bool, error) {
 	assert.That(base != "", "base URL must not be empty")
-	assert.That(ver == config.APIVersion3 || ver == config.APIVersion2, "API version must be valid")
+	assert.That(ver == APIVersion3 || ver == APIVersion2, "API version must be valid")
 	switch strings.ToLower(strings.TrimSpace(name)) {
 	case DeploymentCloud:
 		return true, nil
@@ -194,7 +202,7 @@ func resolveDeployment(name, base, ver string) (bool, error) {
 		}
 		host := strings.ToLower(u.Hostname())
 		atlassian := strings.HasSuffix(host, ".atlassian.net") || strings.HasSuffix(host, ".jira.com")
-		return ver == config.APIVersion3 || atlassian, nil
+		return ver == APIVersion3 || atlassian, nil
 	default:
 		return false, fmt.Errorf("%w: deployment %q must be cloud or server", errBadConfig, name)
 	}
@@ -241,18 +249,18 @@ func (c *Client) BrowseURL(key string) string {
 }
 
 func buildAuthHeader(cfg Config) (string, error) {
-	assert.That(config.AuthBasic == "basic" && config.AuthPAT == "pat", "auth constants must stay valid")
+	assert.That(AuthBasic == "basic" && AuthPAT == "pat", "auth constants must stay valid")
 	mode := strings.ToLower(strings.TrimSpace(cfg.AuthMode))
 	if mode == "" {
-		mode = config.AuthBasic
+		mode = AuthBasic
 	}
-	if mode == config.AuthPAT {
+	if mode == AuthPAT {
 		if strings.TrimSpace(cfg.PAT) == "" {
 			return "", fmt.Errorf("%w: PAT is empty for pat auth mode", errBadConfig)
 		}
 		return "Bearer " + strings.TrimSpace(cfg.PAT), nil
 	}
-	if mode != config.AuthBasic {
+	if mode != AuthBasic {
 		return "", fmt.Errorf("%w: unknown auth mode %q", errBadConfig, mode)
 	}
 	if strings.TrimSpace(cfg.Email) == "" || strings.TrimSpace(cfg.APIToken) == "" {
@@ -291,7 +299,7 @@ func (c *Client) AgilePath(subpath string) string {
 // RichText encodes Markdown as ADF v1 for REST v3 or Wiki Markup for REST v2.
 func (c *Client) RichText(md string) any {
 	assert.That(c != nil, "client must not be nil")
-	if c.apiVersion == config.APIVersion2 {
+	if c.apiVersion == APIVersion2 {
 		out := markup.MarkdownToWiki(md)
 		assert.That(c.apiVersion == "2", "v2 must produce wiki markup")
 		return out
@@ -442,6 +450,11 @@ func (c *Client) buildURL(rawPath string, query url.Values) (string, error) {
 
 func (c *Client) sendOnce(ctx context.Context, method, targetURL, contentType string, payload []byte, noCheck bool) (int, []byte, string, error) {
 	assert.That(c != nil && ctx != nil, "client and context must not be nil")
+	if c.limiter != nil {
+		if err := c.limiter.Wait(ctx); err != nil {
+			return 0, nil, "", fmt.Errorf("jira: rate limiter: %w", err)
+		}
+	}
 	var reader io.Reader
 	if len(payload) > 0 {
 		reader = bytes.NewReader(payload)
@@ -452,6 +465,7 @@ func (c *Client) sendOnce(ctx context.Context, method, targetURL, contentType st
 	}
 	req.Header.Set("Authorization", c.authHeader)
 	req.Header.Set("Accept", "application/json")
+	req.Header.Set("User-Agent", c.userAgent)
 	if len(payload) > 0 && contentType != "" {
 		req.Header.Set("Content-Type", contentType)
 	}

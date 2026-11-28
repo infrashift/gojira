@@ -8,16 +8,16 @@ import (
 
 	"github.com/infrashift/gojira/internal/assert"
 	"github.com/infrashift/gojira/internal/contentcheck"
-	"github.com/infrashift/gojira/internal/jira"
 	"github.com/infrashift/gojira/internal/service"
 	"github.com/infrashift/gojira/internal/tui/form"
+	"github.com/infrashift/gojira/jiraclient"
 )
 
 // formDataMsg carries the choices that the Jira fields of a form need.
 type formDataMsg struct {
-	users   []jira.User
-	sprints []jira.Sprint
-	epics   []jira.Issue
+	users   []jiraclient.User
+	sprints []jiraclient.Sprint
+	epics   []jiraclient.Issue
 	view    service.IssueView
 	err     error
 }
@@ -53,7 +53,7 @@ func (m *Model) loadFormData() tea.Cmd {
 
 // userOptions lists the assignable users. "Me" holds the real ID of the
 // caller, because an edit sends account IDs to Jira as they are.
-func userOptions(users []jira.User, me jira.User) []form.Option {
+func userOptions(users []jiraclient.User, me jiraclient.User) []form.Option {
 	assert.That(len(users) <= form.MaxOptions, "user list must stay bounded")
 	out := []form.Option{{Value: "", Label: "Unassigned"}, {Value: firstID(me), Label: "Me (" + userName(&me) + ")"}}
 	for _, u := range users {
@@ -65,9 +65,9 @@ func userOptions(users []jira.User, me jira.User) []form.Option {
 	return out
 }
 
-func sprintOptions(sprints []jira.Sprint, keep string) []form.Option {
+func sprintOptions(sprints []jiraclient.Sprint, keep string) []form.Option {
 	assert.That(len(sprints) <= form.MaxOptions, "sprint list must stay bounded")
-	out := []form.Option{{Value: keep, Label: "No change"}, {Value: jira.SprintBacklog, Label: "Backlog"}}
+	out := []form.Option{{Value: keep, Label: "No change"}, {Value: jiraclient.SprintBacklog, Label: "Backlog"}}
 	for _, sp := range sprints {
 		out = append(out, form.Option{Value: strconv.Itoa(sp.ID), Label: san(sp.Name) + " (" + san(sp.State) + ")"})
 	}
@@ -75,7 +75,7 @@ func sprintOptions(sprints []jira.Sprint, keep string) []form.Option {
 	return out
 }
 
-func epicOptions(epics []jira.Issue, self string) []form.Option {
+func epicOptions(epics []jiraclient.Issue, self string) []form.Option {
 	assert.That(len(epics) <= form.MaxOptions, "epic list must stay bounded")
 	out := []form.Option{{Value: "", Label: "No parent"}}
 	for _, e := range epics {
@@ -100,7 +100,7 @@ func priorityOptions() []form.Option {
 }
 
 // jiraFields returns the fields that templates do not cover.
-func jiraFields(d formDataMsg, me jira.User, withPoints bool) []form.Field {
+func jiraFields(d formDataMsg, me jiraclient.User, withPoints bool) []form.Field {
 	assert.That(len(d.users) <= form.MaxOptions, "user list must stay bounded")
 	fields := []form.Field{
 		form.NewSelect(form.Spec{Name: "assignee", Label: "Assignee", Options: userOptions(d.users, me)}),

@@ -26,6 +26,9 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 - Live UAT for the TUI in tmux, and `make uat-fixtures` for a second Jira project with Scrum and Kanban boards.
 - Golden screen tests for the TUI at 80x24 and 120x40.
 - This changelog and the `changelog` gate.
+- The Jira client is the public Go module `github.com/infrashift/gojira/jiraclient`, with the package `jiraclient/markup`. It imports only the standard library, so other Go services can use it ([ADR-0015](.okfw/decisions/adr-0015-a-public-jiraclient-module-for-other-go-services--01a21d9cd9a7.md)).
+- `make jiraclient-check` builds a module outside the repository that imports `jiraclient`. The module has a README, a changelog, and examples that run.
+- Jira client: `RemoveWatcher`, `TransitionToCategory` with `ErrNoTransition`, the status category constants, `Config.Limiter` for a request rate, and `Config.UserAgent`.
 
 ### Changed
 
@@ -35,10 +38,12 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 - CI calls Make targets through `scripts/run.sh`, which runs zmake and falls back to GNU Make. The golden workflow is the `ci` target, so CI and a developer box run the same steps. One workflow replaces the separate docs workflow.
 - The CUE gate always runs `cue vet`, through `go tool cue` from `go.mod`.
 - The UAT script reads the site URL and the account from a local `.uat.env` file.
+- The Jira client imports only the Go standard library, `internal/assert`, and `internal/markup`. A test checks the list. The client owns the authentication mode and API version constants, and the CLI builds the client from the config ([ADR-0015](.okfw/decisions/adr-0015-a-public-jiraclient-module-for-other-go-services--01a21d9cd9a7.md)).
 
 ### Removed
 
 - Support for the old `MCP_JIRA_*` environment variables and the `~/.config/mcp-jira` folder.
+- The Jira client function `CreateIssueFromTemplate`. No code called it.
 
 ### Fixed
 

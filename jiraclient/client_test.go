@@ -1,4 +1,4 @@
-package jira
+package jiraclient
 
 import (
 	"context"
@@ -10,8 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/infrashift/gojira/internal/config"
-	"github.com/infrashift/gojira/internal/markup"
+	"github.com/infrashift/gojira/jiraclient/markup"
 )
 
 func TestCloudV3ClientIssuesSearchAndAgile(t *testing.T) {
@@ -56,8 +55,8 @@ func TestCloudV3ClientIssuesSearchAndAgile(t *testing.T) {
 		BaseURL:    srv.URL,
 		Email:      "ada@acme.test",
 		APIToken:   "synthetic-cloud-token",
-		AuthMode:   config.AuthBasic,
-		APIVersion: config.APIVersion3,
+		AuthMode:   AuthBasic,
+		APIVersion: APIVersion3,
 		RetryDelay: time.Millisecond,
 	})
 	if err != nil {
@@ -148,8 +147,8 @@ func TestServerV2PATAndRetry429(t *testing.T) {
 	cli, err := New(Config{
 		BaseURL:    srv.URL,
 		PAT:        "synthetic-pat-token",
-		AuthMode:   config.AuthPAT,
-		APIVersion: config.APIVersion2,
+		AuthMode:   AuthPAT,
+		APIVersion: APIVersion2,
 		RetryDelay: time.Millisecond,
 	})
 	if err != nil {

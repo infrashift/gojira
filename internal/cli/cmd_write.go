@@ -8,8 +8,8 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/infrashift/gojira/internal/assert"
-	"github.com/infrashift/gojira/internal/jira"
 	"github.com/infrashift/gojira/internal/service"
+	"github.com/infrashift/gojira/jiraclient"
 )
 
 // issueCreateFlags holds the flags of issue create.
@@ -81,7 +81,7 @@ func (f *issueCreateFlags) run(cmd *cobra.Command, app *App) error {
 	if err := prepareFor(ctx, svc, ex.Points != nil); err != nil {
 		return err
 	}
-	in := jira.CreateIssueInput{
+	in := jiraclient.CreateIssueInput{
 		ProjectKey: strings.TrimSpace(f.project), IssueType: strings.TrimSpace(f.issueType),
 		Summary: strings.TrimSpace(f.summary), DescriptionMarkdown: desc,
 		Priority: strings.TrimSpace(f.priority), DueDate: strings.TrimSpace(f.due),
@@ -185,39 +185,39 @@ func (f *issueUpdateFlags) run(cmd *cobra.Command, app *App, key string) error {
 }
 
 // input maps the changed flags to an update. Unchanged flags send nothing.
-func (f *issueUpdateFlags) input(ctx context.Context, cmd *cobra.Command, app *App, svc *service.Service) (jira.UpdateIssueInput, error) {
+func (f *issueUpdateFlags) input(ctx context.Context, cmd *cobra.Command, app *App, svc *service.Service) (jiraclient.UpdateIssueInput, error) {
 	assert.That(f != nil && cmd != nil, "flags and command must not be nil")
 	assert.That(app != nil && svc != nil, "app and service must not be nil")
 	fs := cmd.Flags()
-	var in jira.UpdateIssueInput
+	var in jiraclient.UpdateIssueInput
 	if fs.Changed("summary") {
-		in.Summary = jira.Ptr(strings.TrimSpace(f.summary))
+		in.Summary = jiraclient.Ptr(strings.TrimSpace(f.summary))
 	}
 	if fs.Changed("description") || fs.Changed("description-file") {
 		desc, err := app.readBody(f.desc, f.descFile, "description")
 		if err != nil {
 			return in, err
 		}
-		in.DescriptionMarkdown = jira.Ptr(desc)
+		in.DescriptionMarkdown = jiraclient.Ptr(desc)
 	}
 	if fs.Changed("priority") {
-		in.Priority = jira.Ptr(strings.TrimSpace(f.priority))
+		in.Priority = jiraclient.Ptr(strings.TrimSpace(f.priority))
 	}
 	if fs.Changed("assignee") {
 		id, err := svc.ResolveUser(ctx, f.assignee)
 		if err != nil {
 			return in, err
 		}
-		in.AssigneeAccountID = jira.Ptr(id)
+		in.AssigneeAccountID = jiraclient.Ptr(id)
 	}
 	if fs.Changed("parent") {
-		in.ParentKey = jira.Ptr(strings.TrimSpace(f.parent))
+		in.ParentKey = jiraclient.Ptr(strings.TrimSpace(f.parent))
 	}
 	if fs.Changed("points") {
-		in.StoryPoints = jira.Ptr(f.points)
+		in.StoryPoints = jiraclient.Ptr(f.points)
 	}
 	if fs.Changed("due") {
-		in.DueDate = jira.Ptr(strings.TrimSpace(f.due))
+		in.DueDate = jiraclient.Ptr(strings.TrimSpace(f.due))
 	}
 	if fs.Changed("label") {
 		in.Labels = cleanList(f.labels)
@@ -227,7 +227,7 @@ func (f *issueUpdateFlags) input(ctx context.Context, cmd *cobra.Command, app *A
 }
 
 // applyClears empties each named field. A flag cannot change and clear the same field.
-func applyClears(cmd *cobra.Command, in *jira.UpdateIssueInput, names []string) error {
+func applyClears(cmd *cobra.Command, in *jiraclient.UpdateIssueInput, names []string) error {
 	assert.That(cmd != nil && in != nil, "command and input must not be nil")
 	clearFlags := map[string]string{
 		"assignee": "assignee", "parent": "parent", "points": "points",
@@ -245,17 +245,17 @@ func applyClears(cmd *cobra.Command, in *jira.UpdateIssueInput, names []string) 
 		}
 		switch name {
 		case "assignee":
-			in.AssigneeAccountID = jira.Ptr("")
+			in.AssigneeAccountID = jiraclient.Ptr("")
 		case "parent":
-			in.ParentKey = jira.Ptr("")
+			in.ParentKey = jiraclient.Ptr("")
 		case "points":
 			in.ClearStoryPoints = true
 		case "due":
-			in.DueDate = jira.Ptr("")
+			in.DueDate = jiraclient.Ptr("")
 		case "description":
-			in.DescriptionMarkdown = jira.Ptr("")
+			in.DescriptionMarkdown = jiraclient.Ptr("")
 		default:
-			in.Priority = jira.Ptr("")
+			in.Priority = jiraclient.Ptr("")
 		}
 	}
 	return nil
@@ -277,7 +277,7 @@ func newIssueTransitionCmd(app *App) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			opts := jira.TransitionOptions{Resolution: strings.TrimSpace(resolution), CommentMarkdown: body}
+			opts := jiraclient.TransitionOptions{Resolution: strings.TrimSpace(resolution), CommentMarkdown: body}
 			res, err := svc.Transition(cmd.Context(), args[0], args[1], opts)
 			if err != nil {
 				return app.writeFailure(err)

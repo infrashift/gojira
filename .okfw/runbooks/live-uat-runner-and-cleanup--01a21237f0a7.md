@@ -57,7 +57,7 @@ Run this command:
 
 ```sh
 JIRA_BASE_URL=... JIRA_EMAIL=... JIRA_API_TOKEN=... UAT_PROJECT=SCRUM \
-  go test -tags live -run Live ./internal/jira
+  go test -tags live -run Live ./jiraclient
 ```
 
 The read test checks field discovery, search pages, statuses, issue types, users, edit metadata, and transitions. The write test creates an epic and a task. It sets and clears the parent, points, due date, and assignee. It edits a comment and deletes both issues.

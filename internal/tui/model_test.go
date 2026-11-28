@@ -15,10 +15,10 @@ import (
 	"github.com/infrashift/gojira/internal/assert"
 	"github.com/infrashift/gojira/internal/config"
 	"github.com/infrashift/gojira/internal/contentcheck"
-	"github.com/infrashift/gojira/internal/jira"
 	"github.com/infrashift/gojira/internal/service"
 	"github.com/infrashift/gojira/internal/templates"
 	"github.com/infrashift/gojira/internal/theme"
+	"github.com/infrashift/gojira/jiraclient"
 )
 
 type fixedClock struct{}
@@ -31,9 +31,9 @@ func (fixedClock) Now() time.Time {
 type fakeBackend struct {
 	mu       sync.Mutex
 	calls    []string
-	filters  []jira.IssueFilter
+	filters  []jiraclient.IssueFilter
 	eng      *templates.Engine
-	lastEdit jira.UpdateIssueInput
+	lastEdit jiraclient.UpdateIssueInput
 	project  string
 	boardID  int
 }
@@ -57,11 +57,11 @@ func (f *fakeBackend) called(prefix string) bool {
 	return false
 }
 
-func issue(key, typ, status, cat string) jira.Issue {
-	return jira.Issue{Key: key, Fields: jira.IssueFields{
-		Summary: "Summary of " + key, IssueType: jira.IssueType{Name: typ},
-		Status:   jira.Status{Name: status, StatusCategory: jira.StatusCategory{Key: cat}},
-		Priority: &jira.Priority{Name: "High"}, Assignee: &jira.User{DisplayName: "Ada"}, StoryPoints: 3,
+func issue(key, typ, status, cat string) jiraclient.Issue {
+	return jiraclient.Issue{Key: key, Fields: jiraclient.IssueFields{
+		Summary: "Summary of " + key, IssueType: jiraclient.IssueType{Name: typ},
+		Status:   jiraclient.Status{Name: status, StatusCategory: jiraclient.StatusCategory{Key: cat}},
+		Priority: &jiraclient.Priority{Name: "High"}, Assignee: &jiraclient.User{DisplayName: "Ada"}, StoryPoints: 3,
 	}}
 }
 
@@ -69,9 +69,9 @@ func (f *fakeBackend) Prepare(context.Context) error {
 	assert.That(f != nil, "fake backend must be set")
 	return nil
 }
-func (f *fakeBackend) Myself(context.Context) (jira.User, error) {
+func (f *fakeBackend) Myself(context.Context) (jiraclient.User, error) {
 	assert.That(f != nil, "fake backend must be set")
-	return jira.User{AccountID: "me", DisplayName: "Ada Lovelace"}, nil
+	return jiraclient.User{AccountID: "me", DisplayName: "Ada Lovelace"}, nil
 }
 func (f *fakeBackend) Project() string {
 	assert.That(f != nil, "fake backend must be set")
@@ -88,14 +88,14 @@ func (f *fakeBackend) Board(context.Context) (int, error) {
 	defer f.mu.Unlock()
 	return max(f.boardID, 1), nil
 }
-func (f *fakeBackend) Boards(context.Context) ([]jira.Board, error) {
+func (f *fakeBackend) Boards(context.Context) ([]jiraclient.Board, error) {
 	assert.That(f != nil, "fake backend must be set")
-	return []jira.Board{
-		{ID: 1, Name: "ENG board", Type: "scrum", Location: &jira.BoardLocation{ProjectKey: "ENG"}},
-		{ID: 2, Name: "OPS board", Type: "kanban", Location: &jira.BoardLocation{ProjectKey: "OPS"}},
+	return []jiraclient.Board{
+		{ID: 1, Name: "ENG board", Type: "scrum", Location: &jiraclient.BoardLocation{ProjectKey: "ENG"}},
+		{ID: 2, Name: "OPS board", Type: "kanban", Location: &jiraclient.BoardLocation{ProjectKey: "OPS"}},
 	}, nil
 }
-func (f *fakeBackend) SwitchBoard(_ context.Context, id int) (jira.Board, error) {
+func (f *fakeBackend) SwitchBoard(_ context.Context, id int) (jiraclient.Board, error) {
 	assert.That(f != nil, "fake backend must be set")
 	boards, _ := f.Boards(context.Background())
 	for _, b := range boards {
@@ -107,7 +107,7 @@ func (f *fakeBackend) SwitchBoard(_ context.Context, id int) (jira.Board, error)
 			return b, nil
 		}
 	}
-	return jira.Board{}, os.ErrNotExist
+	return jiraclient.Board{}, os.ErrNotExist
 }
 func (f *fakeBackend) URL(key string) string {
 	assert.That(f != nil, "fake backend must be set")
@@ -125,19 +125,19 @@ func (f *fakeBackend) RequirePlain(string) error {
 	assert.That(f != nil, "fake backend must be set")
 	return nil
 }
-func (f *fakeBackend) SearchView(_ context.Context, v service.View, fl jira.IssueFilter, _ string, _ int) (service.Page, error) {
+func (f *fakeBackend) SearchView(_ context.Context, v service.View, fl jiraclient.IssueFilter, _ string, _ int) (service.Page, error) {
 	assert.That(f != nil, "fake backend must be set")
 	f.mu.Lock()
 	f.filters = append(f.filters, fl)
 	f.mu.Unlock()
 	if v == service.ViewEpics {
-		return service.Page{Issues: []jira.Issue{issue("ENG-1", "Epic", "To Do", "new")}, Last: true}, nil
+		return service.Page{Issues: []jiraclient.Issue{issue("ENG-1", "Epic", "To Do", "new")}, Last: true}, nil
 	}
-	return service.Page{Issues: []jira.Issue{issue("ENG-2", "Story", "In Progress", "indeterminate"), issue("ENG-3", "Task", "Done", "done")}, Last: true}, nil
+	return service.Page{Issues: []jiraclient.Issue{issue("ENG-2", "Story", "In Progress", "indeterminate"), issue("ENG-3", "Task", "Done", "done")}, Last: true}, nil
 }
 func (f *fakeBackend) Search(context.Context, string, string, int) (service.Page, error) {
 	assert.That(f != nil, "fake backend must be set")
-	return service.Page{Issues: []jira.Issue{issue("ENG-9", "Bug", "To Do", "new")}, Last: true}, nil
+	return service.Page{Issues: []jiraclient.Issue{issue("ENG-9", "Bug", "To Do", "new")}, Last: true}, nil
 }
 func (f *fakeBackend) EpicProgress(context.Context, []string) (map[string]service.Progress, error) {
 	assert.That(f != nil, "fake backend must be set")
@@ -146,50 +146,50 @@ func (f *fakeBackend) EpicProgress(context.Context, []string) (map[string]servic
 func (f *fakeBackend) IssueView(_ context.Context, key string) (service.IssueView, error) {
 	assert.That(f != nil, "fake backend must be set")
 	iss := issue(key, "Story", "In Progress", "indeterminate")
-	iss.Fields.Parent = &jira.IssueRef{Key: "ENG-1"}
+	iss.Fields.Parent = &jiraclient.IssueRef{Key: "ENG-1"}
 	return service.IssueView{Issue: iss, Description: "## Goal\n\nShip **fast**.", Comments: []service.CommentView{
-		{Comment: jira.Comment{ID: "c1", Author: &jira.User{DisplayName: "Grace"}, Created: "2026-11-25T10:00:00.000+0000"}, Markdown: "First note"},
-		{Comment: jira.Comment{ID: "c2", Author: &jira.User{DisplayName: "Linus"}, Created: "2026-11-25T11:00:00.000+0000"}, Markdown: "> [!WARNING]\n> Blocked"},
-	}, Children: []jira.Issue{issue("ENG-5", "Subtask", "To Do", "new")}}, nil
+		{Comment: jiraclient.Comment{ID: "c1", Author: &jiraclient.User{DisplayName: "Grace"}, Created: "2026-11-25T10:00:00.000+0000"}, Markdown: "First note"},
+		{Comment: jiraclient.Comment{ID: "c2", Author: &jiraclient.User{DisplayName: "Linus"}, Created: "2026-11-25T11:00:00.000+0000"}, Markdown: "> [!WARNING]\n> Blocked"},
+	}, Children: []jiraclient.Issue{issue("ENG-5", "Subtask", "To Do", "new")}}, nil
 }
-func (f *fakeBackend) ActiveSprint(context.Context) (jira.Sprint, error) {
+func (f *fakeBackend) ActiveSprint(context.Context) (jiraclient.Sprint, error) {
 	assert.That(f != nil, "fake backend must be set")
-	return jira.Sprint{ID: 7, Name: "Sprint 7", Goal: "Ship filters", State: "active"}, nil
+	return jiraclient.Sprint{ID: 7, Name: "Sprint 7", Goal: "Ship filters", State: "active"}, nil
 }
-func (f *fakeBackend) Sprints(context.Context) ([]jira.Sprint, error) {
+func (f *fakeBackend) Sprints(context.Context) ([]jiraclient.Sprint, error) {
 	assert.That(f != nil, "fake backend must be set")
-	return []jira.Sprint{{ID: 7, Name: "Sprint 7", State: "active"}, {ID: 8, Name: "Sprint 8", State: "future"}}, nil
+	return []jiraclient.Sprint{{ID: 7, Name: "Sprint 7", State: "active"}, {ID: 8, Name: "Sprint 8", State: "future"}}, nil
 }
-func (f *fakeBackend) Users(context.Context, string) ([]jira.User, error) {
+func (f *fakeBackend) Users(context.Context, string) ([]jiraclient.User, error) {
 	assert.That(f != nil, "fake backend must be set")
-	return []jira.User{{AccountID: "u1", DisplayName: "Grace"}}, nil
+	return []jiraclient.User{{AccountID: "u1", DisplayName: "Grace"}}, nil
 }
 func (f *fakeBackend) Statuses(context.Context) ([]string, error) {
 	assert.That(f != nil, "fake backend must be set")
 	return []string{"Done", "In Progress", "In Review", "To Do"}, nil
 }
-func (f *fakeBackend) Epics(context.Context) ([]jira.Issue, error) {
+func (f *fakeBackend) Epics(context.Context) ([]jiraclient.Issue, error) {
 	assert.That(f != nil, "fake backend must be set")
-	return []jira.Issue{issue("ENG-1", "Epic", "To Do", "new")}, nil
+	return []jiraclient.Issue{issue("ENG-1", "Epic", "To Do", "new")}, nil
 }
-func (f *fakeBackend) Filters(context.Context) ([]jira.Filter, error) {
+func (f *fakeBackend) Filters(context.Context) ([]jiraclient.Filter, error) {
 	assert.That(f != nil, "fake backend must be set")
-	return []jira.Filter{{ID: "1", Name: "Mine", JQL: "assignee = currentUser()"}}, nil
+	return []jiraclient.Filter{{ID: "1", Name: "Mine", JQL: "assignee = currentUser()"}}, nil
 }
 func (f *fakeBackend) Presets() []service.Preset {
 	assert.That(f != nil, "fake backend must be set")
 	return []service.Preset{{Name: "review", JQL: "status = \"In Review\""}}
 }
-func (f *fakeBackend) Transitions(context.Context, string) ([]jira.Transition, error) {
+func (f *fakeBackend) Transitions(context.Context, string) ([]jiraclient.Transition, error) {
 	assert.That(f != nil, "fake backend must be set")
-	return []jira.Transition{
-		{ID: "31", Name: "Start", To: jira.Status{Name: "In Progress"}},
-		{ID: "41", Name: "Close", To: jira.Status{Name: "Done"}, Fields: map[string]jira.TransitionField{
-			"resolution": {Required: true, Name: "Resolution", AllowedValues: []jira.NamedObject{{ID: "1", Name: "Fixed"}, {ID: "2", Name: "Won't Do"}}},
+	return []jiraclient.Transition{
+		{ID: "31", Name: "Start", To: jiraclient.Status{Name: "In Progress"}},
+		{ID: "41", Name: "Close", To: jiraclient.Status{Name: "Done"}, Fields: map[string]jiraclient.TransitionField{
+			"resolution": {Required: true, Name: "Resolution", AllowedValues: []jiraclient.NamedObject{{ID: "1", Name: "Fixed"}, {ID: "2", Name: "Won't Do"}}},
 		}},
 	}, nil
 }
-func (f *fakeBackend) Transition(_ context.Context, key, id string, o jira.TransitionOptions) (service.WriteResult, error) {
+func (f *fakeBackend) Transition(_ context.Context, key, id string, o jiraclient.TransitionOptions) (service.WriteResult, error) {
 	assert.That(f != nil, "fake backend must be set")
 	f.log("transition " + key + " " + id + " " + o.Resolution + " " + o.CommentMarkdown)
 	return service.WriteResult{}, nil
@@ -204,7 +204,7 @@ func (f *fakeBackend) MoveToSprint(_ context.Context, keys []string, target stri
 	f.log("move " + strings.Join(keys, ",") + " " + target)
 	return nil
 }
-func (f *fakeBackend) EditIssue(_ context.Context, key string, in jira.UpdateIssueInput, _ string) (service.WriteResult, error) {
+func (f *fakeBackend) EditIssue(_ context.Context, key string, in jiraclient.UpdateIssueInput, _ string) (service.WriteResult, error) {
 	assert.That(f != nil, "fake backend must be set")
 	f.mu.Lock()
 	f.lastEdit = in
@@ -232,15 +232,15 @@ func (f *fakeBackend) AddWorklog(_ context.Context, key, spent, _ string) (servi
 	f.log("worklog " + key + " " + spent)
 	return service.WriteResult{}, nil
 }
-func (f *fakeBackend) CreateIssue(_ context.Context, in jira.CreateIssueInput, _ service.Extras, _ bool) (service.WriteResult, error) {
+func (f *fakeBackend) CreateIssue(_ context.Context, in jiraclient.CreateIssueInput, _ service.Extras, _ bool) (service.WriteResult, error) {
 	assert.That(f != nil, "fake backend must be set")
 	f.log("create " + in.IssueType + " " + in.Summary)
-	return service.WriteResult{Issue: jira.Issue{Key: "ENG-99"}}, nil
+	return service.WriteResult{Issue: jiraclient.Issue{Key: "ENG-99"}}, nil
 }
 func (f *fakeBackend) ApplyTemplate(_ context.Context, req service.TemplateRequest) (service.TemplateResult, error) {
 	assert.That(f != nil, "fake backend must be set")
 	f.log("template " + req.Name + " " + req.IssueKey)
-	return service.TemplateResult{WriteResult: service.WriteResult{Issue: jira.Issue{Key: "ENG-98"}}}, nil
+	return service.TemplateResult{WriteResult: service.WriteResult{Issue: jiraclient.Issue{Key: "ENG-98"}}}, nil
 }
 func (f *fakeBackend) CheckTemplate(_ context.Context, req service.TemplateRequest) (service.TemplateResult, error) {
 	assert.That(f != nil, "fake backend must be set")

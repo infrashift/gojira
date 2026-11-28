@@ -6,7 +6,7 @@ import (
 	"time"
 	"unicode"
 
-	"github.com/infrashift/gojira/internal/assert"
+	"github.com/infrashift/gojira/jiraclient/internal/assert"
 )
 
 // inlineMode tells how to write a hard break.

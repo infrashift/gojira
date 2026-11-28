@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/infrashift/gojira/internal/assert"
+	"github.com/infrashift/gojira/jiraclient/internal/assert"
 )
 
 // blockCtx tells which block types a container can hold.

@@ -30,7 +30,7 @@ export GOTOOLCHAIN := local
 .DEFAULT_GOAL := help
 
 .PHONY: help tools tools-install parity shellcheck fmt vet staticcheck lint-go lint-code lint-docs
-.PHONY: wiki cue-vet secrets build test clean verify uat uat-clean uat-fixtures
+.PHONY: wiki cue-vet jiraclient-check secrets build test clean verify uat uat-clean uat-fixtures
 .PHONY: docs-check docs-demo docs-dev docs-build changelog changelog-entry ci
 
 ## help: list the targets
@@ -57,13 +57,13 @@ shellcheck:
 fmt:
 	GO="$(GO)" scripts/check-gofmt.sh
 
-## vet: run go vet across all Go packages
+## vet: run go vet across all Go packages of both modules
 vet:
-	$(GO) vet ./...
+	$(GO) vet ./... ./jiraclient/...
 
 ## staticcheck: run staticcheck pinned in go.mod
 staticcheck:
-	$(GO) tool staticcheck ./...
+	$(GO) tool staticcheck ./... ./jiraclient/...
 
 ## lint-go: run golangci-lint across all Go packages
 lint-go:
@@ -90,6 +90,10 @@ wiki:
 	$(OKFW) validate --all
 	$(OKFW) validate --okf
 
+## jiraclient-check: build a module outside the repository that imports jiraclient
+jiraclient-check:
+	GO="$(GO)" scripts/check-jiraclient-consumer.sh
+
 ## cue-vet: check CUE template schemas
 cue-vet:
 	GO="$(GO)" scripts/check-cue.sh
@@ -100,21 +104,22 @@ secrets:
 	$(WHAC) scan --output sarif=bin/reports/whac.sarif .
 	$(WHAC) scan --git --output sarif=bin/reports/whac-git.sarif .
 
-## build: build bin/gojira
+## build: build bin/gojira, and build the jiraclient module with no workspace
 build:
 	mkdir -p bin
 	$(GO) build -trimpath -o bin/gojira ./cmd/gojira
+	cd jiraclient && GOWORK=off $(GO) build ./...
 
 ## test: run Go tests with the race detector
 test:
-	$(GO) test -race ./...
+	$(GO) test -race ./... ./jiraclient/...
 
 ## clean: remove build artifacts
 clean:
 	rm -rf bin coverage.out
 
 ## verify: run every local quality gate
-verify: tools parity shellcheck fmt vet staticcheck lint-go lint-code lint-docs changelog wiki cue-vet secrets test build docs-check
+verify: tools parity shellcheck fmt vet staticcheck lint-go lint-code lint-docs changelog wiki cue-vet secrets test build jiraclient-check docs-check
 
 ## ci: the CI workflow: every quality gate, then the docs site build (run tools-install first)
 ci: verify docs-build

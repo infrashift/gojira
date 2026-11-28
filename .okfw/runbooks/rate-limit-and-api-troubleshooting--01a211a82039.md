@@ -19,12 +19,12 @@ Use this runbook when Jira API requests fail with HTTP `401`, `403`, `400`, `429
 
 ## HTTP 429 rate limit
 
-- `internal/jira` reads the `Retry-After` header and retries up to three times with bounded backoff.
+- `jiraclient` reads the `Retry-After` header and retries up to three times with bounded backoff.
 - Reduce page sizes or narrow JQL filters when repeated `429` responses persist.
 
 ## HTTP 502, 503, or 504 gateway error
 
-- `internal/jira` retries these responses only for idempotent methods, such as `GET` and `PUT`.
+- `jiraclient` retries these responses only for idempotent methods, such as `GET` and `PUT`.
 - A `POST` gets no retry, because Jira can apply the request before the gateway fails.
 - Check the result in Jira before you send a failed create again.
 

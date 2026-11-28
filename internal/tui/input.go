@@ -5,8 +5,8 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/infrashift/gojira/internal/assert"
-	"github.com/infrashift/gojira/internal/jira"
 	"github.com/infrashift/gojira/internal/service"
+	"github.com/infrashift/gojira/jiraclient"
 )
 
 // onKey routes a key to the overlay, the detail screen, or the list.
@@ -114,7 +114,7 @@ func (m Model) listKey(k tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	case key.Matches(k, m.keys.Filter):
 		return m, m.openFilterMenu()
 	case key.Matches(k, m.keys.ClearFilter):
-		l.filter, l.quick = jira.IssueFilter{}, ""
+		l.filter, l.quick = jiraclient.IssueFilter{}, ""
 		m.rebuild(m.tab)
 		return m, m.loadTab(m.tab, false)
 	}

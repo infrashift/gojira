@@ -8,8 +8,8 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/infrashift/gojira/internal/assert"
-	"github.com/infrashift/gojira/internal/jira"
 	"github.com/infrashift/gojira/internal/service"
+	"github.com/infrashift/gojira/jiraclient"
 )
 
 func newIssueTable() table.Model {
@@ -45,7 +45,7 @@ func columns(tab, w int) []table.Column {
 }
 
 // row returns the table cells of one issue for the given columns.
-func (m *Model) row(tab int, iss jira.Issue, cols []table.Column) table.Row {
+func (m *Model) row(tab int, iss jiraclient.Issue, cols []table.Column) table.Row {
 	assert.That(m != nil && len(cols) >= 5, "model and columns must be set")
 	f := iss.Fields
 	out := make(table.Row, 0, len(cols))
@@ -73,7 +73,7 @@ func (m *Model) row(tab int, iss jira.Issue, cols []table.Column) table.Row {
 	return out
 }
 
-func priorityName(p *jira.Priority) string {
+func priorityName(p *jiraclient.Priority) string {
 	assert.That(maxLabel > 0, "label limit must stay positive")
 	if p == nil {
 		return ""
@@ -117,7 +117,7 @@ func (m *Model) rebuild(tab int) {
 }
 
 // matches reports whether an issue holds the lower-case needle.
-func matches(iss jira.Issue, needle string) bool {
+func matches(iss jiraclient.Issue, needle string) bool {
 	assert.That(needle == strings.ToLower(needle), "needle must be lower case")
 	hay := []string{iss.Key, iss.Fields.Summary, iss.Fields.Status.Name, userName(iss.Fields.Assignee), strings.Join(iss.Fields.Labels, " ")}
 	for _, h := range hay {
@@ -130,12 +130,12 @@ func matches(iss jira.Issue, needle string) bool {
 }
 
 // selected returns the issue under the cursor of the active tab.
-func (m Model) selected() (jira.Issue, bool) {
+func (m Model) selected() (jiraclient.Issue, bool) {
 	assert.That(m.tab >= 0 && m.tab < tabCount, "tab must stay in bounds")
 	l := m.lists[m.tab]
 	cur := l.table.Cursor()
 	if cur < 0 || cur >= len(l.shown) || l.shown[cur] >= len(l.issues) {
-		return jira.Issue{}, false
+		return jiraclient.Issue{}, false
 	}
 	iss := l.issues[l.shown[cur]]
 	assert.That(cur < len(l.shown), "cursor must index the shown rows")

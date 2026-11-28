@@ -4,12 +4,12 @@ import (
 	"strconv"
 
 	"github.com/infrashift/gojira/internal/assert"
-	"github.com/infrashift/gojira/internal/jira"
 	"github.com/infrashift/gojira/internal/service"
+	"github.com/infrashift/gojira/jiraclient"
 )
 
 // writeIssues prints issues as a table.
-func (a *App) writeIssues(issues []jira.Issue) error {
+func (a *App) writeIssues(issues []jiraclient.Issue) error {
 	assert.That(a != nil, "app must not be nil")
 	rows := make([][]string, 0, len(issues))
 	for _, iss := range issues {
@@ -23,7 +23,7 @@ func (a *App) writeIssues(issues []jira.Issue) error {
 }
 
 // writeIssueList prints v as JSON, or the issues as a table.
-func (a *App) writeIssueList(v any, issues []jira.Issue) error {
+func (a *App) writeIssueList(v any, issues []jiraclient.Issue) error {
 	assert.That(a != nil, "app must not be nil")
 	assert.That(v != nil, "JSON value must not be nil")
 	if a.Output == outJSON {
@@ -33,7 +33,7 @@ func (a *App) writeIssueList(v any, issues []jira.Issue) error {
 }
 
 // writeUsers prints users as JSON or as a table.
-func (a *App) writeUsers(users []jira.User) error {
+func (a *App) writeUsers(users []jiraclient.User) error {
 	assert.That(a != nil, "app must not be nil")
 	assert.That(len(users) < 1<<16, "user list must stay bounded")
 	if a.Output == outJSON {

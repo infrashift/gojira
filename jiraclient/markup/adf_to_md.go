@@ -7,7 +7,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/infrashift/gojira/internal/assert"
+	"github.com/infrashift/gojira/jiraclient/internal/assert"
 )
 
 // renderKind is the type of one render task.

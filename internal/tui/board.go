@@ -6,12 +6,12 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/infrashift/gojira/internal/assert"
-	"github.com/infrashift/gojira/internal/jira"
+	"github.com/infrashift/gojira/jiraclient"
 )
 
 // boardMsg reports a board switch.
 type boardMsg struct {
-	board jira.Board
+	board jiraclient.Board
 	err   error
 }
 
@@ -42,7 +42,7 @@ func (m *Model) cmdBoards() tea.Cmd {
 }
 
 // boardHint returns the project and the type of a board.
-func boardHint(b jira.Board) string {
+func boardHint(b jiraclient.Board) string {
 	assert.That(b.ID >= 0, "board ID must not be negative")
 	out := "#" + strconv.Itoa(b.ID) + " " + san(b.Type)
 	if p := b.ProjectKey(); p != "" {
@@ -77,10 +77,10 @@ func (m Model) onBoard(msg boardMsg) (tea.Model, tea.Cmd) {
 		m.setErr("switch board", msg.err)
 		return m, nil
 	}
-	m.board, m.sprint, m.stack = msg.board, jira.Sprint{}, m.stack[:0]
+	m.board, m.sprint, m.stack = msg.board, jiraclient.Sprint{}, m.stack[:0]
 	for i := range m.lists {
 		l := &m.lists[i]
-		l.issues, l.next, l.last, l.filter, l.quick, l.progress = nil, "", false, jira.IssueFilter{}, "", nil
+		l.issues, l.next, l.last, l.filter, l.quick, l.progress = nil, "", false, jiraclient.IssueFilter{}, "", nil
 		m.rebuild(i)
 	}
 	text := "Switched to board " + san(msg.board.Name)

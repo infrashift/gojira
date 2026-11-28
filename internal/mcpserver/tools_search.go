@@ -8,8 +8,8 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"github.com/infrashift/gojira/internal/assert"
-	"github.com/infrashift/gojira/internal/jira"
 	"github.com/infrashift/gojira/internal/service"
+	"github.com/infrashift/gojira/jiraclient"
 )
 
 const (
@@ -110,7 +110,7 @@ func (h *handlers) searchIssues(ctx context.Context, _ *mcp.CallToolRequest, in 
 	if err != nil {
 		return nil, nil, err
 	}
-	f := jira.IssueFilter{
+	f := jiraclient.IssueFilter{
 		Project: in.Project, Assignee: in.Assignee, Statuses: in.Statuses, Sprint: in.Sprint,
 		Types: in.Types, Labels: in.Labels, Epic: in.Epic, Text: in.Text,
 	}
@@ -124,7 +124,7 @@ func (h *handlers) searchIssues(ctx context.Context, _ *mcp.CallToolRequest, in 
 func (h *handlers) searchUsers(ctx context.Context, _ *mcp.CallToolRequest, in searchUsersInput) (*mcp.CallToolResult, any, error) {
 	assert.That(h != nil && h.svc != nil, "handlers and service must not be nil")
 	assert.That(ctx != nil, "context must not be nil")
-	var users []jira.User
+	var users []jiraclient.User
 	var err error
 	if p := strings.TrimSpace(in.ProjectKey); p != "" {
 		users, err = h.client.SearchAssignableUsers(ctx, p, in.Query, 50)

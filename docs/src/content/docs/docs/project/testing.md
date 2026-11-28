@@ -128,7 +128,7 @@ there. `make uat-clean` does not delete the fixtures.
 ```sh
 JIRA_BASE_URL=https://example.atlassian.net JIRA_EMAIL=ada@example.com \
 JIRA_API_TOKEN=<token> UAT_PROJECT=SCRUM \
-  go test -tags live -run Live ./internal/jira
+  go test -tags live -run Live ./jiraclient
 ```
 
 The read test checks field discovery, search pages, statuses, issue types,

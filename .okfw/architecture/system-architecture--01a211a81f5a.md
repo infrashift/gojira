@@ -28,9 +28,9 @@ status: "stable"
 
 ## Shared core packages
 
-- `internal/jira`: Calls Jira Cloud REST API v3, Agile REST API v1.0, and Jira Server REST API v2 with bounded retries.
+- `jiraclient`: Calls Jira Cloud REST API v3, Agile REST API v1.0, and Jira Server REST API v2 with bounded retries. It imports only the standard library, `internal/assert`, and `jiraclient/markup` ([ADR-0015](/decisions/adr-0015-a-public-jiraclient-module-for-other-go-services--01a21d9cd9a7.md)).
 - `internal/templates`: Checks Epic, User Story, Task, and Comment inputs against CUE schemas. It also gives the field lists and the JSON Schema of each template. See [Markup and template pipeline](/architecture/markup-and-template-pipeline--01a211a81f60.md).
-- `internal/markup`: Converts Markdown to ADF v1 JSON or Atlassian Wiki Markup and converts both back to Markdown.
+- `jiraclient/markup`: Converts Markdown to ADF v1 JSON or Atlassian Wiki Markup and converts both back to Markdown.
 - `internal/config`: Loads XDG TOML settings and environment overrides and writes `config.toml` atomically with mode `0600`.
 - `internal/theme` and `internal/styles`: Load built-in palettes and custom TOML theme files and build Lip Gloss v2 styles.
 - `internal/contentcheck`: Runs the `whac` and `lexiscope` binaries on the text of each write. See [ADR-0012](/decisions/adr-0012-content-checks-with-whac-and-lexiscope--01a2122c8976.md).
@@ -43,7 +43,7 @@ status: "stable"
 1. A surface (CLI command, TUI form, or MCP tool call) sends the request to `internal/service`.
 2. For a template request, the service merges the data. `internal/templates` checks the data with CUE and renders Markdown.
 3. `internal/contentcheck` scans the Markdown. A blocked result stops the write and returns the SARIF findings.
-4. `internal/jira` converts the Markdown to ADF v1 (REST v3) or Wiki Markup (REST v2) through `internal/markup`.
-5. `internal/jira` sends the request to Jira.
+4. `jiraclient` converts the Markdown to ADF v1 (REST v3) or Wiki Markup (REST v2) through `jiraclient/markup`.
+5. `jiraclient` sends the request to Jira.
 
-A read goes the other way. `internal/markup` converts ADF v1 or Wiki Markup to Markdown, and `internal/sanitize` removes escape sequences before the TUI shows the text.
+A read goes the other way. `jiraclient/markup` converts ADF v1 or Wiki Markup to Markdown, and `internal/sanitize` removes escape sequences before the TUI shows the text.

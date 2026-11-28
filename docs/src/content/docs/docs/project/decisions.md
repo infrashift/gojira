@@ -24,7 +24,7 @@ runs in `make verify` and `zmake verify`.
 ## ADR-0003: CUE templates and Markdown to ADF conversion
 
 Jira Cloud REST API v3 needs ADF v1 JSON. Jira Server REST API v2 needs Wiki
-Markup. Users write Markdown in CUE templates, and `internal/markup` converts
+Markup. Users write Markdown in CUE templates, and `jiraclient/markup` converts
 it to the format of the site. CUE finds an empty summary or an empty list of
 acceptance criteria before the HTTP request.
 

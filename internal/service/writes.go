@@ -8,7 +8,7 @@ import (
 
 	"github.com/infrashift/gojira/internal/assert"
 	"github.com/infrashift/gojira/internal/contentcheck"
-	"github.com/infrashift/gojira/internal/jira"
+	"github.com/infrashift/gojira/jiraclient"
 )
 
 // Extras holds Jira fields that a write sets after it creates an issue.
@@ -24,8 +24,8 @@ type Extras struct {
 
 // WriteResult is the outcome of a checked write.
 type WriteResult struct {
-	Issue   jira.Issue          `json:"issue"`
-	Comment *jira.Comment       `json:"comment,omitempty"`
+	Issue   jiraclient.Issue    `json:"issue"`
+	Comment *jiraclient.Comment `json:"comment,omitempty"`
 	URL     string              `json:"url,omitempty"`
 	Report  contentcheck.Report `json:"checks"`
 	DryRun  bool                `json:"dry_run,omitempty"`
@@ -34,7 +34,7 @@ type WriteResult struct {
 }
 
 // CreateIssue checks the content, creates the issue, and applies extras.
-func (s *Service) CreateIssue(ctx context.Context, in jira.CreateIssueInput, ex Extras, dryRun bool) (WriteResult, error) {
+func (s *Service) CreateIssue(ctx context.Context, in jiraclient.CreateIssueInput, ex Extras, dryRun bool) (WriteResult, error) {
 	assert.That(s != nil && ctx != nil, "service and context must not be nil")
 	if strings.TrimSpace(in.ProjectKey) == "" {
 		in.ProjectKey = s.Project()
@@ -58,7 +58,7 @@ func (s *Service) CreateIssue(ctx context.Context, in jira.CreateIssueInput, ex 
 	return res, err
 }
 
-func applyCreateExtras(in *jira.CreateIssueInput, ex Extras) {
+func applyCreateExtras(in *jiraclient.CreateIssueInput, ex Extras) {
 	assert.That(in != nil, "input pointer must not be nil")
 	if ex.Points != nil {
 		in.StoryPoints = *ex.Points
@@ -88,7 +88,7 @@ func (s *Service) applyPostCreate(ctx context.Context, key string, ex Extras) er
 }
 
 // EditIssue checks changed text, updates fields, and moves the issue to sprint when sprint is not empty.
-func (s *Service) EditIssue(ctx context.Context, key string, in jira.UpdateIssueInput, sprint string) (WriteResult, error) {
+func (s *Service) EditIssue(ctx context.Context, key string, in jiraclient.UpdateIssueInput, sprint string) (WriteResult, error) {
 	assert.That(s != nil && ctx != nil, "service and context must not be nil")
 	clean := strings.TrimSpace(key)
 	if clean == "" {
@@ -189,7 +189,7 @@ func (s *Service) AddWorklog(ctx context.Context, key, spent, md string) (WriteR
 }
 
 // Transition moves an issue and checks the optional transition comment.
-func (s *Service) Transition(ctx context.Context, key, idOrName string, opts jira.TransitionOptions) (WriteResult, error) {
+func (s *Service) Transition(ctx context.Context, key, idOrName string, opts jiraclient.TransitionOptions) (WriteResult, error) {
 	assert.That(s != nil && ctx != nil, "service and context must not be nil")
 	var res WriteResult
 	if strings.TrimSpace(opts.CommentMarkdown) != "" {
@@ -211,9 +211,9 @@ func (s *Service) ResolveUser(ctx context.Context, who string) (string, error) {
 	assert.That(s != nil && ctx != nil, "service and context must not be nil")
 	clean := strings.TrimSpace(who)
 	switch strings.ToLower(clean) {
-	case "", jira.AssigneeNone, "unassigned":
+	case "", jiraclient.AssigneeNone, "unassigned":
 		return "", nil
-	case jira.AssigneeMe:
+	case jiraclient.AssigneeMe:
 		me, err := s.Myself(ctx)
 		if err != nil {
 			return "", err
@@ -257,9 +257,9 @@ func (s *Service) MoveToSprint(ctx context.Context, keys []string, target string
 	assert.That(s != nil && ctx != nil, "service and context must not be nil")
 	clean := strings.ToLower(strings.TrimSpace(target))
 	switch clean {
-	case jira.SprintBacklog, "none":
+	case jiraclient.SprintBacklog, "none":
 		return s.client.MoveIssuesToBacklog(ctx, keys)
-	case jira.SprintActive, "current":
+	case jiraclient.SprintActive, "current":
 		sp, err := s.ActiveSprint(ctx)
 		if err != nil {
 			return err

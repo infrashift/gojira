@@ -10,8 +10,8 @@ import (
 
 	"github.com/infrashift/gojira/internal/assert"
 	"github.com/infrashift/gojira/internal/contentcheck"
-	"github.com/infrashift/gojira/internal/jira"
 	"github.com/infrashift/gojira/internal/service"
+	"github.com/infrashift/gojira/jiraclient"
 )
 
 type createIssueToolInput struct {
@@ -159,7 +159,7 @@ func (h *handlers) createIssue(ctx context.Context, _ *mcp.CallToolRequest, in c
 	if err := h.prepare(ctx, in.StoryPoints != nil && !in.DryRun); err != nil {
 		return nil, nil, err
 	}
-	create := jira.CreateIssueInput{
+	create := jiraclient.CreateIssueInput{
 		ProjectKey: in.ProjectKey, IssueType: issueType, Summary: in.Summary, DescriptionMarkdown: in.DescriptionMarkdown,
 		Priority: in.Priority, DueDate: in.DueDate,
 	}
@@ -202,29 +202,29 @@ func (h *handlers) updateIssue(ctx context.Context, _ *mcp.CallToolRequest, in u
 }
 
 // updateInput maps the tool input to an update. Empty fields send nothing.
-func (h *handlers) updateInput(ctx context.Context, in updateIssueToolInput) (jira.UpdateIssueInput, error) {
+func (h *handlers) updateInput(ctx context.Context, in updateIssueToolInput) (jiraclient.UpdateIssueInput, error) {
 	assert.That(h != nil && h.svc != nil, "handlers and service must not be nil")
 	assert.That(ctx != nil, "context must not be nil")
-	upd := jira.UpdateIssueInput{
-		Summary: jira.NonEmpty(in.Summary), Priority: jira.NonEmpty(in.Priority), ParentKey: jira.NonEmpty(in.Parent),
-		DueDate: jira.NonEmpty(in.DueDate), StoryPoints: in.StoryPoints, Labels: in.Labels,
+	upd := jiraclient.UpdateIssueInput{
+		Summary: jiraclient.NonEmpty(in.Summary), Priority: jiraclient.NonEmpty(in.Priority), ParentKey: jiraclient.NonEmpty(in.Parent),
+		DueDate: jiraclient.NonEmpty(in.DueDate), StoryPoints: in.StoryPoints, Labels: in.Labels,
 		AddLabels: in.AddLabels, RemoveLabels: in.RemoveLabels,
 	}
 	if strings.TrimSpace(in.DescriptionMarkdown) != "" {
-		upd.DescriptionMarkdown = jira.Ptr(in.DescriptionMarkdown)
+		upd.DescriptionMarkdown = jiraclient.Ptr(in.DescriptionMarkdown)
 	}
 	if strings.TrimSpace(in.Assignee) != "" {
 		id, err := h.svc.ResolveUser(ctx, in.Assignee)
 		if err != nil {
 			return upd, err
 		}
-		upd.AssigneeAccountID = jira.Ptr(id)
+		upd.AssigneeAccountID = jiraclient.Ptr(id)
 	}
 	return upd, applyClears(&upd, in.Clear)
 }
 
 // applyClears empties each named field. The input cannot change and clear the same field.
-func applyClears(upd *jira.UpdateIssueInput, names []string) error {
+func applyClears(upd *jiraclient.UpdateIssueInput, names []string) error {
 	assert.That(upd != nil, "update must not be nil")
 	assert.That(len(names) < 64, "clear list must stay short")
 	for _, raw := range names {
@@ -232,17 +232,17 @@ func applyClears(upd *jira.UpdateIssueInput, names []string) error {
 		var set bool
 		switch name {
 		case "assignee":
-			set, upd.AssigneeAccountID = upd.AssigneeAccountID != nil, jira.Ptr("")
+			set, upd.AssigneeAccountID = upd.AssigneeAccountID != nil, jiraclient.Ptr("")
 		case "parent":
-			set, upd.ParentKey = upd.ParentKey != nil, jira.Ptr("")
+			set, upd.ParentKey = upd.ParentKey != nil, jiraclient.Ptr("")
 		case "story_points", "points":
 			set, upd.ClearStoryPoints = upd.StoryPoints != nil, true
 		case "due_date", "due":
-			set, upd.DueDate = upd.DueDate != nil, jira.Ptr("")
+			set, upd.DueDate = upd.DueDate != nil, jiraclient.Ptr("")
 		case "description":
-			set, upd.DescriptionMarkdown = upd.DescriptionMarkdown != nil, jira.Ptr("")
+			set, upd.DescriptionMarkdown = upd.DescriptionMarkdown != nil, jiraclient.Ptr("")
 		case "priority":
-			set, upd.Priority = upd.Priority != nil, jira.Ptr("")
+			set, upd.Priority = upd.Priority != nil, jiraclient.Ptr("")
 		case "labels":
 			set, upd.Labels = len(upd.Labels) > 0, []string{}
 		default:
@@ -279,7 +279,7 @@ func (h *handlers) updateComment(ctx context.Context, _ *mcp.CallToolRequest, in
 func (h *handlers) transitionIssue(ctx context.Context, _ *mcp.CallToolRequest, in transitionToolInput) (*mcp.CallToolResult, any, error) {
 	assert.That(h != nil && h.svc != nil, "handlers and service must not be nil")
 	assert.That(ctx != nil, "context must not be nil")
-	opts := jira.TransitionOptions{Resolution: strings.TrimSpace(in.Resolution), CommentMarkdown: in.Comment}
+	opts := jiraclient.TransitionOptions{Resolution: strings.TrimSpace(in.Resolution), CommentMarkdown: in.Comment}
 	res, err := h.svc.Transition(ctx, in.Key, in.Transition, opts)
 	out := writeOutput(res, "")
 	out["key"], out["transition"] = in.Key, in.Transition
@@ -305,7 +305,7 @@ func (h *handlers) assignIssue(ctx context.Context, _ *mcp.CallToolRequest, in a
 	case who != "" && in.Unassign:
 		return nil, nil, fmt.Errorf("%w: give account_id or unassign, not both", errBadInput)
 	case in.Unassign:
-		who = jira.AssigneeNone
+		who = jiraclient.AssigneeNone
 	}
 	if err := h.svc.Assign(ctx, in.Key, who); err != nil {
 		return nil, nil, err
@@ -331,7 +331,7 @@ func (h *handlers) moveToBacklog(ctx context.Context, _ *mcp.CallToolRequest, in
 	if len(in.IssueKeys) == 0 {
 		return nil, nil, fmt.Errorf("%w: give at least one issue key", errBadInput)
 	}
-	if err := h.svc.MoveToSprint(ctx, in.IssueKeys, jira.SprintBacklog); err != nil {
+	if err := h.svc.MoveToSprint(ctx, in.IssueKeys, jiraclient.SprintBacklog); err != nil {
 		return nil, nil, err
 	}
 	return nil, map[string]any{"backlog": true, "count": len(in.IssueKeys)}, nil

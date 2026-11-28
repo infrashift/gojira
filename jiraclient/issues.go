@@ -1,4 +1,4 @@
-package jira
+package jiraclient
 
 import (
 	"context"
@@ -8,8 +8,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/infrashift/gojira/internal/assert"
-	"github.com/infrashift/gojira/internal/templates"
+	"github.com/infrashift/gojira/jiraclient/internal/assert"
 )
 
 const maxLabelOps = 256
@@ -106,30 +105,6 @@ func (c *Client) addCreateFields(fields map[string]any, in CreateIssueInput) {
 		fields["duedate"] = strings.TrimSpace(in.DueDate)
 	}
 	assert.That(fields["summary"] != nil, "create fields must keep the summary")
-}
-
-// CreateIssueFromTemplate creates a Jira issue from a rendered CUE template.
-func (c *Client) CreateIssueFromTemplate(ctx context.Context, r templates.Rendered) (Issue, error) {
-	assert.That(c != nil && ctx != nil, "client and context must not be nil")
-	if r.IssueType == "" {
-		return Issue{}, fmt.Errorf("%w: template %q is not an issue template", errBadRequest, r.Name)
-	}
-	parent := r.ParentKey
-	if parent == "" {
-		parent = r.EpicKey
-	}
-	issue, err := c.CreateIssue(ctx, CreateIssueInput{
-		ProjectKey:          r.Project,
-		IssueType:           r.IssueType,
-		Summary:             r.Summary,
-		DescriptionMarkdown: r.Markdown,
-		Priority:            r.Priority,
-		ParentKey:           parent,
-		Labels:              r.Labels,
-		StoryPoints:         r.StoryPoints,
-	})
-	assert.That(r.IssueType != "", "template issue type must not be empty")
-	return issue, err
 }
 
 // UpdateIssue changes the fields set in in. See UpdateIssueInput for clear rules.
@@ -317,6 +292,13 @@ func (c *Client) TransitionIssueWith(ctx context.Context, key, idOrName string, 
 	if chosenID == "" {
 		return fmt.Errorf("%w: no transition matching %q for %s", errBadRequest, target, strings.TrimSpace(key))
 	}
+	assert.That(path != "", "transition path must not be empty")
+	return c.postTransition(ctx, path, chosenID, opts)
+}
+
+// postTransition runs the transition id on the issue at path.
+func (c *Client) postTransition(ctx context.Context, path, chosenID string, opts TransitionOptions) error {
+	assert.That(c != nil && ctx != nil, "client and context must not be nil")
 	body := map[string]any{"transition": map[string]string{"id": chosenID}}
 	if r := strings.TrimSpace(opts.Resolution); r != "" {
 		body["fields"] = map[string]any{"resolution": map[string]string{"name": r}}
@@ -344,6 +326,56 @@ func matchTransitionID(transitions []Transition, target string) string {
 	}
 	assert.That(target != "", "target must stay set")
 	return ""
+}
+
+// The status categories of Jira. Each workflow status has one.
+const (
+	CategoryToDo       = "new"
+	CategoryInProgress = "indeterminate"
+	CategoryDone       = "done"
+)
+
+// ErrNoTransition tells that the workflow has no transition that matches.
+const ErrNoTransition Error = "jira: no transition"
+
+// TransitionToCategory moves an issue to a status of the first category in
+// categories that a transition reaches. It returns the transition that it
+// used, or an error that wraps ErrNoTransition.
+func (c *Client) TransitionToCategory(ctx context.Context, key string, categories ...string) (Transition, error) {
+	assert.That(c != nil && ctx != nil, "client and context must not be nil")
+	if len(categories) == 0 || len(categories) > 8 {
+		return Transition{}, fmt.Errorf("%w: give one to eight status categories", errBadRequest)
+	}
+	path, err := c.issuePath(key, "/transitions")
+	if err != nil {
+		return Transition{}, err
+	}
+	transitions, err := c.ListTransitions(ctx, key)
+	if err != nil {
+		return Transition{}, err
+	}
+	chosen, ok := matchCategory(transitions, categories)
+	if !ok {
+		return Transition{}, fmt.Errorf("%w for %s to the category %s", ErrNoTransition,
+			strings.TrimSpace(key), strings.Join(categories, " or "))
+	}
+	assert.That(chosen.ID != "", "a chosen transition has an ID")
+	return chosen, c.postTransition(ctx, path, chosen.ID, TransitionOptions{})
+}
+
+// matchCategory returns the first transition to the first category of
+// categories that a transition reaches.
+func matchCategory(transitions []Transition, categories []string) (Transition, bool) {
+	assert.That(len(categories) > 0, "categories must not be empty")
+	assert.That(len(transitions) <= maxResponseBytes, "transitions must stay bounded")
+	for _, cat := range categories {
+		for _, tr := range transitions {
+			if tr.ID != "" && strings.EqualFold(tr.To.StatusCategory.Key, strings.TrimSpace(cat)) {
+				return tr, true
+			}
+		}
+	}
+	return Transition{}, false
 }
 
 // ListComments returns comments on an issue.
@@ -502,6 +534,23 @@ func (c *Client) AddWatcher(ctx context.Context, key, accountID string) error {
 	}
 	assert.That(strings.HasSuffix(path, "/watchers"), "watchers path must end with /watchers")
 	return c.Do(ctx, http.MethodPost, path, nil, strings.TrimSpace(accountID), nil)
+}
+
+// RemoveWatcher removes a watcher. Use an account ID on Cloud and a user
+// name on Server.
+func (c *Client) RemoveWatcher(ctx context.Context, key, user string) error {
+	assert.That(c != nil && ctx != nil, "client and context must not be nil")
+	path, err := c.issuePath(key, "/watchers")
+	clean := strings.TrimSpace(user)
+	if err != nil || clean == "" {
+		return fmt.Errorf("%w: issue key and user are required", errBadRequest)
+	}
+	param := "username"
+	if c.cloud {
+		param = "accountId"
+	}
+	assert.That(strings.HasSuffix(path, "/watchers"), "watchers path must end with /watchers")
+	return c.Do(ctx, http.MethodDelete, path, url.Values{param: {clean}}, nil, nil)
 }
 
 // AddVote casts the caller vote on an issue.

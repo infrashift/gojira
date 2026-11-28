@@ -8,8 +8,8 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/infrashift/gojira/internal/assert"
-	"github.com/infrashift/gojira/internal/jira"
 	"github.com/infrashift/gojira/internal/service"
+	"github.com/infrashift/gojira/jiraclient"
 )
 
 // searchFlags holds the flags of search.
@@ -58,9 +58,9 @@ func newSearchCmd(app *App) *cobra.Command {
 }
 
 // filter returns the filter flags as an issue filter.
-func (f *searchFlags) filter() jira.IssueFilter {
+func (f *searchFlags) filter() jiraclient.IssueFilter {
 	assert.That(f != nil, "flags must not be nil")
-	out := jira.IssueFilter{
+	out := jiraclient.IssueFilter{
 		Project: strings.TrimSpace(f.project), Assignee: strings.TrimSpace(f.assignee),
 		Statuses: cleanList(f.statuses), Sprint: strings.TrimSpace(f.sprint), Types: cleanList(f.types),
 		Labels: cleanList(f.labels), Epic: strings.TrimSpace(f.epic), Text: strings.TrimSpace(f.text),

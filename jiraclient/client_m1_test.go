@@ -1,4 +1,4 @@
-package jira
+package jiraclient
 
 import (
 	"context"
@@ -13,8 +13,6 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
-
-	"github.com/infrashift/gojira/internal/config"
 )
 
 type recorded struct {
@@ -53,7 +51,7 @@ func newTestClient(t *testing.T, h http.HandlerFunc, mutate func(*Config)) *Clie
 	t.Cleanup(srv.Close)
 	cfg := Config{
 		BaseURL: srv.URL, Email: "ada@acme.test", APIToken: "synthetic-token",
-		AuthMode: config.AuthBasic, APIVersion: config.APIVersion3, RetryDelay: time.Millisecond,
+		AuthMode: AuthBasic, APIVersion: APIVersion3, RetryDelay: time.Millisecond,
 	}
 	if mutate != nil {
 		mutate(&cfg)
@@ -110,7 +108,7 @@ func TestServerModeUsesStartAtAndUserNames(t *testing.T) {
 		default:
 			w.WriteHeader(http.StatusNoContent)
 		}
-	}, func(cfg *Config) { cfg.APIVersion = config.APIVersion2 })
+	}, func(cfg *Config) { cfg.APIVersion = APIVersion2 })
 	if c.Cloud() {
 		t.Fatal("v2 on a local host must select server mode")
 	}
