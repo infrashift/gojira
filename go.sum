@@ -71,8 +71,8 @@ github.com/hexops/gotextdiff v1.0.3 h1:gitA9+qJrrTCsiCl7+kh75nPqQt1cx4ZkudSTLoUq
 github.com/hexops/gotextdiff v1.0.3/go.mod h1:pSWU5MAI3yDq+fZBTazCSJysOMbxWL1BSow5/V2vxeg=
 github.com/inconshreveable/mousetrap v1.1.0 h1:wN+x4NVGpMsO7ErUn/mUI3vEoE6Jt13X2s0bqwp9tc8=
 github.com/inconshreveable/mousetrap v1.1.0/go.mod h1:vpF70FUmC8bwa3OWnCshd2FqLfsEA9PFc4w1p2J65bw=
-github.com/infrashift/gojira/jiraclient v0.1.0 h1:voSzqlqPaUAthmlvO49kvn35zNwH63+X+liMF/rLSDg=
-github.com/infrashift/gojira/jiraclient v0.1.0/go.mod h1:vyLFw5Bai3CBLj8xL0d2XmpzfdIRgKbL/QuDS9iqeTQ=
+github.com/infrashift/gojira/jiraclient v0.1.1 h1:/aFAvpZ5zTBOS4xut8JW/kStVFtgx7dnxFvRv4DvvCE=
+github.com/infrashift/gojira/jiraclient v0.1.1/go.mod h1:vyLFw5Bai3CBLj8xL0d2XmpzfdIRgKbL/QuDS9iqeTQ=
 github.com/kr/pretty v0.3.1 h1:flRD4NNwYAUpkphVc1HcthR4KEIFJ65n8Mw5qdRn3LE=
 github.com/kr/pretty v0.3.1/go.mod h1:hoEshYVHaxMs3cyo3Yncou5ZscifuDolrwPKZanG3xk=
 github.com/kr/text v0.2.0 h1:5Nx0Ya0ZqY2ygV366QzturHI13Jq95ApcVaJBhpS+AY=
