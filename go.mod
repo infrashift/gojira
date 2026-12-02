@@ -7,7 +7,7 @@ tool (
 	honnef.co/go/tools/cmd/staticcheck
 )
 
-require github.com/infrashift/gojira/jiraclient v0.1.0
+require github.com/infrashift/gojira/jiraclient v0.1.1
 
 require (
 	charm.land/bubbles/v2 v2.2.1
