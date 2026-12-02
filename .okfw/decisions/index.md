@@ -19,4 +19,5 @@
 * [ADR-0013: Shared service layer for the CLI, MCP, and TUI](adr-0013-shared-service-layer-for-the-cli-mcp-and-tui--01a2122be786.md) - One service package holds the Jira use cases for every front end.
 * [ADR-0014: zmake targets are the CI contract](adr-0014-zmake-targets-are-the-ci-contract--01a213eb3fd4.md) - CI calls ZMakefile targets through scripts/run.sh. The forge only orchestrates, and a developer box runs the same workflow.
 * [ADR-0015: A public jiraclient module for other Go services](adr-0015-a-public-jiraclient-module-for-other-go-services--01a21d9cd9a7.md) - Move the Jira client to a nested Go module, jiraclient, for other Go services. The module imports only the standard library.
+* [ADR-0016: gojira uses the Apache License 2.0](adr-0016-gojira-uses-the-apache-license-2-0--01a237b6aaa1.md) - gojira and its jiraclient module use the Apache License 2.0, and each release archive holds LICENSE.
 

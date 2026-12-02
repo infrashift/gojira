@@ -23,9 +23,6 @@ import (
 	"github.com/infrashift/gojira/jiraclient"
 )
 
-// Version identifies the gojira binary build.
-const Version = version.Version
-
 // Error is an immutable sentinel error for CLI checks.
 type Error string
 
@@ -108,7 +105,7 @@ func NewRootCommand(app *App) *cobra.Command {
 		Short:         "Atlassian Jira CLI, terminal interface, CUE templates, and MCP v2 server",
 		SilenceUsage:  true,
 		SilenceErrors: true,
-		Version:       Version,
+		Version:       version.Version,
 	}
 	root.SetIn(app.Stdin)
 	root.SetOut(app.Stdout)

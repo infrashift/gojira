@@ -6,8 +6,12 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-02
+
 ### Added
 
+- The Apache License 2.0 in `LICENSE`, with a copy for the `jiraclient` module. Each release archive holds `LICENSE`.
+- Release archives for Linux on amd64 and arm64, with a `SHA256SUMS` file and a signed record of each build. A tag `vX.Y.Z` on `main` starts the release workflow. `make package` builds the archives, and `make version` shows the version that a build puts in the binary.
 - Terminal interface in the acp-console style: five tabs, issue screens with glamour Markdown, and a key that opens glow.
 - TUI forms to create and edit epics, stories, tasks, subtasks, comments, and worklogs, from CUE templates or blank.
 - TUI filters by assignee, status, sprint, type, and text, plus a quick filter and JQL search.
@@ -32,6 +36,7 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 
 ### Changed
 
+- `gojira --version` shows the release tag, for example `gojira version v0.1.0`. A build from a commit without a tag shows the commit, and a plain `go build` shows `dev`.
 - The project name is now gojira. The Go module is `github.com/infrashift/gojira` and the binary is `gojira`.
 - The environment variables are now `GOJIRA_THEME`, `GOJIRA_CHECK_WHAC`, and `GOJIRA_CHECK_LEXISCOPE`. The config folder is now `~/.config/gojira`.
 - `tools.lock` pins a release of each gate tool, Go and bun included, with the SHA-256 of each Linux amd64 file. `make tools-install` puts them in `.tools/`, and the task files use them from there.
@@ -62,4 +67,5 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 - Assertions no longer stop the MCP server on bad data from Jira or from a user. The client returns an error.
 - A secret in a ticket or a comment blocks the write. The report masks the secret.
 
-[unreleased]: https://github.com/infrashift/gojira/commits/main
+[unreleased]: https://github.com/infrashift/gojira/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/infrashift/gojira/releases/tag/v0.1.0

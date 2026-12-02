@@ -24,6 +24,10 @@ export PATH := $(TOOLS)/go/bin:$(TOOLS)/bin:$(PATH)
 UAT_KEEP ?= 0
 BASE ?=
 SKIP_CHANGELOG ?= 0
+# VERSION is the release tag that a build puts in the binary: the newest vX.Y.Z
+# tag, else the commit. The pattern skips the jiraclient/vX.Y.Z module tags.
+VERSION ?= $(shell git describe --tags --match 'v[0-9]*' --always --dirty 2>/dev/null || echo dev)
+LDFLAGS := -X github.com/infrashift/gojira/internal/version.Version=$(VERSION)
 HELP_FILE := Makefile
 export GOTOOLCHAIN := local
 
@@ -31,7 +35,7 @@ export GOTOOLCHAIN := local
 
 .PHONY: help tools tools-install parity shellcheck fmt vet staticcheck lint-go lint-code lint-docs
 .PHONY: wiki cue-vet jiraclient-check secrets build test clean verify uat uat-clean uat-fixtures
-.PHONY: docs-check docs-demo docs-dev docs-build changelog changelog-entry ci
+.PHONY: docs-check docs-demo docs-dev docs-build changelog changelog-entry ci version package
 
 ## help: list the targets
 help:
@@ -107,7 +111,7 @@ secrets:
 ## build: build bin/gojira, and build the jiraclient module with no workspace
 build:
 	mkdir -p bin
-	$(GO) build -trimpath -o bin/gojira ./cmd/gojira
+	$(GO) build -trimpath -ldflags '$(LDFLAGS)' -o bin/gojira ./cmd/gojira
 	cd jiraclient && GOWORK=off $(GO) build ./...
 
 ## test: run Go tests with the race detector
@@ -116,7 +120,15 @@ test:
 
 ## clean: remove build artifacts
 clean:
-	rm -rf bin coverage.out
+	rm -rf bin dist coverage.out
+
+## version: print the version that a build puts in the binary
+version:
+	@echo $(VERSION)
+
+## package: build the release archives and SHA256SUMS into dist/ (input: VERSION=vX.Y.Z)
+package:
+	VERSION="$(VERSION)" GO="$(GO)" scripts/package.sh
 
 ## verify: run every local quality gate
 verify: tools parity shellcheck fmt vet staticcheck lint-go lint-code lint-docs changelog wiki cue-vet secrets test build jiraclient-check docs-check

@@ -50,3 +50,7 @@ Copy this text into the `AGENTS.md` or `CLAUDE.md` file of a project that uses g
 ## Package layout
 
 All packages are below `internal/`. External Go modules cannot import internal packages as a library. `cmd/gojira` holds only the binary entry point.
+
+## License
+
+gojira uses the Apache License 2.0. `LICENSE` holds the text. The `jiraclient` module has a copy in `jiraclient/LICENSE` ([ADR-0016](.okfw/decisions/adr-0016-gojira-uses-the-apache-license-2-0--01a237b6aaa1.md)).

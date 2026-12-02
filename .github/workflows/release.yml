@@ -1,0 +1,169 @@
+name: Release
+
+# Cut a release: push a semantic-version tag on a commit of main. The
+# runbook "Release gojira" in .okfw/runbooks/ tells the steps.
+#
+#   git tag -a vX.Y.Z -m "gojira vX.Y.Z" && git push origin vX.Y.Z
+#
+# The jiraclient module tags (jiraclient/vX.Y.Z) do not match the trigger.
+# Releases ship Linux only: amd64 and arm64.
+#
+# A thin adapter, like ci.yml: the jobs call Make targets through
+# scripts/run.sh. Every build job is read-only. Only `publish` can write: it
+# attests the build provenance of the archives (SLSA, verifiable with
+# `gh attestation verify`) and creates the GitHub release of the tag, with the
+# archives that `package` builds and the SHA256SUMS file that lists them.
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The tag check needs main, and the secrets gate scans the full history.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: The tag is a semantic version on main
+        run: |
+          if ! [[ "${GITHUB_REF_NAME}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::tag ${GITHUB_REF_NAME} is not vMAJOR.MINOR.PATCH[-PRERELEASE]"
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor "${GITHUB_SHA}" origin/main; then
+            echo "::error::tag ${GITHUB_REF_NAME} points at ${GITHUB_SHA}, which is not on main"
+            exit 1
+          fi
+
+      - name: CHANGELOG.md has a section for the tag
+        run: grep -q "^## \[${GITHUB_REF_NAME#v}\] - " CHANGELOG.md
+
+      - name: Cache the toolchain
+        uses: actions/cache@v6
+        with:
+          path: .tools
+          key: tools-${{ runner.os }}-${{ hashFiles('tools.lock', 'go.sum', 'docs/bun.lock') }}
+          restore-keys: tools-${{ runner.os }}-
+
+      - name: Install the toolchain
+        run: scripts/run.sh tools-install
+
+      - name: The version a build puts in the binary is the tag
+        run: test "$(scripts/run.sh -s version)" = "${GITHUB_REF_NAME}"
+
+      - name: Run every quality gate
+        run: scripts/run.sh verify
+
+  package:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Cache the toolchain
+        uses: actions/cache@v6
+        with:
+          path: .tools
+          key: tools-${{ runner.os }}-${{ hashFiles('tools.lock', 'go.sum', 'docs/bun.lock') }}
+          restore-keys: tools-${{ runner.os }}-
+
+      - name: Install the toolchain
+        run: scripts/run.sh tools-install
+
+      - name: Build the archives and SHA256SUMS
+        run: scripts/run.sh package VERSION="${GITHUB_REF_NAME}"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+
+  smoke:
+    # Each archive is unpacked and run on its own architecture, so a binary
+    # that cannot start never gets into the release.
+    name: smoke (${{ matrix.platform }})
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux_amd64
+            os: ubuntu-latest
+          - platform: linux_arm64
+            os: ubuntu-24.04-arm
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist
+      - name: Run the archived binary
+        run: |
+          name="gojira_${GITHUB_REF_NAME}_${{ matrix.platform }}"
+          (cd dist && grep " ${name}.tar.gz\$" SHA256SUMS | sha256sum -c -)
+          tar -xzf "dist/${name}.tar.gz" -C "$RUNNER_TEMP"
+          "$RUNNER_TEMP/${name}/gojira" --version | grep -Fx "gojira version ${GITHUB_REF_NAME}"
+
+  publish:
+    needs: [package, smoke]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: CHANGELOG.md
+          sparse-checkout-cone-mode: false
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist
+
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: dist/gojira_*.tar.gz
+
+      - name: Write the release notes from CHANGELOG.md
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          awk -v v="$version" '
+            $0 ~ "^## \\[" v "\\] - " { on = 1; next }
+            on && /^## \[/ { exit }
+            on && /^\[[^]]+\]: / { exit }
+            on { print }
+          ' CHANGELOG.md >"$RUNNER_TEMP/notes.md"
+          test -s "$RUNNER_TEMP/notes.md"
+
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          prerelease=""
+          [[ "${GITHUB_REF_NAME}" == *-* ]] && prerelease="--prerelease"
+          gh release create "${GITHUB_REF_NAME}" dist/* \
+            --repo "${GITHUB_REPOSITORY}" \
+            --verify-tag \
+            --title "gojira ${GITHUB_REF_NAME}" \
+            --notes-file "$RUNNER_TEMP/notes.md" \
+            ${prerelease}
