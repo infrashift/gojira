@@ -6,6 +6,8 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-02
+
 ### Added
 
 - `LICENSE` with the text of the Apache License 2.0. The license of the module was not stated before.
@@ -21,5 +23,6 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 - `Config.Limiter` for a request rate, and `Config.UserAgent`.
 - The package `markup`: Markdown to ADF v1 and wiki markup, and back.
 
-[unreleased]: https://github.com/infrashift/gojira/compare/jiraclient/v0.1.0...HEAD
+[unreleased]: https://github.com/infrashift/gojira/compare/jiraclient/v0.1.1...HEAD
+[0.1.1]: https://github.com/infrashift/gojira/compare/jiraclient/v0.1.0...jiraclient/v0.1.1
 [0.1.0]: https://github.com/infrashift/gojira/releases/tag/jiraclient/v0.1.0
