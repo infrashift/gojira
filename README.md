@@ -2,6 +2,8 @@
 
 `gojira` is an Atlassian Jira client in Go. It has a Cobra CLI, a Bubble Tea v2 terminal interface, a CUE template engine, and an MCP v2 stdio server. All three front ends use one service layer. Before each ticket or comment write, the service runs `whac` (secrets) and `lexiscope` (ASD-STE100).
 
+Read the documentation at <https://infrashift.github.io/gojira/>.
+
 ## Capabilities
 
 - **Jira REST client (`jiraclient`):** Calls Jira Cloud REST API v3, Jira Software Agile REST API v1.0, and Jira Server REST API v2. It finds custom field IDs by name and follows search pages.
@@ -23,7 +25,7 @@
 
 ## Documentation
 
-The Astro Starlight site in `docs/` holds the user documentation. Run `make docs-dev` (or `zmake docs-dev`) to read it on a local server. It needs `bun`. After the repository goes public, the site is at <https://infrashift.github.io/gojira/>. The wiki pages below hold the design records.
+The Astro Starlight site in `docs/` holds the user documentation. Run `make docs-dev` (or `zmake docs-dev`) to read it on a local server. It needs `bun`. The published site is at <https://infrashift.github.io/gojira/>. The wiki pages below hold the design records.
 
 - [TUI keys and workflows](.okfw/guides/tui-keys-and-workflows--01a2123774a9.md)
 - [Configuration reference](.okfw/guides/configuration-reference--01a21237f081.md)

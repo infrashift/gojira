@@ -8,6 +8,7 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 
 ### Changed
 
+- The README gives the link to the documentation site at <https://infrashift.github.io/gojira/>. GitHub Pages publishes the site from `main`.
 - gojira requires `jiraclient` v0.1.1, the first version of the module with the Apache License 2.0 in `LICENSE`. The code of the client does not change.
 
 ## [0.1.0] - 2026-12-02
