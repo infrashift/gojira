@@ -124,9 +124,10 @@ func TestExecFailures(t *testing.T) {
 			"whac timed out after 200ms"},
 		{"output limit", map[string]string{"FLOOD": "1"}, func(c *Config) { c.MaxOutputBytes = 10000 }, true,
 			"whac output exceeds 10000 bytes"},
-		{"missing path", nil, func(c *Config) { c.WhacBin = "/nonexistent/whac" }, true, "whac not found"},
+		{"missing path", nil, func(c *Config) { c.WhacBin = "/nonexistent/whac" }, true,
+			"whac (whac-a-leak secret scanner) not found: /nonexistent/whac does not exist. Install it from"},
 		{"missing path warn", nil, func(c *Config) { c.WhacBin = "/nonexistent/whac"; c.WhacMode = ModeWarn },
-			false, "whac not found"},
+			false, "whac (whac-a-leak secret scanner) not found: /nonexistent/whac does not exist. Install it from"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -141,8 +142,12 @@ func TestExecFailures(t *testing.T) {
 			if IsBlocked(err) != tc.blockErr {
 				t.Fatalf("err = %v, want blocked=%v", err, tc.blockErr)
 			}
-			if len(rep.Warnings) != 1 || rep.Warnings[0] != tc.warning {
-				t.Fatalf("warnings = %q, want %q", rep.Warnings, tc.warning)
+			msgs := rep.Warnings
+			if tc.blockErr {
+				msgs = rep.Errors
+			}
+			if len(msgs) != 1 || !strings.HasPrefix(msgs[0], tc.warning) {
+				t.Fatalf("errors = %q, warnings = %q, want %q", rep.Errors, rep.Warnings, tc.warning)
 			}
 			if err != nil && strings.Contains(err.Error(), "AKIA") {
 				t.Fatal("error must not hold whac stderr")
@@ -175,7 +180,7 @@ func TestExecLookup(t *testing.T) {
 	cfg := DefaultConfig()
 	cfg.LexiscopeMode = ModeOff
 	_, err := execCheck(t, cfg, sample())
-	if !IsBlocked(err) || !strings.Contains(err.Error(), "whac not found") {
+	if !IsBlocked(err) || !strings.Contains(err.Error(), "no whac in PATH or in "+filepath.Join(home, ".local", "bin")) {
 		t.Fatalf("err = %v", err)
 	}
 	bin := filepath.Join(home, ".local", "bin")

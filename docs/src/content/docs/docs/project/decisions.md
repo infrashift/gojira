@@ -86,11 +86,18 @@ this list. Agents get JSON Schema draft 2020-12.
 
 An agent can paste a secret into a ticket by mistake. Each write runs the
 pinned `whac` and `lexiscope` binaries and merges their reports into one
-SARIF 2.1.0 log. Secrets block the write by default. The check fails closed
-when whac is not there.
+SARIF 2.1.0 log. ADR-0017 makes each tool optional.
 
 ## ADR-0013: Shared service layer for the CLI, MCP and TUI
 
 The three front ends each called the Jira client, so a check on one front
 end did not protect the others. `internal/service` now holds every use case
 and every write. A fix in the service applies to all three front ends.
+
+## ADR-0017: Optional content check integrations
+
+A new install with no `whac` binary stopped each write, and the error did not
+tell how to correct it. Now each tool is an optional integration in
+`[integrations.whac]` or `[integrations.lexiscope]`. A tool runs only when the
+config enables it. Each tool in block mode fails closed. The error tells where
+gojira looked for the binary and how to correct the problem.

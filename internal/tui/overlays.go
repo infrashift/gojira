@@ -76,6 +76,9 @@ func (m *Model) showFindings(err error) {
 		}
 		fmt.Fprintf(&b, "%s %s line %d: %s\n", san(f.Tool), san(f.RuleID), f.Line, short(san(f.Message), 90))
 	}
+	for _, e := range be.Report.Errors {
+		b.WriteString("error: " + san(e) + "\n")
+	}
 	for _, w := range be.Report.Warnings {
 		b.WriteString("note: " + san(w) + "\n")
 	}

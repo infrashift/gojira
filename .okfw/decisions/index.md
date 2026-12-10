@@ -20,4 +20,5 @@
 * [ADR-0014: zmake targets are the CI contract](adr-0014-zmake-targets-are-the-ci-contract--01a213eb3fd4.md) - CI calls ZMakefile targets through scripts/run.sh. The forge only orchestrates, and a developer box runs the same workflow.
 * [ADR-0015: A public jiraclient module for other Go services](adr-0015-a-public-jiraclient-module-for-other-go-services--01a21d9cd9a7.md) - Move the Jira client to a nested Go module, jiraclient, for other Go services. The module imports only the standard library.
 * [ADR-0016: gojira uses the Apache License 2.0](adr-0016-gojira-uses-the-apache-license-2-0--01a237b6aaa1.md) - gojira and its jiraclient module use the Apache License 2.0, and each release archive holds LICENSE.
+* [ADR-0017: Optional content check integrations](adr-0017-optional-content-check-integrations--01a25d38aeee.md) - The whac and lexiscope checks run only when config.toml enables them. Each fails closed in block mode.
 

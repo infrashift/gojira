@@ -132,8 +132,15 @@ func (m Model) previewView() string {
 func (m Model) findingLines() string {
 	rep := m.flow.report
 	assert.That(len(rep.Style) < 1<<16 && len(rep.Secrets) < 1<<16, "findings must stay bounded")
-	if len(rep.Style)+len(rep.Secrets)+len(rep.Warnings) == 0 {
-		return m.st.OK.Render("✓ whac and lexiscope found nothing") + "\n"
+	if rep.Decision == contentcheck.DecisionUnchecked {
+		return m.st.Muted.Render("no content check integration is enabled") + "\n"
+	}
+	if len(rep.Style)+len(rep.Secrets)+len(rep.Errors)+len(rep.Warnings) == 0 {
+		who := "content checks"
+		if len(rep.Tools) > 0 {
+			who = strings.Join(rep.Tools, " and ")
+		}
+		return m.st.OK.Render("✓ "+who+" found nothing") + "\n"
 	}
 	var b strings.Builder
 	for i, f := range append(append([]contentcheck.Finding{}, rep.Secrets...), rep.Style...) {
@@ -146,6 +153,9 @@ func (m Model) findingLines() string {
 			st = m.st.Danger
 		}
 		b.WriteString(st.Render(fmt.Sprintf("%s %s line %d: %s", san(f.Tool), san(f.RuleID), f.Line, short(san(f.Message), 80))) + "\n")
+	}
+	for _, e := range rep.Errors {
+		b.WriteString(m.st.Danger.Render("error: "+san(e)) + "\n")
 	}
 	for _, w := range rep.Warnings {
 		b.WriteString(m.st.Muted.Render("note: "+san(w)) + "\n")

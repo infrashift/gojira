@@ -75,7 +75,7 @@ func (f *checkFlags) run(ctx context.Context, app *App, args []string) error {
 		return werr
 	}
 	if be != nil || rep.Blocked {
-		return &ExitError{Code: ExitBlocked, Err: fmt.Errorf("content check blocked: %w", errBlocked(err))}
+		return &ExitError{Code: ExitBlocked, Err: errBlocked(err)}
 	}
 	return nil
 }
@@ -86,7 +86,7 @@ func errBlocked(err error) error {
 	if err != nil {
 		return err
 	}
-	out := errors.New(contentcheck.DecisionBlocked)
+	out := errors.New("content check " + contentcheck.DecisionBlocked)
 	assert.That(out != nil, "fallback error must not be nil")
 	return out
 }
@@ -151,11 +151,11 @@ func (a *App) writeCheckReport(rep contentcheck.Report) error {
 			return err
 		}
 	}
-	decision := rep.Decision
-	if decision == "" {
-		decision = contentcheck.DecisionClean
+	if rep.Decision == contentcheck.DecisionUnchecked {
+		return a.writeLine("decision: " + decisionText(rep))
 	}
-	return a.writeLine(fmt.Sprintf("decision: %s (%d secret, %d style finding(s))", decision, len(rep.Secrets), len(rep.Style)))
+	return a.writeLine(fmt.Sprintf("decision: %s (%d secret, %d style finding(s), %d tool error(s))",
+		decisionText(rep), len(rep.Secrets), len(rep.Style), len(rep.Errors)))
 }
 
 // checkService builds an offline service for checks. It needs no Jira connection.

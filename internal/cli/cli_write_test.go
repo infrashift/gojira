@@ -363,3 +363,18 @@ func TestExitCode(t *testing.T) {
 		t.Fatal("blocked exit code is wrong")
 	}
 }
+
+func TestFindingRowsAndDecisionText(t *testing.T) {
+	rep := contentcheck.Report{Decision: contentcheck.DecisionBlocked, Errors: []string{"whac not found"}, Warnings: []string{"slow"}}
+	rows := findingRows(rep)
+	if len(rows) != 2 || rows[0][2] != "error" || rows[0][4] != "whac not found" || rows[1][2] != "warning" {
+		t.Fatalf("rows = %q", rows)
+	}
+	if got := decisionText(contentcheck.Report{}); got != contentcheck.DecisionClean {
+		t.Fatalf("empty decision = %q", got)
+	}
+	got := decisionText(contentcheck.Report{Decision: contentcheck.DecisionUnchecked})
+	if !strings.HasPrefix(got, "unchecked (no content check integration is enabled") {
+		t.Fatalf("unchecked = %q", got)
+	}
+}

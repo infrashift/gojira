@@ -49,12 +49,41 @@ const (
 	EnvCheckLexis = "GOJIRA_CHECK_LEXISCOPE"
 )
 
-// Content check modes for whac and lexiscope.
+// Content check modes for whac and lexiscope. An integration accepts block
+// or warn. The GOJIRA_CHECK_* variables also accept off.
 const (
 	CheckBlock = "block"
 	CheckWarn  = "warn"
 	CheckOff   = "off"
 )
+
+// movedKey returns the new place of an old [checks] key.
+func movedKey(key string) (string, bool) {
+	assert.That(len(key) < 1<<10, "key must stay short")
+	to := ""
+	switch key {
+	case "checks.whac":
+		to = "integrations.whac.enabled and integrations.whac.mode"
+	case "checks.lexiscope":
+		to = "integrations.lexiscope.enabled and integrations.lexiscope.mode"
+	case "checks.whac_bin":
+		to = "integrations.whac.bin"
+	case "checks.lexiscope_bin":
+		to = "integrations.lexiscope.bin"
+	case "checks.whac_threshold":
+		to = "integrations.whac.threshold"
+	case "checks.whac_config_dir":
+		to = "integrations.whac.config_dir"
+	case "checks.lexiscope_fail_on":
+		to = "integrations.lexiscope.fail_on"
+	case "checks.lexiscope_ruleset":
+		to = "integrations.lexiscope.ruleset"
+	case "checks.allow_terms":
+		to = "integrations.lexiscope.allow_terms"
+	}
+	assert.That(to == "" || strings.HasPrefix(to, "integrations."), "a new key must be an integration key")
+	return to, to != ""
+}
 
 // Error is an immutable sentinel error for config failures.
 type Error string
@@ -76,23 +105,57 @@ type File struct {
 	ThemeLight    string             `toml:"theme_light,omitempty"`
 	Profiles      map[string]Profile `toml:"profiles,omitempty"`
 	Checks        Checks             `toml:"checks,omitempty"`
+	Integrations  Integrations       `toml:"integrations,omitempty"`
 	TUI           TUI                `toml:"tui,omitempty"`
 	Templates     Templates          `toml:"templates,omitempty"`
 }
 
-// Checks configures the whac and lexiscope content checks on Jira writes.
+// Checks configures the content checks that apply to all integrations.
 type Checks struct {
-	Whac             string   `toml:"whac,omitempty"`
-	Lexiscope        string   `toml:"lexiscope,omitempty"`
-	WhacBin          string   `toml:"whac_bin,omitempty"`
-	LexiscopeBin     string   `toml:"lexiscope_bin,omitempty"`
-	WhacThreshold    string   `toml:"whac_threshold,omitempty"`
-	WhacConfigDir    string   `toml:"whac_config_dir,omitempty"`
-	LexiscopeFailOn  string   `toml:"lexiscope_fail_on,omitempty"`
-	LexiscopeRuleset string   `toml:"lexiscope_ruleset,omitempty"`
-	AllowTerms       []string `toml:"allow_terms,omitempty"`
-	SARIFDir         string   `toml:"sarif_dir,omitempty"`
-	AllowOverride    bool     `toml:"allow_override,omitempty"`
+	SARIFDir      string `toml:"sarif_dir,omitempty"`
+	AllowOverride bool   `toml:"allow_override,omitempty"`
+}
+
+// Integrations configures the optional content check tools. A tool runs
+// only when its table sets enabled = true.
+type Integrations struct {
+	Whac      WhacIntegration      `toml:"whac,omitempty"`
+	Lexiscope LexiscopeIntegration `toml:"lexiscope,omitempty"`
+}
+
+// WhacIntegration configures the whac secret scan. Mode is block (the default) or warn.
+type WhacIntegration struct {
+	Enabled   *bool  `toml:"enabled,omitempty"`
+	Mode      string `toml:"mode,omitempty"`
+	Bin       string `toml:"bin,omitempty"`
+	Threshold string `toml:"threshold,omitempty"`
+	ConfigDir string `toml:"config_dir,omitempty"`
+}
+
+// On reports whether the config enables the whac integration.
+func (w WhacIntegration) On() bool {
+	on := w.Enabled != nil && *w.Enabled
+	assert.That(!on || w.Enabled != nil, "an enabled integration must say so")
+	assert.That(on || w.Enabled == nil || !*w.Enabled, "a disabled integration must not be on")
+	return on
+}
+
+// LexiscopeIntegration configures the lexiscope ASD-STE100 check. Mode is warn (the default) or block.
+type LexiscopeIntegration struct {
+	Enabled    *bool    `toml:"enabled,omitempty"`
+	Mode       string   `toml:"mode,omitempty"`
+	Bin        string   `toml:"bin,omitempty"`
+	FailOn     string   `toml:"fail_on,omitempty"`
+	Ruleset    string   `toml:"ruleset,omitempty"`
+	AllowTerms []string `toml:"allow_terms,omitempty"`
+}
+
+// On reports whether the config enables the lexiscope integration.
+func (l LexiscopeIntegration) On() bool {
+	on := l.Enabled != nil && *l.Enabled
+	assert.That(!on || l.Enabled != nil, "an enabled integration must say so")
+	assert.That(on || l.Enabled == nil || !*l.Enabled, "a disabled integration must not be on")
+	return on
 }
 
 // TUI configures the terminal interface.
@@ -152,6 +215,7 @@ type Resolved struct {
 	ThemeLight       string
 	NoColor          bool
 	Checks           Checks
+	Integrations     Integrations
 	TUI              TUI
 	Templates        Templates
 }
@@ -240,7 +304,11 @@ func decodeFile(path string, data []byte) (File, error) {
 		return File{}, fmt.Errorf("%w: %s: %w", errBadConfig, path, err)
 	}
 	if extra := md.Undecoded(); len(extra) > 0 {
-		return File{}, fmt.Errorf("%w: %s: unknown key %q", errBadConfig, path, extra[0].String())
+		key := extra[0].String()
+		if to, ok := movedKey(key); ok {
+			return File{}, fmt.Errorf("%w: %s: key %q moved to %s", errBadConfig, path, key, to)
+		}
+		return File{}, fmt.Errorf("%w: %s: unknown key %q", errBadConfig, path, key)
 	}
 	return f, nil
 }
@@ -297,14 +365,15 @@ func Resolve(f File, profileOverride string, env EnvReader) (Resolved, error) {
 	assert.That(env != nil, "env reader must not be nil")
 	assert.That(APIVersion3 == "3", "default API version constant must stay 3")
 	r := Resolved{
-		AuthMode:   AuthBasic,
-		APIVersion: APIVersion3,
-		Theme:      f.Theme,
-		ThemeDark:  f.ThemeDark,
-		ThemeLight: f.ThemeLight,
-		Checks:     f.Checks,
-		TUI:        f.TUI,
-		Templates:  f.Templates,
+		AuthMode:     AuthBasic,
+		APIVersion:   APIVersion3,
+		Theme:        f.Theme,
+		ThemeDark:    f.ThemeDark,
+		ThemeLight:   f.ThemeLight,
+		Checks:       f.Checks,
+		Integrations: f.Integrations,
+		TUI:          f.TUI,
+		Templates:    f.Templates,
 	}
 	name := pickProfileName(f.ActiveProfile, profileOverride, env)
 	r.ProfileName = name
@@ -366,8 +435,9 @@ func applyEnv(r *Resolved, env EnvReader) error {
 	applyStringEnv(&r.DefaultProject, env, EnvProject)
 	applyStringEnv(&r.Deployment, env, EnvDeployment)
 	applyStringEnv(&r.ThemeEnv, env, EnvTheme)
-	applyStringEnv(&r.Checks.Whac, env, EnvCheckWhac)
-	applyStringEnv(&r.Checks.Lexiscope, env, EnvCheckLexis)
+	if err := applyIntegrationEnv(r, env); err != nil {
+		return err
+	}
 	if v, ok := env.Lookup(EnvNoColor); ok && v != "" {
 		r.NoColor = true
 	}
@@ -389,6 +459,61 @@ func applyStringEnv(dst *string, env EnvReader, key string) {
 	}
 }
 
+// applyIntegrationEnv applies GOJIRA_CHECK_WHAC and GOJIRA_CHECK_LEXISCOPE.
+func applyIntegrationEnv(r *Resolved, env EnvReader) error {
+	assert.That(r != nil, "resolved pointer must not be nil")
+	assert.That(env != nil, "env reader must not be nil")
+	on, mode, err := checkEnv(env, EnvCheckWhac)
+	if err != nil {
+		return err
+	}
+	if on != nil {
+		r.Integrations.Whac.Enabled = on
+		r.Integrations.Whac.Mode = cmpOr(mode, r.Integrations.Whac.Mode)
+	}
+	on, mode, err = checkEnv(env, EnvCheckLexis)
+	if err != nil {
+		return err
+	}
+	if on != nil {
+		r.Integrations.Lexiscope.Enabled = on
+		r.Integrations.Lexiscope.Mode = cmpOr(mode, r.Integrations.Lexiscope.Mode)
+	}
+	return nil
+}
+
+// cmpOr returns a when it is not empty, and b otherwise.
+func cmpOr(a, b string) string {
+	assert.That(len(a) < 1<<10 && len(b) < 1<<10, "values must stay short")
+	if a != "" {
+		return a
+	}
+	assert.That(a == "", "a must be empty here")
+	return b
+}
+
+// checkEnv reads a GOJIRA_CHECK_* variable. The value block or warn enables
+// the integration with that mode. The value off disables it. A nil result
+// means that the variable is not set.
+func checkEnv(env EnvReader, key string) (*bool, string, error) {
+	assert.That(env != nil && key != "", "env and key must be valid")
+	v, ok := env.Lookup(key)
+	v = strings.ToLower(strings.TrimSpace(v))
+	if !ok || v == "" {
+		return nil, "", nil
+	}
+	on := true
+	switch v {
+	case CheckBlock, CheckWarn:
+		return &on, v, nil
+	case CheckOff:
+		on = false
+		return &on, "", nil
+	}
+	assert.That(v != CheckOff, "off must return above")
+	return nil, "", fmt.Errorf("%w: %s %q must be block, warn, or off", errBadConfig, key, v)
+}
+
 func finalizeResolved(r Resolved) (Resolved, error) {
 	r.BaseURL = strings.TrimRight(r.BaseURL, "/")
 	r.AuthMode = strings.ToLower(r.AuthMode)
@@ -408,7 +533,7 @@ func finalizeResolved(r Resolved) (Resolved, error) {
 	if r.Deployment != "" && r.Deployment != "cloud" && r.Deployment != "server" {
 		return Resolved{}, fmt.Errorf("%w: deployment %q must be cloud or server", errBadConfig, r.Deployment)
 	}
-	if err := checkModes(r.Checks); err != nil {
+	if err := checkIntegrations(r.Integrations); err != nil {
 		return Resolved{}, err
 	}
 	assert.That(r.AuthMode == AuthBasic || r.AuthMode == AuthPAT, "auth mode must be valid")
@@ -416,14 +541,29 @@ func finalizeResolved(r Resolved) (Resolved, error) {
 	return r, nil
 }
 
-func checkModes(c Checks) error {
+// checkIntegrations checks the mode of each integration. A table with
+// settings must also set enabled, so that no integration is on or off by accident.
+func checkIntegrations(in Integrations) error {
 	assert.That(CheckBlock != CheckWarn, "check modes must differ")
-	for _, m := range []struct{ name, val string }{{"checks.whac", c.Whac}, {"checks.lexiscope", c.Lexiscope}} {
-		v := strings.ToLower(strings.TrimSpace(m.val))
-		if v != "" && v != CheckBlock && v != CheckWarn && v != CheckOff {
-			return fmt.Errorf("%w: %s %q must be block, warn, or off", errBadConfig, m.name, m.val)
+	w, l := in.Whac, in.Lexiscope
+	items := [2]struct {
+		name, mode string
+		enabled    *bool
+		settings   bool
+	}{
+		{"whac", w.Mode, w.Enabled, w.Mode+w.Bin+w.Threshold+w.ConfigDir != ""},
+		{"lexiscope", l.Mode, l.Enabled, l.Mode+l.Bin+l.FailOn+l.Ruleset != "" || len(l.AllowTerms) > 0},
+	}
+	for _, it := range items {
+		v := strings.ToLower(strings.TrimSpace(it.mode))
+		if v != "" && v != CheckBlock && v != CheckWarn {
+			return fmt.Errorf("%w: integrations.%s.mode %q must be block or warn", errBadConfig, it.name, it.mode)
+		}
+		if it.enabled == nil && it.settings {
+			return fmt.Errorf("%w: [integrations.%s] in config.toml has settings but no enabled key; set enabled = true or enabled = false",
+				errBadConfig, it.name)
 		}
 	}
-	assert.That(CheckOff != "", "off mode must be set")
+	assert.That(len(items) == 2, "both integrations must be checked")
 	return nil
 }

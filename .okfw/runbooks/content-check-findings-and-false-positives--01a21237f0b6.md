@@ -19,7 +19,7 @@ generated:
 
 # Content check findings and false positives
 
-Every ticket and comment write runs whac and lexiscope first. See [ADR-0012](/decisions/adr-0012-content-checks-with-whac-and-lexiscope--01a2122c8976.md).
+Every ticket and comment write runs the enabled tools (whac, lexiscope) first. See [ADR-0012](/decisions/adr-0012-content-checks-with-whac-and-lexiscope--01a2122c8976.md) and [ADR-0017](/decisions/adr-0017-optional-content-check-integrations--01a25d38aeee.md).
 
 ## A whac finding blocks the write
 
@@ -34,19 +34,23 @@ Every ticket and comment write runs whac and lexiscope first. See [ADR-0012](/de
 2. Copy the `partialFingerprints["whacFingerprint/v1"]` value of the result.
 3. Add the fingerprint to an allowlist directory: `whac --config-dir DIR allow add FINGERPRINT --reason "REASON"`.
 4. whac writes the entry to `DIR/allowlist.cue`. Write a reason for each entry.
-5. Set `checks.whac_config_dir` in `config.toml` to `DIR`.
+5. Set `config_dir` in `[integrations.whac]` in `config.toml` to `DIR`.
 6. Run the check again.
 7. Never add a real secret to the allowlist.
 
-## whac is not on the PATH
+## A tool is not on the PATH
 
-In block mode the write stops. The write also stops when whac fails or times out. `make tools-install` puts the version in `tools.lock` in `.tools/bin/`. Put that folder on the `PATH`, or set `checks.whac_bin`.
+In block mode the write stops. The write also stops when the tool fails or times out. This rule applies to whac and to lexiscope. The error tells where gojira looked for the binary. Do one of these steps:
+
+1. Run `make tools-install`. It puts the version in `tools.lock` in `.tools/bin/`. Put that folder on the `PATH`.
+2. Set `bin` in `[integrations.whac]` or `[integrations.lexiscope]` to the full path of the binary.
+3. Set `enabled = false` in the integration table to stop the check.
 
 ## lexiscope warns
 
 1. Read each warning. Each has a rule ID, such as `STE-100-03` (passive voice) or `STE-100-04` (modal verbs).
 2. Write short sentences in the active voice with approved words.
-3. Add technical words that the team approves to `checks.allow_terms`.
+3. Add technical words that the team approves to `allow_terms` in `[integrations.lexiscope]`.
 
 ## Find old reports
 

@@ -71,7 +71,7 @@ func New(opts Options) (*mcp.Server, error) {
 		&mcp.ServerOptions{
 			Logger: logger,
 			Instructions: "Atlassian Jira MCP v2 server. Descriptions and comments use Markdown and convert to ADF v1 or Wiki Markup. " +
-				"Every write runs the whac and lexiscope content checks first. Use the author_jira_content prompt to write content that passes.",
+				"Every write runs the enabled content checks (whac and lexiscope) first. Use the author_jira_content prompt to write content that passes.",
 		},
 	)
 	h := &handlers{svc: svc, client: svc.Client(), eng: svc.Templates()}
@@ -170,11 +170,23 @@ func writeOutcome(err error, out any) (*mcp.CallToolResult, any, error) {
 	}
 	var be *contentcheck.BlockedError
 	if errors.As(err, &be) {
-		return errorResult(be.Error() + ". Rewrite the flagged lines (see the SARIF results) and call the tool again."),
-			blockedPayload(be), nil
+		return errorResult(be.Error() + ". " + blockedAdvice(be.Report)), blockedPayload(be), nil
 	}
 	assert.That(err != nil, "error must not be nil here")
 	return nil, nil, err
+}
+
+// toolFailureAdvice tells an agent not to retry when a check tool cannot run.
+const toolFailureAdvice = "A content check tool could not run. Do not retry: the operator must fix the gojira setup."
+
+// blockedAdvice tells an agent what to do about a blocked write.
+func blockedAdvice(rep contentcheck.Report) string {
+	assert.That(len(toolFailureAdvice) > 0, "advice must stay set")
+	if len(rep.Errors) > 0 {
+		return toolFailureAdvice
+	}
+	assert.That(len(rep.Errors) == 0, "findings advice needs no tool error")
+	return "Rewrite the flagged lines (see the SARIF results) and call the tool again."
 }
 
 // blockedPayload returns the structured content of a blocked write.
@@ -183,7 +195,7 @@ func blockedPayload(be *contentcheck.BlockedError) map[string]any {
 	findings := append(append([]contentcheck.Finding{}, be.Report.Secrets...), be.Report.Style...)
 	out := map[string]any{
 		"blocked": true, "reason": be.Reason, "decision": be.Report.Decision,
-		"findings": findings, "warnings": be.Report.Warnings, "sarif": be.Report.SARIF,
+		"findings": findings, "errors": be.Report.Errors, "warnings": be.Report.Warnings, "sarif": be.Report.SARIF,
 	}
 	assert.That(len(findings) == len(be.Report.Secrets)+len(be.Report.Style), "findings must hold every finding")
 	return out

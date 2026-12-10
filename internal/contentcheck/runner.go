@@ -92,6 +92,25 @@ func contextError(err error) error {
 	return err
 }
 
+// NotFoundError tells where the runner looked for a tool. It matches ErrToolNotFound.
+type NotFoundError struct {
+	Detail string
+}
+
+// Error returns the sentinel text and the detail.
+func (e *NotFoundError) Error() string {
+	assert.That(e != nil, "not-found error must not be nil")
+	assert.That(len(ErrToolNotFound) > 0, "sentinel must stay set")
+	return string(ErrToolNotFound) + ": " + e.Detail
+}
+
+// Is reports whether target is ErrToolNotFound.
+func (e *NotFoundError) Is(target error) bool {
+	assert.That(e != nil, "not-found error must not be nil")
+	assert.That(len(ErrToolNotFound) > 0, "sentinel must stay set")
+	return target == ErrToolNotFound //nolint:errorlint // Is compares the target itself.
+}
+
 // resolveBin finds a tool. A name without a slash comes from PATH and then
 // from $HOME/.local/bin.
 func resolveBin(bin string) (string, error) {
@@ -105,23 +124,27 @@ func resolveBin(bin string) (string, error) {
 	}
 	home, herr := os.UserHomeDir()
 	if herr != nil || home == "" {
-		return "", fmt.Errorf("%w: %s", ErrToolNotFound, bin)
+		return "", &NotFoundError{Detail: "no " + bin + " in PATH"}
+	}
+	local := filepath.Join(home, ".local", "bin")
+	if _, serr := os.Stat(filepath.Join(local, bin)); errors.Is(serr, fs.ErrNotExist) {
+		return "", &NotFoundError{Detail: "no " + bin + " in PATH or in " + local}
 	}
 	assert.That(home != "", "home directory must be set here")
-	return checkExecutable(filepath.Join(home, ".local", "bin", bin))
+	return checkExecutable(filepath.Join(local, bin))
 }
 
 func checkExecutable(path string) (string, error) {
 	assert.That(path != "", "path must not be empty")
 	info, err := os.Stat(path)
 	if errors.Is(err, fs.ErrNotExist) {
-		return "", fmt.Errorf("%w: %s", ErrToolNotFound, path)
+		return "", &NotFoundError{Detail: path + " does not exist"}
 	}
 	if err != nil {
 		return "", fmt.Errorf("contentcheck: stat tool: %w", err)
 	}
 	if info.IsDir() || info.Mode().Perm()&0o111 == 0 {
-		return "", fmt.Errorf("%w: %s is not executable", ErrToolNotFound, path)
+		return "", &NotFoundError{Detail: path + " is not executable"}
 	}
 	assert.That(!info.IsDir(), "tool path must not be a directory")
 	return path, nil

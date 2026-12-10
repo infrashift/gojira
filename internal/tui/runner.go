@@ -17,7 +17,7 @@ type Runner struct{}
 // Run builds the service with content checks, loads themes, and runs the TUI.
 func (Runner) Run(ctx context.Context, req cli.TUIRequest) error {
 	assert.That(ctx != nil && req.Client != nil, "context and Jira client must not be nil")
-	checker, err := service.NewChecker(req.Resolved.Checks, "")
+	checker, err := service.NewChecker(req.Resolved.Checks, req.Resolved.Integrations, "")
 	if err != nil {
 		return err
 	}

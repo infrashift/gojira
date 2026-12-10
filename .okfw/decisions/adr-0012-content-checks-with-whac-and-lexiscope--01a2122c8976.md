@@ -8,11 +8,11 @@ tags:
   - "ste100"
   - "sarif"
 x-okfw-created: "2026-11-25T04:07:18-06:00"
-x-okfw-timestamp: "2026-11-25T04:18:32-06:00"
+x-okfw-timestamp: "2026-12-09T17:52:10-06:00"
 description: "Each write runs whac and lexiscope, merges SARIF 2.1.0 reports, and blocks secrets."
 generated:
   by: "claude-code/opus-5-5"
-  at: "2026-11-25T04:07:18-06:00"
+  at: "2026-12-09T17:52:10-06:00"
 status: "stable"
 ---
 
@@ -43,3 +43,7 @@ AI agents create and edit Jira tickets and comments through the MCP server and t
 - A blocked write never reaches Jira. The caller gets the SARIF log.
 - SARIF viewers and code scan tools read the saved reports.
 - Each write takes up to one more second for the two scans.
+
+## Amendment
+
+[ADR-0017](/decisions/adr-0017-optional-content-check-integrations--01a25d38aeee.md) replaces the default modes, the `[checks]` keys for each tool and the fail-closed rule of this ADR. Each tool is now an optional integration in `[integrations.whac]` or `[integrations.lexiscope]`. Each tool in block mode fails closed.

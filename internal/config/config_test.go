@@ -3,6 +3,7 @@ package config
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -131,5 +132,72 @@ func TestTUIMouseOn(t *testing.T) {
 		if got := c.in.MouseOn(); got != c.want {
 			t.Fatalf("MouseOn(%v) = %v, want %v", c.in.Mouse, got, c.want)
 		}
+	}
+}
+
+func TestLoadRejectsMovedCheckKey(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config.toml")
+	if err := os.WriteFile(path, []byte("[checks]\nwhac_bin = \"/opt/whac\"\n"), 0o600); err != nil {
+		t.Fatalf("write failed: %v", err)
+	}
+	_, err := Load(path)
+	if err == nil || !strings.Contains(err.Error(), `key "checks.whac_bin" moved to integrations.whac.bin`) {
+		t.Fatalf("err = %v", err)
+	}
+}
+
+func TestLoadIntegrations(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config.toml")
+	data := "[integrations.whac]\nenabled = true\nbin = \"/opt/whac\"\n\n" +
+		"[integrations.lexiscope]\nenabled = false\nmode = \"block\"\nallow_terms = [\"Kubernetes\"]\n"
+	if err := os.WriteFile(path, []byte(data), 0o600); err != nil {
+		t.Fatalf("write failed: %v", err)
+	}
+	f, err := Load(path)
+	if err != nil {
+		t.Fatalf("load: %v", err)
+	}
+	r, err := Resolve(f, "", mapEnv{})
+	if err != nil {
+		t.Fatalf("resolve: %v", err)
+	}
+	w, l := r.Integrations.Whac, r.Integrations.Lexiscope
+	if !w.On() || w.Bin != "/opt/whac" || l.On() || l.Mode != "block" || len(l.AllowTerms) != 1 {
+		t.Fatalf("integrations = %+v", r.Integrations)
+	}
+	if (Integrations{}).Whac.On() || (Integrations{}).Lexiscope.On() {
+		t.Fatal("an absent integration must be off")
+	}
+}
+
+func TestResolveIntegrationErrors(t *testing.T) {
+	on := true
+	cases := map[string]File{
+		"settings without enabled": {Integrations: Integrations{Whac: WhacIntegration{Bin: "/opt/whac"}}},
+		"bad mode":                 {Integrations: Integrations{Lexiscope: LexiscopeIntegration{Enabled: &on, Mode: "off"}}},
+		"terms without enabled":    {Integrations: Integrations{Lexiscope: LexiscopeIntegration{AllowTerms: []string{"x"}}}},
+	}
+	for name, f := range cases {
+		if _, err := Resolve(f, "", mapEnv{}); err == nil {
+			t.Fatalf("%s: Resolve accepted the config", name)
+		}
+	}
+	if _, err := Resolve(File{}, "", mapEnv{EnvCheckWhac: "loud"}); err == nil {
+		t.Fatal("bad GOJIRA_CHECK_WHAC must fail")
+	}
+}
+
+func TestResolveCheckEnv(t *testing.T) {
+	on := true
+	f := File{Integrations: Integrations{Whac: WhacIntegration{Enabled: &on, Bin: "/opt/whac"}}}
+	r, err := Resolve(f, "", mapEnv{EnvCheckWhac: "off", EnvCheckLexis: "Block"})
+	if err != nil {
+		t.Fatalf("resolve: %v", err)
+	}
+	if r.Integrations.Whac.On() || !r.Integrations.Lexiscope.On() || r.Integrations.Lexiscope.Mode != CheckBlock {
+		t.Fatalf("integrations = %+v", r.Integrations)
+	}
+	if !f.Integrations.Whac.On() {
+		t.Fatal("Resolve must not change the File")
 	}
 }

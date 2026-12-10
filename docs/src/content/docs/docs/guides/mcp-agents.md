@@ -62,7 +62,7 @@ An agent writes Jira content from a template in four steps:
    The result holds JSON Schema, the field list and example data.
 2. Write a draft of the data.
 3. Call `jira_check_content` with the template name and the data. The tool
-   runs whac and lexiscope with no write. Fix each finding and check again.
+   runs the enabled scanners with no write. Fix each finding and check again.
 4. Call `jira_create_from_template` with `dry_run: true`, then with
    `dry_run: false`. For a comment, give `issue_key`.
 
@@ -70,7 +70,9 @@ The `author_jira_content` prompt gives the agent these steps.
 
 A write tool runs the content checks again before it calls Jira. When the
 checks block the write, the tool returns `isError` with the findings and the
-SARIF log. See [Content Checks](../content-checks/).
+SARIF log. When a scanner cannot run, the result has an `errors` list and
+tells the agent not to try again: the operator must correct the setup. See
+[Content Checks](../content-checks/).
 
 The agent cannot turn the checks off. A `warn` or `off` override needs
 `checks.allow_override = true` in `config.toml`.

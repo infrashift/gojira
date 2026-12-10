@@ -31,13 +31,15 @@ in read-only mode.
 | `jira_list_templates` | List the CUE templates |
 | `jira_get_template_schema` | Return the JSON Schema, the field list and example data of a template |
 | `jira_render_template` | Check data against a template and render Markdown, ADF v1 and Wiki Markup, with no write |
-| `jira_check_content` | Run whac and lexiscope on Markdown or a rendered template, with no write. The result holds the SARIF log. |
+| `jira_check_content` | Run the enabled scanners (whac, lexiscope) on Markdown or a rendered template, with no write. The result holds the SARIF log. |
 
 ## Write tools
 
 `--read-only` removes these tools from discovery and from dispatch. Each
-write runs the content checks first. A block returns `isError` with the
-findings and the SARIF log. See [Content Checks](../../guides/content-checks/).
+write runs the enabled content checks first. A block returns `isError` with the
+findings and the SARIF log. When a scanner cannot run, the result has an
+`errors` list and tells the agent not to try again. See
+[Content Checks](../../guides/content-checks/).
 
 | Tool | Destructive | Idempotent | Purpose |
 |---|---|---|---|

@@ -24,7 +24,7 @@ the Jira use cases, the templates and the content checks.
 | `jiraclient` | The REST client for Jira Cloud v3, Jira Server v2 and Agile v1.0, with bounded retries |
 | `internal/templates` | The CUE template engine: load, check, render, field lists and JSON Schema |
 | `jiraclient/markup` | Markdown to ADF v1 and Wiki Markup, and back |
-| `internal/contentcheck` | Runs whac and lexiscope as separate processes |
+| `internal/contentcheck` | Runs the enabled tools, whac and lexiscope, as separate processes |
 | `internal/sarif` | A small SARIF 2.1.0 model. It merges the two reports. |
 | `internal/config` | Reads `config.toml` and the environment, and resolves the profile |
 | `internal/theme` | The built-in themes and the TOML theme loader |
@@ -68,8 +68,8 @@ backend and no terminal.
    1. templates: merge --data and --set, check with CUE, render Markdown
                │
    2. contentcheck: write the text to a private temporary file
-               │      ├── whac scan       (secrets)
-               │      └── lexiscope scan  (ASD-STE100)
+               │      ├── whac scan       (secrets, if enabled)
+               │      └── lexiscope scan  (ASD-STE100, if enabled)
                │      merge into one SARIF 2.1.0 log
                │
         block? ──yes──► stop, return the findings (exit code 3, isError)

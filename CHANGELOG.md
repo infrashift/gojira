@@ -6,10 +6,26 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 
 ## [Unreleased]
 
+### Added
+
+- `[integrations.whac]` and `[integrations.lexiscope]` in `config.toml` configure each content check tool. Each table has `enabled`, `mode`, `bin` and the settings of the tool. See ADR-0017.
+- The report of a content check has a `tools` list and an `errors` list. The result `unchecked` tells that the config enables no tool.
+
 ### Changed
 
+- **Incompatible:** The content check tools are optional. A tool runs only when its integration sets `enabled = true`. With no integration, gojira writes with no check.
+- **Incompatible:** The per-tool keys of `[checks]` moved to the integration tables. An old key, such as `checks.whac_bin`, stops the config load, and the error gives the new key. `[checks]` keeps `sarif_dir` and `allow_override`.
+- `GOJIRA_CHECK_WHAC` and `GOJIRA_CHECK_LEXISCOPE` enable an integration with `block` or `warn`, and disable it with `off`.
+- The `--checks warn|off` override changes only the enabled tools.
+- A blocked content check gives the error `content check blocked: REASON` with no repeated prefix.
 - The README gives the link to the documentation site at <https://infrashift.github.io/gojira/>. GitHub Pages publishes the site from `main`.
 - gojira requires `jiraclient` v0.1.1, the first version of the module with the Apache License 2.0 in `LICENSE`. The code of the client does not change.
+
+### Fixed
+
+- lexiscope in `block` mode fails closed. Before, the write continued when the `lexiscope` binary was not there or when lexiscope failed.
+- When gojira cannot find a content check tool, the error names the tool and tells where gojira looked. It tells the operator to install the tool, set `bin`, or set `enabled = false`.
+- An MCP result for a tool failure tells the agent not to try again, because the operator must correct the setup.
 
 ## [0.1.0] - 2026-12-02
 

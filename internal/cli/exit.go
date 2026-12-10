@@ -160,22 +160,40 @@ func (a *App) writeReport(rep contentcheck.Report) error {
 		return a.writeJSON(rep.SARIF)
 	}
 	rows := findingRows(rep)
-	assert.That(len(rows) == len(rep.Secrets)+len(rep.Style)+len(rep.Warnings), "every finding needs a row")
+	assert.That(len(rows) == len(rep.Secrets)+len(rep.Style)+len(rep.Errors)+len(rep.Warnings), "every finding needs a row")
 	return a.writeTableTo(a.Stderr, []string{"TOOL", "RULE", "LEVEL", "LINE", "MESSAGE"}, rows)
 }
 
-// findingRows converts the findings and the warnings of a report to table rows.
+// findingRows converts the findings, the tool errors, and the warnings of a
+// report to table rows.
 func findingRows(rep contentcheck.Report) [][]string {
 	assert.That(len(rep.Secrets) < 1<<16, "secret list must stay bounded")
-	rows := make([][]string, 0, len(rep.Secrets)+len(rep.Style)+len(rep.Warnings))
+	rows := make([][]string, 0, len(rep.Secrets)+len(rep.Style)+len(rep.Errors)+len(rep.Warnings))
 	for _, list := range [][]contentcheck.Finding{rep.Secrets, rep.Style} {
 		for _, f := range list {
 			rows = append(rows, []string{f.Tool, f.RuleID, f.Level, strconv.Itoa(f.Line), f.Message})
 		}
+	}
+	for _, e := range rep.Errors {
+		rows = append(rows, []string{"gojira", "tool-failure", "error", "", e})
 	}
 	for _, w := range rep.Warnings {
 		rows = append(rows, []string{"gojira", "warning", "warning", "", w})
 	}
 	assert.That(len(rows) >= len(rep.Warnings), "rows must hold the warnings")
 	return rows
+}
+
+// decisionText returns the result of a report for text output.
+func decisionText(rep contentcheck.Report) string {
+	assert.That(len(contentcheck.DecisionUnchecked) > 0, "unchecked decision must stay set")
+	switch rep.Decision {
+	case "":
+		return contentcheck.DecisionClean
+	case contentcheck.DecisionUnchecked:
+		return rep.Decision + " (no content check integration is enabled; set enabled = true under " +
+			"[integrations.whac] or [integrations.lexiscope] in config.toml)"
+	}
+	assert.That(rep.Decision != "", "decision must be set here")
+	return rep.Decision
 }

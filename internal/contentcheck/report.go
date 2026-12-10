@@ -2,29 +2,31 @@ package contentcheck
 
 import (
 	"path/filepath"
+	"strings"
 
 	"github.com/infrashift/gojira/internal/assert"
 	"github.com/infrashift/gojira/internal/sarif"
 )
 
 // assemble builds the report from the tool outcomes. It returns a failure
-// reason when whac in block mode could not run.
+// reason when a tool in block mode could not run.
 func (k *Checker) assemble(outcomes [2]outcome, dir, target string) (Report, string) {
 	assert.That(k != nil, "checker must not be nil")
 	assert.That(dir != "" && target != "", "dir and target must not be empty")
-	var rep Report
-	failure := ""
+	rep := Report{Tools: make([]string, 0, len(outcomes))}
 	ran := make([]outcome, 0, len(outcomes))
 	for i := range outcomes {
 		o := outcomes[i]
 		if o.mode == ModeOff {
 			continue
 		}
+		rep.Tools = append(rep.Tools, o.tool)
 		if o.failure != "" {
-			rep.Warnings = append(rep.Warnings, o.failure)
-			if o.tool == ToolWhac && o.mode == ModeBlock {
+			if o.mode == ModeBlock {
+				rep.Errors = append(rep.Errors, o.failure)
 				rep.Blocked = true
-				failure = o.failure
+			} else {
+				rep.Warnings = append(rep.Warnings, o.failure)
 			}
 			continue
 		}
@@ -39,6 +41,7 @@ func (k *Checker) assemble(outcomes [2]outcome, dir, target string) (Report, str
 		logs = append(logs, o.log)
 	}
 	rep.SARIF = sarif.Merge(logs...)
+	failure := strings.Join(rep.Errors, "; ")
 	assert.That(failure == "" || rep.Blocked, "a failure must block the report")
 	return rep, failure
 }
@@ -90,9 +93,12 @@ func toFinding(tool string, r sarif.Result) Finding {
 func decide(rep Report) string {
 	assert.That(len(DecisionClean) > 0, "clean decision must stay set")
 	d := DecisionClean
-	if rep.Blocked {
+	switch {
+	case len(rep.Tools) == 0:
+		d = DecisionUnchecked
+	case rep.Blocked:
 		d = DecisionBlocked
-	} else if len(rep.Secrets)+len(rep.Style)+len(rep.Warnings) > 0 {
+	case len(rep.Secrets)+len(rep.Style)+len(rep.Warnings) > 0:
 		d = DecisionWarned
 	}
 	assert.That(d != DecisionBlocked || rep.Blocked, "blocked decision needs a blocked report")

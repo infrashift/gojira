@@ -29,6 +29,7 @@ args=(
   --allow-term pagination
   --allow-term Attachment
   --allow-term Resolution
+  --allow-term integration
 )
 
 # The SARIF run records every finding. The text run below sets the exit status.

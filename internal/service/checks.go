@@ -21,23 +21,32 @@ type Checker interface {
 
 const errOverride Error = "service: content check override is off; set checks.allow_override = true"
 
-// CheckConfig converts config.Checks to a contentcheck.Config.
-func CheckConfig(c config.Checks) (contentcheck.Config, error) {
-	assert.That(len(c.AllowTerms) <= contentcheck.MaxAllowTerms*4, "allow terms must stay bounded")
+// CheckConfig converts the integration settings to a contentcheck.Config.
+// A tool that is not enabled gets mode off.
+func CheckConfig(in config.Integrations) (contentcheck.Config, error) {
+	w, l := in.Whac, in.Lexiscope
+	assert.That(len(l.AllowTerms) <= contentcheck.MaxAllowTerms*4, "allow terms must stay bounded")
 	out := contentcheck.DefaultConfig()
-	if err := setMode(&out.WhacMode, c.Whac); err != nil {
-		return out, err
+	out.WhacMode, out.LexiscopeMode = contentcheck.ModeOff, contentcheck.ModeOff
+	if w.On() {
+		out.WhacMode = contentcheck.ModeBlock
+		if err := setMode(&out.WhacMode, w.Mode); err != nil {
+			return out, err
+		}
 	}
-	if err := setMode(&out.LexiscopeMode, c.Lexiscope); err != nil {
-		return out, err
+	if l.On() {
+		out.LexiscopeMode = contentcheck.ModeWarn
+		if err := setMode(&out.LexiscopeMode, l.Mode); err != nil {
+			return out, err
+		}
 	}
-	setText(&out.WhacBin, c.WhacBin)
-	setText(&out.LexiscopeBin, c.LexiscopeBin)
-	setText(&out.WhacThreshold, c.WhacThreshold)
-	setText(&out.WhacConfigDir, c.WhacConfigDir)
-	setText(&out.LexiscopeFailOn, c.LexiscopeFailOn)
-	setText(&out.LexiscopeRuleset, c.LexiscopeRuleset)
-	out.AllowTerms = append(out.AllowTerms, c.AllowTerms...)
+	setText(&out.WhacBin, w.Bin)
+	setText(&out.LexiscopeBin, l.Bin)
+	setText(&out.WhacThreshold, w.Threshold)
+	setText(&out.WhacConfigDir, w.ConfigDir)
+	setText(&out.LexiscopeFailOn, l.FailOn)
+	setText(&out.LexiscopeRuleset, l.Ruleset)
+	out.AllowTerms = append(out.AllowTerms, l.AllowTerms...)
 	assert.That(out.WhacMode != "" && out.LexiscopeMode != "", "modes must be set")
 	return out, nil
 }
@@ -65,10 +74,11 @@ func setText(dst *string, v string) {
 }
 
 // NewChecker builds a content checker from settings. An override of "warn"
-// or "off" sets both tools and needs checks.allow_override.
-func NewChecker(c config.Checks, override string) (*contentcheck.Checker, error) {
+// or "off" sets each enabled tool and needs checks.allow_override.
+// An override never enables a tool.
+func NewChecker(c config.Checks, in config.Integrations, override string) (*contentcheck.Checker, error) {
 	assert.That(len(override) < 64, "override must stay short")
-	cfg, err := CheckConfig(c)
+	cfg, err := CheckConfig(in)
 	if err != nil {
 		return nil, err
 	}
@@ -78,8 +88,12 @@ func NewChecker(c config.Checks, override string) (*contentcheck.Checker, error)
 		if !c.AllowOverride {
 			return nil, errOverride
 		}
-		cfg.WhacMode = contentcheck.Mode(strings.ToLower(strings.TrimSpace(override)))
-		cfg.LexiscopeMode = cfg.WhacMode
+		m := contentcheck.Mode(strings.ToLower(strings.TrimSpace(override)))
+		for _, dst := range []*contentcheck.Mode{&cfg.WhacMode, &cfg.LexiscopeMode} {
+			if *dst != contentcheck.ModeOff {
+				*dst = m
+			}
+		}
 	default:
 		return nil, fmt.Errorf("%w: --checks must be default, warn, or off", errBadInput)
 	}
@@ -97,12 +111,12 @@ type CheckInput struct {
 }
 
 // Check runs the content checks. It returns a *contentcheck.BlockedError when
-// a finding or a tool failure blocks the write. With no checker it returns a
-// clean report.
+// a finding or a tool failure blocks the write. With no checker it returns an
+// unchecked report.
 func (s *Service) Check(ctx context.Context, in CheckInput) (contentcheck.Report, error) {
 	assert.That(s != nil && ctx != nil, "service and context must not be nil")
 	if s.checker == nil {
-		return contentcheck.Report{Decision: contentcheck.DecisionClean}, nil
+		return contentcheck.Report{Tools: []string{}, Decision: contentcheck.DecisionUnchecked}, nil
 	}
 	rep, err := s.checker.Check(ctx, contentcheck.Content{
 		Kind: in.Kind, Target: in.Target, Summary: in.Summary, Markdown: in.Markdown,
