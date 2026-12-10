@@ -6,6 +6,8 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-09
+
 ### Added
 
 - `[integrations.whac]` and `[integrations.lexiscope]` in `config.toml` configure each content check tool. Each table has `enabled`, `mode`, `bin` and the settings of the tool. See ADR-0017.
@@ -88,5 +90,6 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 - Assertions no longer stop the MCP server on bad data from Jira or from a user. The client returns an error.
 - A secret in a ticket or a comment blocks the write. The report masks the secret.
 
-[unreleased]: https://github.com/infrashift/gojira/compare/v0.1.0...HEAD
+[unreleased]: https://github.com/infrashift/gojira/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/infrashift/gojira/releases/tag/v0.2.0
 [0.1.0]: https://github.com/infrashift/gojira/releases/tag/v0.1.0
