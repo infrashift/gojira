@@ -51,20 +51,28 @@ gojira selects the active profile from `--profile`, then `JIRA_PROFILE`, then `a
 
 ## Content checks (`[checks]`)
 
-See [ADR-0012](/decisions/adr-0012-content-checks-with-whac-and-lexiscope--01a2122c8976.md).
+See [ADR-0012](/decisions/adr-0012-content-checks-with-whac-and-lexiscope--01a2122c8976.md) and [ADR-0017](/decisions/adr-0017-optional-content-check-integrations--01a25d38aeee.md).
 
 | Key | Default | Meaning |
 |---|---|---|
-| `whac` | `block` | `block`, `warn`, or `off` for secrets |
-| `lexiscope` | `warn` | `block`, `warn`, or `off` for ASD-STE100 style |
-| `whac_bin`, `lexiscope_bin` | `PATH`, then `~/.local/bin` | The tool binaries |
-| `whac_threshold` | `LOW` | The lowest whac severity that counts |
-| `whac_config_dir` | an empty directory | The whac rule and allowlist layers |
-| `lexiscope_fail_on` | `warning` | The lowest lexiscope severity that counts |
-| `lexiscope_ruleset` | `ste-100` | The lexiscope ruleset |
-| `allow_terms` | no value | More approved technical terms for lexiscope. They go on top of the built-in project terms. |
 | `sarif_dir` | no value | A directory for one SARIF report for each checked write |
-| `allow_override` | `false` | Lets `--checks warn` or `--checks off` change the modes |
+| `allow_override` | `false` | Lets `--checks warn` or `--checks off` change the modes of the enabled tools |
+
+## Integrations (`[integrations.whac]`, `[integrations.lexiscope]`)
+
+Each tool runs only when its table sets `enabled = true`. A table that has settings must also have the `enabled` key. An old per-tool key in `[checks]` stops the config load, and the error gives the new key.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `whac.enabled`, `lexiscope.enabled` | `false` | Run the tool before each write |
+| `whac.mode` | `block` | `block` or `warn` for secrets |
+| `lexiscope.mode` | `warn` | `block` or `warn` for ASD-STE100 style |
+| `whac.bin`, `lexiscope.bin` | `PATH`, then `~/.local/bin` | The tool binaries |
+| `whac.threshold` | `LOW` | The lowest whac severity that counts |
+| `whac.config_dir` | an empty directory | The whac rule and allowlist layers |
+| `lexiscope.fail_on` | `warning` | The lowest lexiscope severity that counts |
+| `lexiscope.ruleset` | `ste-100` | The lexiscope ruleset |
+| `lexiscope.allow_terms` | no value | More approved technical terms for lexiscope. They go on top of the built-in project terms. |
 
 ## Other tables
 

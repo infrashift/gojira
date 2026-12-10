@@ -1,18 +1,39 @@
 ---
 title: Content Checks
-description: gojira scans each ticket and comment for secrets with whac and for ASD-STE100 style with lexiscope before the write.
+description: gojira can scan each ticket and comment for secrets with whac and for ASD-STE100 style with lexiscope before the write.
 ---
 
-Before each write of a ticket or a comment, gojira runs two scanners on the
+Before each write of a ticket or a comment, gojira can run two scanners on the
 text:
 
-* [whac](https://infrashift.github.io/whac-a-leak/) finds secrets, such as
-  API keys and private keys.
-* lexiscope checks the text against the ASD-STE100 rules of Simplified
-  Technical English.
+* [whac](https://infrashift.github.io/whac-a-leak/) (whac-a-leak) finds
+  secrets, such as API keys and private keys.
+* [lexiscope](https://github.com/infrashift/lexiscope) checks the text against
+  the ASD-STE100 rules of Simplified Technical English.
 
-The service layer runs the checks. The CLI, the TUI and the MCP server cannot
-skip them. A blocked write never gets to Jira.
+Each scanner is an optional integration. A scanner runs only when you enable
+its integration in `config.toml`. With no integration, gojira writes to Jira
+with no check, and `gojira check` shows the result `unchecked`.
+
+The service layer runs the enabled checks. The CLI, the TUI and the MCP server
+cannot skip them. A blocked write never gets to Jira.
+
+## Enable the integrations
+
+Install the scanners, then add one table for each scanner:
+
+```toml
+[integrations.whac]
+enabled = true
+mode = "block"
+
+[integrations.lexiscope]
+enabled = true
+mode = "warn"
+```
+
+A table that has settings must also have the `enabled` key. gojira does not
+start when the key is not there, so no scanner is on or off by accident.
 
 ## Which writes are checked
 
@@ -24,22 +45,18 @@ skip them. A blocked write never gets to Jira.
 
 ## Modes
 
-Each scanner has a mode:
+Each enabled scanner has a mode:
 
-| Mode | Result of a finding |
-|---|---|
-| `block` | The write stops. The command exits with code `3`. |
-| `warn` | The write continues. The report shows the findings. |
-| `off` | The scanner does not run. |
+| Mode | Result of a finding | Result when the scanner cannot run |
+|---|---|---|
+| `block` | The write stops. The command exits with code `3`. | The write stops. The command exits with code `3`. |
+| `warn` | The write continues. The report shows the findings. | The write continues. The report shows a warning. |
 
-The defaults are `whac = "block"` and `lexiscope = "warn"`. Set the modes in
-`config.toml` or in the environment:
+The default mode of whac is `block`. The default mode of lexiscope is `warn`.
 
-```toml
-[checks]
-whac = "block"
-lexiscope = "warn"
-```
+The environment variables `GOJIRA_CHECK_WHAC` and `GOJIRA_CHECK_LEXISCOPE`
+replace the settings of the file. The value `block` or `warn` enables the
+integration with that mode. The value `off` disables the integration.
 
 ```sh
 export GOJIRA_CHECK_LEXISCOPE=block
@@ -47,20 +64,32 @@ export GOJIRA_CHECK_LEXISCOPE=block
 
 ### Fail closed
 
-In block mode, whac must run. The write stops when the `whac` binary is not
-there, when whac fails or when whac times out. Install whac or set
-`checks.whac_bin`.
+In block mode, the scanner must run. The write stops when the binary is not
+there, when the scanner fails or when the scanner times out. The error tells
+where gojira looked for the binary and how to correct the problem:
+
+```text
+TOOL    RULE          LEVEL  LINE  MESSAGE
+gojira  tool-failure  error        whac (whac-a-leak secret scanner) not found: no whac in PATH or in /home/ada/.local/bin. Install it from https://infrashift.github.io/whac-a-leak/, set integrations.whac.bin to its path, or set integrations.whac.enabled = false
+decision: blocked (0 secret, 0 style finding(s), 1 tool error(s))
+```
+
+To correct the problem, do one of these steps:
+
+* Install the scanner in a `PATH` directory or in `~/.local/bin`.
+* Set `bin` in the integration table to the full path of the binary.
+* Set `enabled = false` in the integration table to stop the check.
 
 ### Override for one command
 
 The write commands have a `--checks` flag with the values `default`, `warn`
-and `off`. `warn` and `off` set both scanners. They work only when the config
-has `checks.allow_override = true`. So an agent cannot turn the checks off by
-itself.
+and `off`. `warn` and `off` set each enabled scanner. They do not enable a
+scanner. They work only when the config has `checks.allow_override = true`.
+So an agent cannot turn the checks off by itself.
 
 ## Check text with no write
 
-`gojira check` runs the two scanners and does not call Jira.
+`gojira check` runs the enabled scanners and does not call Jira.
 
 ```sh
 gojira check note.md                       # a Markdown file
@@ -76,7 +105,7 @@ An example result:
 TOOL       RULE        LEVEL    LINE  MESSAGE
 lexiscope  STE-100-03  warning  1     "being retried" can be passive voice. Name the actor and use the active voice.
 lexiscope  STE-100-04  error    1     Do not use "should".
-decision: warned (0 secret, 2 style finding(s))
+decision: warned (0 secret, 2 style finding(s), 0 tool error(s))
 ```
 
 | Exit code | Meaning |
@@ -87,7 +116,7 @@ decision: warned (0 secret, 2 style finding(s))
 
 ## SARIF 2.1.0 output
 
-gojira merges the two reports into one SARIF 2.1.0 log with two runs. The log
+gojira merges the reports into one SARIF 2.1.0 log with one run for each scanner. The log
 uses a logical URI for the text, such as `jira:comment/OPS-41/10001`. It never
 shows the path of the temporary file.
 
@@ -128,11 +157,12 @@ Use an allowlist only for a false positive. Never allowlist a real secret.
    whac --config-dir ~/.config/gojira/whac allow add <fingerprint> --reason "test fixture"
    ```
 
-4. Set `checks.whac_config_dir` to that directory:
+4. Set `config_dir` in the whac integration to that directory:
 
    ```toml
-   [checks]
-   whac_config_dir = "/home/dev/.config/gojira/whac"
+   [integrations.whac]
+   enabled = true
+   config_dir = "/home/dev/.config/gojira/whac"
    ```
 
 5. Run the check again.
@@ -148,10 +178,11 @@ approved words.
 
 lexiscope does not know all technical words. gojira gives lexiscope a list of
 project terms, such as `Epic`, `Sprint`, `Backlog`, `JQL` and `Jira`. Add the
-terms of the team to `checks.allow_terms`:
+terms of the team to `allow_terms` in the lexiscope integration:
 
 ```toml
-[checks]
+[integrations.lexiscope]
+enabled = true
 allow_terms = ["Kubernetes", "runbook"]
 ```
 
@@ -161,10 +192,10 @@ The new terms go on top of the built-in list.
 
 | Key | Default | Meaning |
 |---|---|---|
-| `whac_bin`, `lexiscope_bin` | `PATH`, then `~/.local/bin` | The scanner binaries |
-| `whac_threshold` | `LOW` | The lowest whac severity that counts |
-| `lexiscope_fail_on` | `warning` | The lowest lexiscope severity that counts |
-| `lexiscope_ruleset` | `ste-100` | The lexiscope ruleset |
+| `[integrations.whac] bin`, `[integrations.lexiscope] bin` | `PATH`, then `~/.local/bin` | The scanner binaries |
+| `[integrations.whac] threshold` | `LOW` | The lowest whac severity that counts |
+| `[integrations.lexiscope] fail_on` | `warning` | The lowest lexiscope severity that counts |
+| `[integrations.lexiscope] ruleset` | `ste-100` | The lexiscope ruleset |
 
-Each scanner has a timeout of 10 seconds. The two scanners run at the same
+Each scanner has a timeout of 10 seconds. The enabled scanners run at the same
 time. See [Configuration](../../reference/configuration/) for all keys.

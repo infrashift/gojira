@@ -14,7 +14,17 @@ make build        # or: zmake build
 bin/gojira --version
 ```
 
-The content checks need two more tools on the `PATH` or in `~/.local/bin`: `whac` (secret scan) and `lexiscope` (ASD-STE100 style). Without `whac`, gojira refuses each write by default. See [Content Checks](../guides/content-checks/).
+The content checks are optional. They use two more tools: `whac` (secret scan) and `lexiscope` (ASD-STE100 style). Install them on the `PATH` or in `~/.local/bin`, then enable them in `config.toml`:
+
+```toml
+[integrations.whac]
+enabled = true
+
+[integrations.lexiscope]
+enabled = true
+```
+
+With no integration, gojira writes to Jira with no check. See [Content Checks](../guides/content-checks/).
 
 ## Connect to Jira Cloud
 

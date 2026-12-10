@@ -73,7 +73,7 @@ func (a *App) writeTemplateResult(res service.TemplateResult, req service.Templa
 		if err := a.writeLine(res.Rendered.Markdown); err != nil {
 			return err
 		}
-		if err := a.writeLine("Dry run: checks " + res.Report.Decision + "; no write. Payload:"); err != nil {
+		if err := a.writeLine("Dry run: checks " + decisionText(res.Report) + "; no write. Payload:"); err != nil {
 			return err
 		}
 		return a.writeJSON(out.Payload)
@@ -125,7 +125,7 @@ func (a *App) writeResult(res service.WriteResult, key, summary string) error {
 		if err := a.writeLine(res.Markdown); err != nil {
 			return err
 		}
-		return a.writeLine("Dry run: checks " + res.Report.Decision + "; no write.")
+		return a.writeLine("Dry run: checks " + decisionText(res.Report) + "; no write.")
 	}
 	if res.Issue.Key != "" {
 		key = res.Issue.Key

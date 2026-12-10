@@ -61,9 +61,15 @@ deployment = "server"
 default_project = "ENG"
 
 [checks]
-whac = "block"
-lexiscope = "warn"
 sarif_dir = "/home/ada/.local/state/gojira/sarif"
+
+[integrations.whac]
+enabled = true
+mode = "block"
+
+[integrations.lexiscope]
+enabled = true
+mode = "warn"
 
 [tui]
 refresh_seconds = 60
@@ -117,21 +123,63 @@ name.
 
 ## Content checks
 
-The `[checks]` table sets the whac and lexiscope checks. See
+The `[checks]` table holds the settings for all content checks. See
 [Content Checks](../../guides/content-checks/).
 
 | Key | Default | Meaning |
 |---|---|---|
-| `whac` | `block` | `block`, `warn` or `off` for secrets |
-| `lexiscope` | `warn` | `block`, `warn` or `off` for ASD-STE100 style |
-| `whac_bin`, `lexiscope_bin` | `PATH`, then `~/.local/bin` | The scanner binaries |
-| `whac_threshold` | `LOW` | The lowest whac severity that counts |
-| `whac_config_dir` | an empty directory | The whac rule and allowlist layers |
-| `lexiscope_fail_on` | `warning` | The lowest lexiscope severity that counts |
-| `lexiscope_ruleset` | `ste-100` | The lexiscope ruleset |
-| `allow_terms` | none | Approved technical terms. They go on top of the built-in project terms. |
 | `sarif_dir` | none | A directory for one SARIF file for each checked write |
 | `allow_override` | `false` | Lets `--checks warn` and `--checks off` change the modes |
+
+## Integrations
+
+Each scanner is an optional integration with its own table. A scanner runs
+only when its table has `enabled = true`. A table that has settings must also
+have the `enabled` key.
+
+`[integrations.whac]` sets the secret scan:
+
+| Key | Default | Meaning |
+|---|---|---|
+| `enabled` | `false` | Run whac before each write |
+| `mode` | `block` | `block` or `warn` |
+| `bin` | `PATH`, then `~/.local/bin` | The whac binary |
+| `threshold` | `LOW` | The lowest whac severity that counts |
+| `config_dir` | an empty directory | The whac rule and allowlist layers |
+
+`[integrations.lexiscope]` sets the ASD-STE100 check:
+
+| Key | Default | Meaning |
+|---|---|---|
+| `enabled` | `false` | Run lexiscope before each write |
+| `mode` | `warn` | `block` or `warn` |
+| `bin` | `PATH`, then `~/.local/bin` | The lexiscope binary |
+| `fail_on` | `warning` | The lowest lexiscope severity that counts |
+| `ruleset` | `ste-100` | The lexiscope ruleset |
+| `allow_terms` | none | Approved technical terms. They go on top of the built-in project terms. |
+
+### Upgrade from 0.1.0
+
+gojira 0.1.0 kept these settings in `[checks]`. gojira 0.2.0 does not start
+with an old key, such as `checks.whac_bin`. The error gives the new key. Move
+each old key to its new place:
+
+| Old key in `[checks]` | New key |
+|---|---|
+| `whac = "block"` | `[integrations.whac]` with `enabled = true` and `mode = "block"` |
+| `whac = "off"` | `[integrations.whac]` with `enabled = false`, or no table |
+| `lexiscope = "warn"` | `[integrations.lexiscope]` with `enabled = true` and `mode = "warn"` |
+| `whac_bin` | `[integrations.whac] bin` |
+| `whac_threshold` | `[integrations.whac] threshold` |
+| `whac_config_dir` | `[integrations.whac] config_dir` |
+| `lexiscope_bin` | `[integrations.lexiscope] bin` |
+| `lexiscope_fail_on` | `[integrations.lexiscope] fail_on` |
+| `lexiscope_ruleset` | `[integrations.lexiscope] ruleset` |
+| `allow_terms` | `[integrations.lexiscope] allow_terms` |
+
+A 0.1.0 config with no `[checks]` table ran whac in block mode and lexiscope
+in warn mode. To keep that result in 0.2.0, add the two tables with
+`enabled = true`.
 
 ## Other tables
 
@@ -157,8 +205,8 @@ The `[checks]` table sets the whac and lexiscope checks. See
 | `JIRA_PROFILE` | `active_profile` | The profile to use |
 | `GOJIRA_THEME` | `theme` | The TUI theme |
 | `NO_COLOR` | all theme settings | Any value selects the `mono` theme |
-| `GOJIRA_CHECK_WHAC` | `checks.whac` | The whac mode |
-| `GOJIRA_CHECK_LEXISCOPE` | `checks.lexiscope` | The lexiscope mode |
+| `GOJIRA_CHECK_WHAC` | `[integrations.whac] enabled`, `mode` | `block` or `warn` enables whac with that mode. `off` disables it. |
+| `GOJIRA_CHECK_LEXISCOPE` | `[integrations.lexiscope] enabled`, `mode` | `block` or `warn` enables lexiscope with that mode. `off` disables it. |
 | `VISUAL`, `EDITOR` | none | The editor for `ctrl+e` in a TUI form |
 
 ## Global flags

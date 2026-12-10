@@ -196,12 +196,32 @@ func TestResolveUserAndSprints(t *testing.T) {
 }
 
 func TestCheckerConfigAndOverride(t *testing.T) {
-	if _, err := NewChecker(config.Checks{}, "off"); err == nil {
+	on := true
+	if _, err := NewChecker(config.Checks{}, config.Integrations{}, "off"); err == nil {
 		t.Fatal("override without allow_override must fail")
 	}
-	cfg, err := CheckConfig(config.Checks{Whac: "warn", AllowTerms: []string{"Kubernetes"}})
-	if err != nil || cfg.WhacMode != contentcheck.ModeWarn || cfg.LexiscopeMode != contentcheck.ModeWarn {
+	cfg, err := CheckConfig(config.Integrations{})
+	if err != nil || cfg.WhacMode != contentcheck.ModeOff || cfg.LexiscopeMode != contentcheck.ModeOff {
+		t.Fatalf("no integration must turn both tools off: %+v, %v", cfg, err)
+	}
+	in := config.Integrations{
+		Whac:      config.WhacIntegration{Enabled: &on},
+		Lexiscope: config.LexiscopeIntegration{Enabled: &on, Mode: "block", AllowTerms: []string{"Kubernetes"}},
+	}
+	cfg, err = CheckConfig(in)
+	if err != nil || cfg.WhacMode != contentcheck.ModeBlock || cfg.LexiscopeMode != contentcheck.ModeBlock {
 		t.Fatalf("config = %+v, %v", cfg, err)
+	}
+	if cfg.AllowTerms[len(cfg.AllowTerms)-1] != "Kubernetes" {
+		t.Fatalf("allow terms = %q", cfg.AllowTerms)
+	}
+	in.Whac.Mode = "warn"
+	if cfg, err = CheckConfig(in); err != nil || cfg.WhacMode != contentcheck.ModeWarn {
+		t.Fatalf("whac warn = %+v, %v", cfg, err)
+	}
+	only := config.Integrations{Whac: config.WhacIntegration{Enabled: &on}}
+	if _, err := NewChecker(config.Checks{AllowOverride: true}, only, "warn"); err != nil {
+		t.Fatalf("override: %v", err)
 	}
 	dir := t.TempDir()
 	s, _ := newService(t, fakeChecker{}, func(r *config.Resolved) { r.Checks.SARIFDir = dir })

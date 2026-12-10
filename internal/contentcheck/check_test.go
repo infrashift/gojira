@@ -87,10 +87,18 @@ type checkCase struct {
 	decision  string
 	secrets   int
 	style     int
+	errors    []string
 	warnings  []string
 	runs      int
 	wantCalls int
 }
+
+const (
+	whacMissing = "whac (whac-a-leak secret scanner) not found: no whac in PATH. Install it from " +
+		"https://infrashift.github.io/whac-a-leak/, set integrations.whac.bin to its path, or set integrations.whac.enabled = false"
+	lexMissing = "lexiscope (ASD-STE100 checker) not found: no lexiscope in PATH. Install it from " +
+		"https://github.com/infrashift/lexiscope, set integrations.lexiscope.bin to its path, or set integrations.lexiscope.enabled = false"
+)
 
 func checkCases() []checkCase {
 	return []checkCase{
@@ -104,27 +112,34 @@ func checkCases() []checkCase {
 		{name: "style block", lexMode: ModeBlock, whac: &whacClean, lex: &lexStyle, blocked: true,
 			decision: DecisionBlocked, style: 3, runs: 2, wantCalls: 2},
 		{name: "both off", whacMode: ModeOff, lexMode: ModeOff, whac: &whacSecret, lex: &lexStyle,
-			decision: DecisionClean, runs: 0, wantCalls: 0},
+			decision: DecisionUnchecked, runs: 0, wantCalls: 0},
 		{name: "whac off", whacMode: ModeOff, whac: &whacSecret, lex: &lexClean,
 			decision: DecisionClean, runs: 1, wantCalls: 1},
 		{name: "whac missing block", lex: &lexClean, blocked: true, blockErr: true,
-			decision: DecisionBlocked, warnings: []string{"whac not found"}, runs: 1, wantCalls: 2},
+			decision: DecisionBlocked, errors: []string{whacMissing}, runs: 1, wantCalls: 2},
 		{name: "whac missing warn", whacMode: ModeWarn, lex: &lexClean, decision: DecisionWarned,
-			warnings: []string{"whac not found"}, runs: 1, wantCalls: 2},
-		{name: "lexiscope missing block", lexMode: ModeBlock, whac: &whacClean, decision: DecisionWarned,
-			warnings: []string{"lexiscope not found"}, runs: 1, wantCalls: 2},
+			warnings: []string{whacMissing}, runs: 1, wantCalls: 2},
+		{name: "lexiscope missing warn", whac: &whacClean, decision: DecisionWarned,
+			warnings: []string{lexMissing}, runs: 1, wantCalls: 2},
+		{name: "lexiscope missing block", lexMode: ModeBlock, whac: &whacClean, blocked: true, blockErr: true,
+			decision: DecisionBlocked, errors: []string{lexMissing}, runs: 1, wantCalls: 2},
+		{name: "both missing block", lexMode: ModeBlock, blocked: true, blockErr: true,
+			decision: DecisionBlocked, errors: []string{whacMissing, lexMissing}, runs: 0, wantCalls: 2},
 		{name: "whac exit 2 block", whac: &reply{exit: 2}, lex: &lexClean, blocked: true, blockErr: true,
-			decision: DecisionBlocked, warnings: []string{"whac failed with exit status 2"}, runs: 1, wantCalls: 2},
-		{name: "lexiscope exit 2", lexMode: ModeBlock, whac: &whacClean, lex: &reply{exit: 2},
-			decision: DecisionWarned, warnings: []string{"lexiscope failed with exit status 2"}, runs: 1, wantCalls: 2},
+			decision: DecisionBlocked, errors: []string{"whac failed with exit status 2"}, runs: 1, wantCalls: 2},
+		{name: "lexiscope exit 2 block", lexMode: ModeBlock, whac: &whacClean, lex: &reply{exit: 2}, blocked: true,
+			blockErr: true, decision: DecisionBlocked, errors: []string{"lexiscope failed with exit status 2"},
+			runs: 1, wantCalls: 2},
+		{name: "lexiscope exit 2 warn", whac: &whacClean, lex: &reply{exit: 2}, decision: DecisionWarned,
+			warnings: []string{"lexiscope failed with exit status 2"}, runs: 1, wantCalls: 2},
 		{name: "whac timeout block", whac: &reply{block: true}, lex: &lexClean, blocked: true, blockErr: true,
-			decision: DecisionBlocked, warnings: []string{"whac timed out after 50ms"}, runs: 1, wantCalls: 2},
+			decision: DecisionBlocked, errors: []string{"whac timed out after 50ms"}, runs: 1, wantCalls: 2},
 		{name: "whac timeout warn", whacMode: ModeWarn, whac: &reply{block: true}, lex: &lexClean,
 			decision: DecisionWarned, warnings: []string{"whac timed out after 50ms"}, runs: 1, wantCalls: 2},
 		{name: "whac output limit", whac: &reply{err: ErrOutputLimit}, lex: &lexClean, blocked: true,
-			blockErr: true, decision: DecisionBlocked, warnings: []string{"whac output exceeds"}, runs: 1, wantCalls: 2},
+			blockErr: true, decision: DecisionBlocked, errors: []string{"whac output exceeds"}, runs: 1, wantCalls: 2},
 		{name: "whac bad SARIF", whac: &reply{fixture: "fake-whac", exit: 1}, lex: &lexClean, blocked: true,
-			blockErr: true, decision: DecisionBlocked, warnings: []string{"whac wrote a bad SARIF report"},
+			blockErr: true, decision: DecisionBlocked, errors: []string{"whac wrote a bad SARIF report"},
 			runs: 1, wantCalls: 2},
 	}
 }
@@ -189,14 +204,8 @@ func verifyReport(t *testing.T, tc checkCase, rep Report) {
 	if len(rep.Secrets) != tc.secrets || len(rep.Style) != tc.style {
 		t.Fatalf("secrets=%d style=%d, want %d %d", len(rep.Secrets), len(rep.Style), tc.secrets, tc.style)
 	}
-	if len(rep.Warnings) != len(tc.warnings) {
-		t.Fatalf("warnings = %q, want %q", rep.Warnings, tc.warnings)
-	}
-	for i, w := range tc.warnings {
-		if !strings.HasPrefix(rep.Warnings[i], w) {
-			t.Fatalf("warning %d = %q, want prefix %q", i, rep.Warnings[i], w)
-		}
-	}
+	verifyPrefixes(t, "errors", rep.Errors, tc.errors)
+	verifyPrefixes(t, "warnings", rep.Warnings, tc.warnings)
 	if len(rep.SARIF.Runs) != tc.runs || rep.SARIF.Version != "2.1.0" {
 		t.Fatalf("runs = %d, want %d", len(rep.SARIF.Runs), tc.runs)
 	}
@@ -204,6 +213,46 @@ func verifyReport(t *testing.T, tc checkCase, rep Report) {
 		if run.Properties[PropOverall] != tc.decision || run.Properties[PropMode] == "" {
 			t.Fatalf("run properties = %v", run.Properties)
 		}
+	}
+}
+
+func verifyPrefixes(t *testing.T, what string, got, want []string) {
+	t.Helper()
+	if len(got) != len(want) {
+		t.Fatalf("%s = %q, want %q", what, got, want)
+	}
+	for i, w := range want {
+		if !strings.HasPrefix(got[i], w) {
+			t.Fatalf("%s %d = %q, want prefix %q", what, i, got[i], w)
+		}
+	}
+}
+
+func TestCheckBlockedReasonJoinsErrors(t *testing.T) {
+	cfg := DefaultConfig()
+	cfg.LexiscopeMode = ModeBlock
+	k, err := NewWithRunner(cfg, &fakeRunner{t: t, replies: map[string]reply{}})
+	if err != nil {
+		t.Fatalf("new: %v", err)
+	}
+	_, err = k.Check(context.Background(), sample())
+	var be *BlockedError
+	if !errors.As(err, &be) || be.Reason != whacMissing+"; "+lexMissing {
+		t.Fatalf("reason = %v", err)
+	}
+	if len(be.Report.Tools) != 2 || be.Report.Tools[0] != ToolWhac {
+		t.Fatalf("tools = %q", be.Report.Tools)
+	}
+}
+
+func TestNotFoundError(t *testing.T) {
+	err := fmt.Errorf("wrap: %w", &NotFoundError{Detail: "x is not executable"})
+	if !errors.Is(err, ErrToolNotFound) || errors.Is(err, ErrTimeout) {
+		t.Fatal("NotFoundError must match only ErrToolNotFound")
+	}
+	if got := describeFailure(ToolLexiscope, err, DefaultConfig()); !strings.HasPrefix(got,
+		"lexiscope (ASD-STE100 checker) not found: x is not executable. Install it from") {
+		t.Fatalf("text = %q", got)
 	}
 }
 
@@ -389,7 +438,7 @@ func TestIsBlocked(t *testing.T) {
 	if !IsBlocked(fmt.Errorf("wrap: %w", be)) || IsBlocked(errors.New("x")) || IsBlocked(nil) {
 		t.Fatal("IsBlocked must match only a wrapped *BlockedError")
 	}
-	if be.Error() != "contentcheck: blocked: whac not found" {
+	if be.Error() != "content check blocked: whac not found" {
 		t.Fatalf("text = %q", be.Error())
 	}
 }

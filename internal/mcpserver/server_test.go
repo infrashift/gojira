@@ -399,3 +399,12 @@ func TestMCPStdioFramingClean(t *testing.T) {
 	cancel()
 	<-done
 }
+
+func TestBlockedAdvice(t *testing.T) {
+	if got := blockedAdvice(contentcheck.Report{Errors: []string{"whac not found"}}); got != toolFailureAdvice {
+		t.Fatalf("tool failure advice = %q", got)
+	}
+	if got := blockedAdvice(contentcheck.Report{}); !strings.HasPrefix(got, "Rewrite the flagged lines") {
+		t.Fatalf("findings advice = %q", got)
+	}
+}

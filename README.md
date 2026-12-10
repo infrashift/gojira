@@ -1,6 +1,6 @@
 # gojira
 
-`gojira` is an Atlassian Jira client in Go. It has a Cobra CLI, a Bubble Tea v2 terminal interface, a CUE template engine, and an MCP v2 stdio server. All three front ends use one service layer. Before each ticket or comment write, the service runs `whac` (secrets) and `lexiscope` (ASD-STE100).
+`gojira` is an Atlassian Jira client in Go. It has a Cobra CLI, a Bubble Tea v2 terminal interface, a CUE template engine, and an MCP v2 stdio server. All three front ends use one service layer. Before each ticket or comment write, the service runs the enabled content check integrations: `whac` (secrets) and `lexiscope` (ASD-STE100).
 
 Read the documentation at <https://infrashift.github.io/gojira/>.
 
@@ -11,7 +11,7 @@ Read the documentation at <https://infrashift.github.io/gojira/>.
 - **Cobra CLI (`internal/cli`):** Gives typed subcommands for Jira resource groups, filters, templates, `check`, and a generic `api` subcommand.
 - **Terminal interface (`internal/tui`):** Shows five tabs, issue screens with glamour Markdown, filters, and forms to create and edit issues and comments. It uses the layout of the acp-console.
 - **CUE templates (`internal/templates`):** Checks Epic, User Story, Task, and Comment data against CUE schemas. It gives each template as a field list and as JSON Schema.
-- **Content checks (`internal/contentcheck`, `internal/sarif`):** Runs `whac` and `lexiscope` and merges their SARIF 2.1.0 reports.
+- **Content checks (`internal/contentcheck`, `internal/sarif`):** Runs the enabled tools, `whac` and `lexiscope`, and merges their SARIF 2.1.0 reports.
 - **Markup converter (`jiraclient/markup`):** Converts Markdown to Atlassian Document Format (ADF v1) and to Wiki Markup, and back.
 - **MCP v2 stdio server (`internal/mcpserver`):** Serves Jira tools, resources, and prompts over standard input and output.
 

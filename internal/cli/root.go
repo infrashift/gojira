@@ -251,7 +251,7 @@ func (a *App) service(checks string) (*service.Service, config.Resolved, config.
 // App.Checker replaces the checker.
 func (a *App) checker(res config.Resolved, checks string) (service.Checker, error) {
 	assert.That(a != nil, "app must not be nil")
-	built, err := service.NewChecker(res.Checks, checks)
+	built, err := service.NewChecker(res.Checks, res.Integrations, checks)
 	if err != nil {
 		return nil, err
 	}

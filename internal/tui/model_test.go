@@ -253,7 +253,7 @@ func (f *fakeBackend) Check(_ context.Context, in service.CheckInput) (contentch
 		rep := contentcheck.Report{Blocked: true, Secrets: []contentcheck.Finding{{Tool: "whac", RuleID: "generic-key", Line: 1}}}
 		return rep, &contentcheck.BlockedError{Reason: "secret", Report: rep}
 	}
-	return contentcheck.Report{Decision: contentcheck.DecisionClean}, nil
+	return contentcheck.Report{Tools: []string{contentcheck.ToolWhac, contentcheck.ToolLexiscope}, Decision: contentcheck.DecisionClean}, nil
 }
 func (f *fakeBackend) DeleteIssue(_ context.Context, key string) error {
 	assert.That(f != nil, "fake backend must be set")

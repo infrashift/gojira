@@ -28,9 +28,10 @@ const (
 
 // Values for the result field of a Report and for the SARIF run properties.
 const (
-	DecisionBlocked = "blocked"
-	DecisionWarned  = "warned"
-	DecisionClean   = "clean"
+	DecisionBlocked   = "blocked"
+	DecisionWarned    = "warned"
+	DecisionClean     = "clean"
+	DecisionUnchecked = "unchecked"
 )
 
 // SARIF run property keys that gojira sets.
@@ -61,16 +62,22 @@ type Finding struct {
 }
 
 // Report holds the merged SARIF log and the result of gojira.
+// Tools lists the tools that are not off. Errors holds the failures of tools
+// in block mode. Warnings holds the failures of tools in warn mode.
+// The result is "unchecked" when no tool is on.
 type Report struct {
 	SARIF    sarif.Log `json:"sarif"`
+	Tools    []string  `json:"tools"`
 	Secrets  []Finding `json:"secrets,omitempty"`
 	Style    []Finding `json:"style,omitempty"`
 	Blocked  bool      `json:"blocked"`
 	Decision string    `json:"decision"`
+	Errors   []string  `json:"errors,omitempty"`
 	Warnings []string  `json:"warnings,omitempty"`
 }
 
 // BlockedError tells that a tool in block mode failed, so the check failed closed.
+// The service layer also returns it for findings that block a write.
 type BlockedError struct {
 	Reason string
 	Report Report
@@ -80,7 +87,7 @@ type BlockedError struct {
 func (e *BlockedError) Error() string {
 	assert.That(e != nil, "blocked error must not be nil")
 	assert.That(len(DecisionBlocked) > 0, "blocked decision must stay set")
-	return "contentcheck: blocked: " + e.Reason
+	return "content check blocked: " + e.Reason
 }
 
 // IsBlocked reports whether err holds a *BlockedError.
@@ -119,13 +126,18 @@ func NewWithRunner(cfg Config, r Runner) (*Checker, error) {
 
 // Check scans c with each tool that is not off.
 // Findings of a tool in block mode set Report.Blocked and the error is nil.
-// When whac in block mode cannot run, Check returns a *BlockedError.
-// Other tool failures go into Report.Warnings.
+// When a tool in block mode cannot run, Check returns a *BlockedError and
+// the failure goes into Report.Errors. When a tool in warn mode cannot run,
+// the failure goes into Report.Warnings. When all tools are off, Check runs
+// nothing and the result is "unchecked".
 func (k *Checker) Check(ctx context.Context, c Content) (Report, error) {
 	assert.That(k != nil && k.runner != nil, "checker must be built with New")
 	assert.That(ctx != nil, "context must not be nil")
 	if err := c.validate(); err != nil {
 		return Report{}, err
+	}
+	if k.cfg.WhacMode == ModeOff && k.cfg.LexiscopeMode == ModeOff {
+		return Report{SARIF: sarif.Merge(), Tools: []string{}, Decision: DecisionUnchecked}, nil
 	}
 	dir, err := os.MkdirTemp("", "gojira-check-*")
 	if err != nil {
@@ -310,7 +322,7 @@ func describeFailure(tool string, err error, cfg Config) string {
 	assert.That(tool != "", "tool name must not be empty")
 	switch {
 	case errors.Is(err, ErrToolNotFound):
-		return tool + " not found"
+		return notFoundText(tool, err)
 	case errors.Is(err, ErrTimeout):
 		return fmt.Sprintf("%s timed out after %s", tool, cfg.Timeout)
 	case errors.Is(err, ErrOutputLimit):
@@ -318,6 +330,31 @@ func describeFailure(tool string, err error, cfg Config) string {
 	default:
 		return fmt.Sprintf("%s failed: %v", tool, err)
 	}
+}
+
+// toolInfo returns the description and the home page of a tool.
+func toolInfo(tool string) (string, string) {
+	assert.That(tool != "", "tool name must not be empty")
+	if tool == ToolWhac {
+		return "whac-a-leak secret scanner", "https://infrashift.github.io/whac-a-leak/"
+	}
+	assert.That(tool == ToolLexiscope, "tool must be known")
+	return "ASD-STE100 checker", "https://github.com/infrashift/lexiscope"
+}
+
+// notFoundText tells which tool is not there, where the runner looked for it,
+// and how to fix the problem.
+func notFoundText(tool string, err error) string {
+	assert.That(tool != "" && err != nil, "tool and error must be set")
+	desc, home := toolInfo(tool)
+	detail := "no " + tool + " in PATH"
+	var nf *NotFoundError
+	if errors.As(err, &nf) && nf.Detail != "" {
+		detail = nf.Detail
+	}
+	return fmt.Sprintf("%s (%s) not found: %s. Install it from %s, set integrations.%s.bin "+
+		"to its path, or set integrations.%s.enabled = false",
+		tool, desc, detail, home, tool, tool)
 }
 
 // stderrNote returns the first stderr line of lexiscope. It never returns

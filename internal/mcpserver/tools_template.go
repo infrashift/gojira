@@ -54,7 +54,7 @@ func registerTemplateReadTools(srv *mcp.Server, h *handlers) {
 	mcp.AddTool(srv, newTool("jira_render_template",
 		"Check fields against a CUE template and render Markdown, ADF v1, and Wiki Markup, with no write.", readAnn(false)), h.renderTemplate)
 	mcp.AddTool(srv, newTool("jira_check_content",
-		"Run the whac secret scan and the lexiscope ASD-STE100 check on Markdown or a rendered template, with no write. Returns the merged SARIF log.",
+		"Run the enabled content checks (the whac secret scan and the lexiscope ASD-STE100 check) on Markdown or a rendered template, with no write. Returns the merged SARIF log.",
 		readAnn(false)), h.checkContent)
 }
 
@@ -119,10 +119,15 @@ func (h *handlers) checkContent(ctx context.Context, _ *mcp.CallToolRequest, in 
 	if be := blockedReport(err); be != nil {
 		rep = *be
 	}
-	text := fmt.Sprintf("decision: %s; %d secret finding(s), %d style finding(s), %d warning(s).",
-		rep.Decision, len(rep.Secrets), len(rep.Style), len(rep.Warnings))
-	if rep.Blocked || err != nil {
+	text := fmt.Sprintf("decision: %s; %d secret finding(s), %d style finding(s), %d tool error(s), %d warning(s).",
+		rep.Decision, len(rep.Secrets), len(rep.Style), len(rep.Errors), len(rep.Warnings))
+	switch {
+	case len(rep.Errors) > 0:
+		text += " " + toolFailureAdvice
+	case rep.Blocked || err != nil:
 		text += " A write with this content would be blocked. Rewrite the flagged lines and check again."
+	case rep.Decision == contentcheck.DecisionUnchecked:
+		text += " No content check integration is enabled, so no tool checked the content."
 	}
 	res := &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: text}}}
 	return res, rep, nil

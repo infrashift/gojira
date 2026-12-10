@@ -88,7 +88,7 @@ const screens = [
 	<p class="tagline">
 		gojira is a Jira client in Go. A <strong>CLI</strong>, a <strong>terminal interface</strong> and an <strong>MCP server</strong> use one service layer.
 		<strong>CUE</strong> templates give each epic, story, task and comment a schema.
-		Before each write, <code>whac</code> scans for secrets and <code>lexiscope</code> checks the text against ASD-STE100.
+		Before each write, the optional <code>whac</code> integration scans for secrets and <code>lexiscope</code> checks the text against ASD-STE100.
 	</p>
 	<div class="hero-cta">
 		<a href={`${base}docs/get-started/`} class="btn btn-primary">Get Started</a>
@@ -142,7 +142,7 @@ const screens = [
 		<div class="feature-card">
 			<div class="icon">&#128272;</div>
 			<h3>Secret and Style Checks</h3>
-			<p>Each ticket and comment write runs <code>whac</code> and <code>lexiscope</code>. A secret blocks the write. The merged report is SARIF 2.1.0.</p>
+			<p>Enable <code>whac</code> and <code>lexiscope</code> in <code>config.toml</code>, and each ticket and comment write runs them. A secret blocks the write. The merged report is SARIF 2.1.0.</p>
 		</div>
 		<div class="feature-card">
 			<div class="icon">&#128221;</div>
